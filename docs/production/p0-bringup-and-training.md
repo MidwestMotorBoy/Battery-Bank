@@ -60,9 +60,9 @@ _Worked out 2026-10-31 from the master netlist and TI's documents (BQ25756, TPS2
 
 TI's EVM guide tests the BQ25756 without a battery only with a two-quadrant supply or an electronic load in CV mode, plus about 2,000 µF across the battery terminals. Never debug from USB alone.
 
-**Stages** (R124 / R126 stay off throughout):
+**Stages** (Q104 stays off throughout; since 2026-11-29 it is the part left off, not R124 / R126):
 
-1. **Unpowered.** R124 / R126 not fitted. Resistance to GND on PACK_P, 3V3, both VBUS, PPHV, PP5V and REGN; CELL_P (J112) to CELL_N (J108) and each tap hole. Fit 10 kΩ resistors on J117–J120 (TS2 / TS3) or the wired NTCs: the default Temperature Enable is 0x06 (TS1 + TS2), so an open input reads very cold.
+1. **Unpowered.** Q104 not fitted. Resistance to GND on PACK_P, 3V3, both VBUS, PPHV, PP5V and REGN; CELL_P (J112) to CELL_N (J108) and each tap hole. Fit 10 kΩ resistors on J117–J120 (TS2 / TS3) or the wired NTCs: the default Temperature Enable is 0x06 (TS1 + TS2), so an open input reads very cold.
 2. **USB-C smoke test (optional).** A 5 V charger through a USB power meter, nothing else connected. Expect 3.3 V on that port's LDO_3V3, 0 V on PPHV and PACK_P, a few mA.
 3. **Bench supply on J113 (+) / J114 (−).** 12 V at 50 mA, then 14.4 V at 100 mA. Check 3V3 at TP301 and LDO_3V3 on both ports. Flash the CC2340 (target-supplied power; a P0 `.ccxml`, not the LaunchPad one `gmake flash` defaults to). Load each TPS25751 bundle and write both EEPROMs with the I2C loader (Equipment), then read back IO Config (0x5C) on 0x20 and 0x21 and the BQ25756 registers through `I2Cr` against the P0 configuration list (section 3a). The gauge answers on J302, but its cell readings mean nothing yet: don't write data flash.
 4. **Cell simulator** (`p0-assembly.md`, Materials) on the seven holes, connected with its supply off, all pins at once.
@@ -87,16 +87,16 @@ TI's EVM guide tests the BQ25756 without a battery only with a two-quadrant supp
 |---|---|
 | J113 bypasses the gauge's OCD / SCD, Q101 / Q102 and F102 | The supply's current limit is the only protection: start at 50 mA, check polarity there, raise it only when a test needs it |
 | PACK_P caps are 35 V parts, the TPS62177 28 V, the BQ25756 FB divider sets the charger's CV | Keep PACK_P ≤ 17 V |
-| Permanent fail: a factory gauge has Enabled PF A–D = 0x00 and `PF_EN` = `FUSE_EN` = 0, so the simulator can't latch a PF. Once they're on, a floating tap or back-fed ladder can, clearing it needs full access, and a fuse PF also tries to blow F102 | Leave `PF_EN`, `FUSE_EN` and the PF enables off until the board is on real cells with R124 / R126 fitted |
+| Permanent fail: a factory gauge has Enabled PF A–D = 0x00 and `PF_EN` = `FUSE_EN` = 0, so the simulator can't latch a PF. Once they're on, a floating tap or back-fed ladder can, clearing it needs full access, and a fuse PF also tries to blow F102 | Leave `PF_EN`, `FUSE_EN` and the PF enables off until the board is on real cells with Q104 fitted |
 | Floating or partly connected taps | Connect the simulator with its supply off, all seven pins at once |
 | With CHG on, a J113 supply above the simulator, or the charger, drives the ladder (16.85 V = 4.21 V per cell at the BQ25756's default VFB_REG) | Keep CHG off whenever something else drives PACK_P |
 | Gauge balancing (behind 100 Ω) pulls a 1 kΩ ladder tap well down | Static checks only; use four supplies or a 100 Ω ladder for balancing tests |
 
 ## 1. Assembly
 
-1. **Bare board first** (`p0-assembly.md` step 0, and section 0 below): check R124 and R126 are not fitted, power PACK_P from a bench supply on J113 / J114, flash it, add the cell simulator and check the gauge talks, before it meets the cells.
-2. **Pack:** with USB unplugged, solder PACK− (J108), then 1N (J115) and CELL1–CELL3 (J109–J111) bottom-up, then 4P (J116), then PACK+ (J112). A floating tap can trip U102, which blows F102 once R124 / R126 are fitted (gauge sheet notes 15 and 16).
-3. **Fit R124 and R126** (5.1 kΩ 0402, F.Cu) only after all seven voltages read right at the pads: each step one cell, 2.5–4.2 V.
+1. **Bare board first** (`p0-assembly.md` step 0, and section 0 below): check Q104 is not fitted, power PACK_P from a bench supply on J113 / J114, flash it, add the cell simulator and check the gauge talks, before it meets the cells.
+2. **Pack:** with USB unplugged, solder PACK− (J108), then 1N (J115) and CELL1–CELL3 (J109–J111) bottom-up, then 4P (J116), then PACK+ (J112). A floating tap can trip U102, which blows F102 once Q104 is fitted (gauge sheet notes 15 and 16). With Q104 off, a trip only puts about 6 V on the gauge FUSE pin through R124 / R126, which a factory gauge (`PF_EN` = 0) ignores.
+3. **Fit Q104** (AO3400A, SOT-23, F.Cu, beside F102) only after all seven voltages read right at the pads: each step one cell, 2.5–4.2 V.
 4. **NTCs:** the front-cell NTCs (TS1, TS4) are TH101 / TH104 on the board, under the gap filler (`research_notes/Pack thermal BAK 65E/smd-ntc.md`). The back-cell NTCs (TS2, TS3) are taped at mid-height, facing the pack centre. Insulated sensors only.
 5. **Cell check:** measure each cell at the tap pads before going further.
 
@@ -143,7 +143,7 @@ Steps:
     4. Rest ≥ 5 h.
     5. Charge to full again.
     6. Confirm the update status shows a completed learning cycle.
-5. **Protection enables:** with R124 / R126 fitted and the pack stable, set Enabled PF A–D, PF_EN and FUSE_EN, read them back, then SEAL.
+5. **Protection enables:** with Q104 fitted and the pack stable, set Enabled PF A–D, PF_EN and FUSE_EN, read them back, then SEAL.
 6. **Export** the data flash as the golden image and commit it to the repo. Later boards load it (p0-assembly step 3.2).
 
 ## 3a. P0 configuration lists (to write before stage 3)

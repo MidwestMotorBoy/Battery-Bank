@@ -23,6 +23,19 @@ The schematic, project file, design rules, stack-up, outline, holes, USB-C conne
 module, the back-side parts and L401/L501 are unchanged, so the board drops into the same cup. Every other part was
 placed again and all copper was drawn again.
 
+## Pre-order tweaks (2026-11-29)
+
+Nine small fixes from the 2026-11-29 pre-order review, made on the board of the clean-up pass below with one script
+for the schematic and one for the board. One resistor is new (R127), three parts moved or turned (C451, C551, C313),
+52 track segments and 6 vias went, 37 segments, 4 vias and 2 small zones came. The record, the pictures and the
+checks are in [`preorder/README.md`](preorder/README.md).
+
+| | Before (after the clean-up pass) | After |
+|---|---|---|
+| Footprints / track segments / vias | 289 / 2598 / 949 | 290 / 2583 / 947 |
+| DRC errors / unconnected / parity / warnings | 0 / 0 / 0 / 17 | 0 / 0 / 0 / 9 |
+| 16 power path resistances, hot loops, coupling | | unchanged (port 2 5 V buck loop 0.392 to 0.387 nH), see `preorder/README.md` |
+
 ## Track clean-up pass (2026-11-17)
 
 After the straightening pass below, the tracks still met in blobs, overlapped, changed width inside a run and left

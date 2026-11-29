@@ -31,7 +31,7 @@ OVERRIDES = {
 # Rotation offsets from Logan's JLC preview of 2026-10-30 (hand-routed board), in degrees, CCW positive as the CPL is.
 # They are a property of JLC's library footprint against KiCad's, so they carry to any layout with the same footprints.
 ROT_FIX = {r: -90 for r in ('U402', 'U502', 'U403', 'U503', 'U405', 'U505', 'U406', 'U506', 'Q101', 'Q102', 'U204')}
-ROT_FIX.update({r: 180 for r in ('Q103', 'Q104', 'U404', 'U504', 'Q409', 'Q509')})
+ROT_FIX.update({r: 180 for r in ('Q103', 'U404', 'U504', 'Q409', 'Q509')})   # Q104 (same SOT-23, 180) is DNP since 2026-11-29
 
 # Body shifts in the footprint's own frame (mm, y up as the CPL is). F102: JLC drew the body 0.65 mm toward pads 1/2;
 # on the hand-routed board (F102 at 180 deg) that was +0.65 mm in board X, which is -0.65 mm in the footprint's x.
