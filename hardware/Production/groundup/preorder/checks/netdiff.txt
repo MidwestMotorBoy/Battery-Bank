@@ -1,0 +1,10 @@
+PIN ('R127', '1') None -> /Cells and Gauge/CELL_1N
+PIN ('R127', '2') None -> CELL_N
+PIN ('U405', '19') unconnected-(U405-D2-Pad19) -> GND
+PIN ('U405', '20') unconnected-(U405-D1-Pad20) -> GND
+PIN ('U505', '19') unconnected-(U505-D2-Pad19) -> GND
+PIN ('U505', '20') unconnected-(U505-D1-Pad20) -> GND
+COMP Q104 [] 
+COMP R124 [] 
+COMP R126 [] 
+COMP R127 None -> ('10R', 'Resistor_SMD:R_0402_1005Metric', {'LCSC': 'C25077', 'MPN': '0402WGF100JTCE', 'Notes': 'On-board tie of gauge VSS (CELL_1N) to the cell side of RS101 behind the 1N Kelvin wire J115 (TI NT1; added 2026-11-29). 0R + no Kelvin wire = TI circuit', 'Sheetname': 'Cells and Gauge', 'Sheetfile': 'gauge.kicad_sch', 'ki_keywords': 'R res resistor', 'ki_fp_filters': 'R_*'})

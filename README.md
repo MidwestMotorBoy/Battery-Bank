@@ -43,8 +43,8 @@ The goal is a hiking power bank that is lighter and better behaved than the off-
 
 **Done**
 
-- **Schematic:** six sheets, 289 footprints. Derived by script from an earlier bench design that went through four schematic reviews, with a netlist check that every surviving pin kept its net. Loss cuts, the BAK 65E cell change, the late part swaps (TVS2200 clone, KEMET T593V bulk caps, 2.0 mm inductors) and the UART_TX debug pin are in. ERC is clean (0 errors).
-- **Board layout:** the script-built layout of 2026-11-10 (PR #66, commit `dd34285`), placed and routed by script into the outline the enclosure gives, DRC clean, and ahead of or level with the earlier hand-routed layout on loop inductance, copper loss and via current in the solver comparison. Logan made it the design on 2026-11-13. A whole-project pre-order review on 2026-11-07 found no wiring error in the schematic it implements.
+- **Schematic:** six sheets, 290 footprints. Derived by script from an earlier bench design that went through four schematic reviews, with a netlist check that every surviving pin kept its net. Loss cuts, the BAK 65E cell change, the late part swaps (TVS2200 clone, KEMET T593V bulk caps, 2.0 mm inductors) and the UART_TX debug pin are in. ERC is clean (0 errors).
+- **Board layout:** the script-built layout of 2026-11-10 (PR #66, commit `dd34285`), placed and routed by script into the outline the enclosure gives, DRC clean, and ahead of or level with the earlier hand-routed layout on loop inductance, copper loss and via current in the solver comparison. Logan made it the design on 2026-11-13. A whole-project pre-order review on 2026-11-07 found no wiring error in the schematic it implements. A second one on 2026-11-29 found no must-fix; nine of its eleven optional tweaks were made the same day ([record](hardware/Production/groundup/preorder/README.md)), on top of the track straightening and clean-up passes of 2026-11-16 / 17.
 - **Earlier hand-routed layout (history):** placed 2026-10-28, routed and reviewed revision by revision up to rev 12 on 2026-10-30, approved the same day (PR #44). It is the board file at commit `8dd9eb6`; its order files are in [`hardware/Production/retired/jlc-hand-routed/`](hardware/Production/retired/jlc-hand-routed/ORDER-NOTES.md).
 - **Mechanical:** parametric cup enclosure with 129 clearance, seal, sealed-pressure and drop load-path checks, all passing, STL print files by material, STEP export and an interactive viewer ([`docs/mechanical-design.md`](docs/mechanical-design.md)). The cup carries the drop loads since 2026-11-03 (edge lands, lips, cradles, spacers) and props the board at mid-span since 2026-11-11 (rail spines).
 - **Analysis:** thermal with both ports loaded, four drop studies ending in a full 3D explicit model, a bumper materials study, the inductance of every switching loop, and an inner copper weight study ([Analysis](#analysis)).
@@ -77,7 +77,7 @@ Everything for the board is in [`hardware/Production/`](hardware/Production/), K
 | `Monolith.kicad_sch` | Root sheet. Sub-sheets: `gauge.kicad_sch` (Cells and Gauge), `power.kicad_sch` (3V3 Rail), `mcu.kicad_sch` (MCU), and `usb_port.kicad_sch` used twice (USB Port 1, USB Port 2) |
 | `MonolithDev.kicad_sym`, `MonolithDev.pretty/`, `3dmodels/` | Project-local symbol library, footprints and STEP models (wired up by `sym-lib-table` / `fp-lib-table`) |
 | `Monolith.kicad_dru` | Custom DRC rules (net-class clearances, keep-outs) |
-| `jlc/` | [`ORDER-NOTES.md`](hardware/Production/jlc/ORDER-NOTES.md): the JLCPCB order package for this board (gerber zip, BOM, CPL, hand-solder list, made 2026-11-14 by `make_package.sh`), the PCB options and the checkout checks |
+| `jlc/` | [`ORDER-NOTES.md`](hardware/Production/jlc/ORDER-NOTES.md): the JLCPCB order package for this board (gerber zip, BOM, CPL, hand-solder list, remade 2026-11-29 by `make_package.sh`), the PCB options and the checkout checks |
 | `retired/jlc-hand-routed/` | History: the complete order package of the hand-routed layout (gerber zip, BOM, CPL, hand-solder list). Not for today's board |
 | `tools/` | Python scripts that generated the schematic, stack-up, outline and mechanical keep-outs from the enclosure model ([table](hardware/Production/README.md#tools)) |
 | `groundup/` | The tools, passes and solver comparison behind the script-built layout ("ground-up" in that folder's notes; [README](hardware/Production/groundup/README.md)) |
@@ -103,13 +103,13 @@ As of 2026-11-13, open PR #68 holds a cleaned-up version of the script-built boa
 
 ### Schematics, renders and plots
 
-- [`docs/hardware/monolith-p0-schematic.pdf`](docs/hardware/monolith-p0-schematic.pdf): all six sheets, exported from the current schematic on 2026-11-13. It is the same for both layouts.
-- [`docs/hardware/monolith-p0-layers.pdf`](docs/hardware/monolith-p0-layers.pdf): the script-built board, front and back (copper, mask, silk), then every copper layer (F.Cu, In1–In4, B.Cu), one page each, plotted on 2026-11-13 from master's board (`dd34285`).
+- [`docs/hardware/monolith-p0-schematic.pdf`](docs/hardware/monolith-p0-schematic.pdf): all six sheets, exported from the current schematic on 2026-11-29 (with R127, the fuse parts swap and the TPD6S300 D1 / D2 ties of that day; the hand-routed layout has the schematic before them).
+- [`docs/hardware/monolith-p0-layers.pdf`](docs/hardware/monolith-p0-layers.pdf): the script-built board, front and back (copper, mask, silk), then every copper layer (F.Cu, In1–In4, B.Cu), one page each, plotted on 2026-11-29 from the board with the pre-order tweaks.
 - A 3D STEP of the whole assembly can be generated with `hardware/mechanical/monolith_step.py`.
 
 #### The board
 
-Raytraced in KiCad 10 (`kicad-cli pcb render`, all 3D models) on 2026-11-13 from the board on `master` (`dd34285`) by [`docs/hardware/board_pictures.py`](docs/hardware/board_pictures.py), which also writes the plots and the layers PDF.
+Raytraced in KiCad 10 (`kicad-cli pcb render`, all 3D models) on 2026-11-29 from the board with the pre-order tweaks by [`docs/hardware/board_pictures.py`](docs/hardware/board_pictures.py), which also writes the plots and the layers PDF.
 
 <p align="center"><a href="docs/hardware/monolith-p0-render-iso-top.png"><img src="docs/hardware/monolith-p0-render-iso-top.png" alt="Raytraced 3D render of the P0 board, top side, with the two USB-C ports at the front" width="80%"></a></p>
 

@@ -353,6 +353,7 @@ Logan answered the open questions on 2026-10-23. He approved all four loss cuts 
 | Board on `master` (11-10) | Keep the ground-up re-layout as `master`'s board (PR #66); the approved hand-routed board stays at `8dd9eb6` | Superseded by the next row |
 | Which board is the design (11-13) | The script-built board on `master` is the design; the hand-routed board's order files and reviews are history | Renders, plots, mechanical board data, viewer and STEP regenerated 2026-11-13; order files still to make after a review in KiCad (Boards and enclosure) |
 | Mid-board prop (11-11) | Rail spines, B.Cu edge lands, bottom tongue tip clearance 1.5 mm, inductor wall pockets 0.7 mm | From the 3D back-face drop (`docs/analysis/2026-11-11-drop-3d/`) |
+| Pre-order review (11-29) | No must-fix. Nine of eleven optional tweaks made (Logan: "skip 9 and 11"): R127 10 Ω CELL\_1N to CELL\_N, R124 / R126 fitted and Q104 DNP instead, TPD6S300 D1 / D2 to GND and VBIAS caps at the pin, U504 VIN / GND, DRAIN-pad pours, five GND pin links, BLE feed on F.Cu, four silk labels | Wire-pad clearances (9) and a Q101 gate Zener (11) left as they are. Record in `hardware/Production/groundup/preorder/README.md`; order package remade |
 | Overtravel post chamfer (11-12) | 0.3 mm × 45° on the cap post tops | Run 9 yielded the sharp rims; the posts grow to r 2.8 below the chamfer so the flat top keeps r 2.5. Not re-run in 3D. 402.2 g |
 
 ## Decided: the charge-ceiling resistor (R413 / R513)

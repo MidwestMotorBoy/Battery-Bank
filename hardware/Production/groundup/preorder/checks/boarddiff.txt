@@ -1,0 +1,98 @@
+Board before (PR #76 head c54ee4e) against board after the pre-order tweaks, from pcbnew dumps of both files.
+
+footprints: 289 -> 290; new ['R127']; removed []
+  moved   C313  (116.759, 117.958) rot 0 -> (116.759, 117.958) rot 180
+  moved   C451  (100.450, 73.800) rot 180 -> (105.145, 70.800) rot 0
+  moved   C551  (98.350, 76.700) rot 0 -> (96.670, 70.800) rot 0
+  DNP     Q104  False -> True
+  DNP     R124  True -> False
+  DNP     R126  True -> False
+  pad net U405  pad 19: unconnected-(U405-D2-Pad19) -> GND
+  pad net U405  pad 20: unconnected-(U405-D1-Pad20) -> GND
+  pad net U505  pad 19: unconnected-(U505-D2-Pad19) -> GND
+  pad net U505  pad 20: unconnected-(U505-D1-Pad20) -> GND
+  new     R127  10R Resistor_SMD:R_0402_1005Metric at (89.400, 135.600) rot 180: pad 1 /Cells and Gauge/CELL_1N, pad 2 CELL_N
+
+track segments: 2598 -> 2583 (52 removed, 37 added)
+  /Cells and Gauge/CELL_1N     removed  0, added  1
+  /MCU/RFIO                    removed 17, added  3
+  /USB Port 1/C_CC2            removed  1, added  4
+  /USB Port 1/VBIAS            removed 11, added  3
+  /USB Port 2/VBIAS            removed  5, added  3
+  CELL_N                       removed  0, added  1
+  GND                          removed  1, added 13
+  Net-(C313-Pad2)              removed 16, added  6
+  PACK_P                       removed  1, added  3
+
+added segments:
+  /Cells and Gauge/CELL_1N   F    (89.910, 135.600) - (90.650, 135.600) w 0.20
+  /MCU/RFIO                  F    (117.470, 118.189) - (117.239, 117.958) w 0.20
+  /MCU/RFIO                  F    (117.470, 119.082) - (117.470, 118.189) w 0.20
+  /MCU/RFIO                  F    (117.720, 119.332) - (117.470, 119.082) w 0.20
+  /USB Port 1/C_CC2          F    (104.750, 69.700) - (105.000, 69.950) w 0.20
+  /USB Port 1/C_CC2          F    (105.000, 69.950) - (105.925, 69.950) w 0.20
+  /USB Port 1/C_CC2          F    (105.925, 69.950) - (106.275, 70.300) w 0.20
+  /USB Port 1/C_CC2          F    (106.275, 70.300) - (106.275, 71.225) w 0.20
+  /USB Port 1/VBIAS          F    (104.300, 71.300) - (104.665, 70.935) w 0.20
+  /USB Port 1/VBIAS          F    (104.300, 71.900) - (104.300, 71.300) w 0.20
+  /USB Port 1/VBIAS          F    (104.665, 70.935) - (104.665, 70.800) w 0.20
+  /USB Port 2/VBIAS          F    (95.750, 71.300) - (96.190, 70.860) w 0.20
+  /USB Port 2/VBIAS          F    (95.750, 71.900) - (95.750, 71.300) w 0.20
+  /USB Port 2/VBIAS          F    (96.190, 70.860) - (96.190, 70.800) w 0.20
+  CELL_N                     F    (88.890, 135.600) - (87.900, 135.600) w 0.20
+  GND                        F    (94.350, 73.300) - (95.050, 73.300) w 0.20
+  GND                        F    (95.750, 74.700) - (95.750, 74.000) w 0.20
+  GND                        F    (97.150, 70.800) - (97.150, 72.500) w 0.25
+  GND                        F    (97.150, 72.900) - (97.150, 72.500) w 0.20
+  GND                        F    (97.150, 73.300) - (97.150, 72.900) w 0.20
+  GND                        F    (102.900, 73.300) - (103.600, 73.300) w 0.20
+  GND                        F    (104.300, 74.700) - (104.300, 74.000) w 0.20
+  GND                        F    (105.625, 70.800) - (105.625, 71.975) w 0.25
+  GND                        F    (105.625, 71.975) - (105.625, 72.425) w 0.25
+  GND                        F    (105.625, 72.425) - (105.700, 72.500) w 0.25
+  GND                        F    (105.700, 72.900) - (105.700, 72.500) w 0.20
+  GND                        F    (105.700, 73.300) - (105.700, 72.900) w 0.20
+  GND                        F    (106.300, 78.075) - (106.300, 78.900) w 0.20
+  Net-(C313-Pad2)            F    (115.367, 117.958) - (116.279, 117.958) w 0.20
+  Net-(C313-Pad2)            F    (116.279, 117.630) - (116.579, 117.330) w 0.20
+  Net-(C313-Pad2)            F    (116.279, 117.958) - (116.279, 117.630) w 0.20
+  Net-(C313-Pad2)            F    (116.579, 117.330) - (117.808, 117.330) w 0.20
+  Net-(C313-Pad2)            F    (117.808, 117.330) - (118.108, 117.630) w 0.20
+  Net-(C313-Pad2)            F    (118.108, 117.630) - (118.108, 117.958) w 0.20
+  PACK_P                     F    (94.640, 86.325) - (95.225, 86.325) w 0.30
+  PACK_P                     F    (95.225, 86.325) - (95.606, 86.325) w 0.30
+  PACK_P                     F    (95.606, 86.325) - (95.850, 86.080) w 0.30
+
+vias: 949 -> 947
+  removed /MCU/RFIO              (116.575, 118.374)
+  removed /MCU/RFIO              (116.875, 120.275)
+  removed /USB Port 1/VBIAS      (101.525, 73.124)
+  removed /USB Port 1/VBIAS      (105.625, 71.975)
+  removed /USB Port 2/VBIAS      (95.825, 71.225)
+  removed /USB Port 2/VBIAS      (96.775, 75.525)
+  added   GND                    (93.450, 85.050)
+  added   GND                    (94.850, 84.200)
+  added   GND                    (97.150, 71.650)
+  added   GND                    (105.625, 71.975)
+
+board texts moved:
+  T2R   (108.745, 129.600) h 0.6 -> (112.270, 129.150) h 0.8
+  T3    (105.982, 134.444) h 0.8 -> (102.380, 136.130) h 0.8
+  1N    (89.475, 135.076) h 0.8 -> (92.750, 135.480) h 0.8
+  WAKE  (93.200, 134.500) h 0.8 -> (91.160, 130.720) h 0.8
+  T3R   (105.330, 134.170) h 0.8 -> (106.750, 135.750) h 0.8
+
+zones: 56 -> 58 outlines; fills that changed (pieces, mm2):
+  3V3_PLANE     3V3                        In3.Cu  (8, 1536.91) -> (8, 1542.23)
+  GND_FILL      GND                        B.Cu    (27, 1481.55) -> (28, 1464.95)
+  GND_FILL      GND                        F.Cu    (47, 1209.75) -> (47, 1224.4)
+  GND_PLANE     GND                        In1.Cu  (1, 2496.21) -> (1, 2499.17)
+  GND_PLANE     GND                        In4.Cu  (3, 2320.05) -> (3, 2323.05)
+  PACK_P_PLANE  PACK_P                     In2.Cu  (13, 1225.2) -> (12, 1227.28)
+  PD_DRAIN_B    /USB Port 1/PD_DRAIN       B.Cu    None -> (1, 13.73)
+  PD_DRAIN_B    /USB Port 2/PD_DRAIN       B.Cu    None -> (1, 11.48)
+  VBUS_J401_L   /USB Port 1/VBUS           F.Cu    (1, 2.94) -> (1, 2.93)
+  VBUS_J501_R   /USB Port 2/VBUS           F.Cu    (1, 0.82) -> (1, 0.8)
+rule areas: 17 -> 17, outlines identical
+board outline: identical
+design rules: identical
