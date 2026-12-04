@@ -30,6 +30,13 @@ at 400 dpi). Every pad edge lands on the drawn line to within one line width, ex
 page draws those pads 0.62 wide (outer edge at 1.95 mm) but labels them 0.59, and ours follow the label (outer edge
 1.92 mm), 0.03 mm shorter toe. Inner edges, paddles and pitch match.
 
+![Device package over our footprint and the land pattern](siz240dt_package_on_footprint.png)
+
+The device package itself (blue): the bottom view from Vishay's case outline (doc 76654, page 12 of the datasheet),
+mirrored to top view and scaled to the land-pattern page (both drawings are to scale: 3.30 mm = 600 px and 966 px at
+400 dpi). The body edge sits on the 3.30 mm lines, every lead lies inside its pad with the 0.30 mm toe outside the body,
+and both paddles sit inside their paddle pads, pin-1 chamfer top-left.
+
 ![Real part and JLC's part on the board copper at Q401/Q402](siz240dt_on_board.png)
 
 The real part is drawn from Vishay's case outline 76654 (nominal: leads L 0.32 x b 0.40; paddles E1 2.70 tall, 0.84 wide
