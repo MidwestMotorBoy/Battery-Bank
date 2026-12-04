@@ -23,6 +23,13 @@ Rotation and offset are right: the CPL places them at 180 deg, and Logan's scree
 dot) on pad 1 with the pin rows on the two small-pad rows. Position is the footprint origin, which is the package centre.
 Our footprint was generated from doc 78115 (pad, paddle and gap sizes as drawn there, within ~0.02 mm).
 
+![Our footprint over Vishay's land pattern page](siz240dt_footprint_vs_datasheet.png)
+
+Our footprint (red) drawn on the land-pattern page of doc 78115 at the page's own scale (the 3.30 mm outline is 966 px
+at 400 dpi). Every pad edge lands on the drawn line to within one line width, except the outer edge of pins 5-8: the
+page draws those pads 0.62 wide (outer edge at 1.95 mm) but labels them 0.59, and ours follow the label (outer edge
+1.92 mm), 0.03 mm shorter toe. Inner edges, paddles and pitch match.
+
 ![Real part and JLC's part on the board copper at Q401/Q402](siz240dt_on_board.png)
 
 The real part is drawn from Vishay's case outline 76654 (nominal: leads L 0.32 x b 0.40; paddles E1 2.70 tall, 0.84 wide
