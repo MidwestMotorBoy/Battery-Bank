@@ -12,15 +12,23 @@ C cancel and re-upload, D proceed at own risk.
 | Body | — | **3.30 x 3.30 mm** (D/E 3.20-3.40) | **3.0 x 3.0 mm** |
 | Lead (L x b) | pads 0.62 / 0.59 x 0.44, x ±1.33 to ±1.95 | 0.32 x 0.40, at the body edge (±1.33 to ±1.65) | 0.32 x 0.40, ±1.18 to ±1.50 |
 | Lead on pad | — | 0.32 mm (all of it), 0.30 mm toe beyond | 0.17 mm; 0.15 mm hangs inboard of the pad |
-| Lead to paddle pad | — | 0.20 mm (D1 side), 0.27 mm (SW side) | **0.05 mm** (D1 side), 0.12 mm (SW side) |
+| Lead to paddle pad | — | 0.20 mm (pins 2-4 to D1, same net), **0.27 mm (GND pins 5-7 to SW)** | 0.05 mm (pins 2-4 to D1, same net), **0.12 mm (GND pins 5-7 to SW)** |
 
 LCSC's own product page lists the package as "PowerPAIR-8(3.3x3.3)", which contradicts the 3.0 x 3.0 drawing JLC's
-check uses. With the 3.0 mm drawing the lead ends sit 0.05 mm from the D1 paddle, which is what JLC's check reads as
-"pins contact ground". With the real 3.3 mm part the leads sit fully on their pads, 0.20 mm or more from the paddles.
+check uses. With the 3.0 mm drawing the GND leads (pins 5-7, S2 of the low-side FET) end 0.12 mm from the SW paddle
+pad, which is what JLC's check reads as "pins contact ground" (the drain side is 0.05 mm, but pins 2-4 and that paddle
+are both D1). With the real 3.3 mm part the leads sit fully on their pads, 0.27 mm from the SW paddle pad.
 
 Rotation and offset are right: the CPL places them at 180 deg, and Logan's screenshot of JLC's preview shows pin 1 (red
 dot) on pad 1 with the pin rows on the two small-pad rows. Position is the footprint origin, which is the package centre.
 Our footprint was generated from doc 78115 (pad, paddle and gap sizes as drawn there, within ~0.02 mm).
+
+![Real part and JLC's part on the board copper at Q401/Q402](siz240dt_on_board.png)
+
+The real part is drawn from Vishay's case outline 76654 (nominal: leads L 0.32 x b 0.40; paddles E1 2.70 tall, 0.84 wide
+on the pin 1-4 side and 0.91 on the pin 5-8 side, gaps K 0.25 / K1 0.35 / K2 0.32). Vishay's own 3D/ECAD model sits
+behind an Ultra Librarian sign-in and licence, so it was not downloaded. JLC's part is their EasyEDA mesh.
+Board copper from master's `Monolith.kicad_pcb` (`dump_board_q4.py` in Docker kicad/kicad:10.0, then `fig_on_board.py`).
 
 ![JLC library part vs real part on the board pads](siz240dt_jlc_vs_real.png)
 

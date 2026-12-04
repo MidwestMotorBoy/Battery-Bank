@@ -64,8 +64,8 @@ JLC's library footprints don't always share KiCad's zero orientation. Go through
   (the EasyEDA footprint and 3D model; the model name carries the size, e.g. `POWERPAIR-8_L3.0-W3.0-...`). That drawing
   can be smaller than the real part. Compare it with the maker's case outline for every custom footprint, and most of
   all for leadless power parts (PowerPAIR, PQFN, DFN) whose leads sit near an exposed paddle. P0: C3289403 (SiZ240DT)
-  is drawn 3.0 x 3.0 mm, the real part is 3.3 x 3.3, so on Vishay's land pattern JLC saw the lead ends 0.05 mm from the
-  paddle and held the paid order as "components undersized, pins may short to ground". Write such parts into the order
+  is drawn 3.0 x 3.0 mm, the real part is 3.3 x 3.3, so on Vishay's land pattern JLC saw the GND lead ends 0.12 mm from
+  the switch-node paddle and held the paid order as "components undersized, pins may short to ground". Write such parts into the order
   notes before upload, with the datasheet dimension, so the answer is ready.
 - **Answering that email** (options A leave off, B replacement, C cancel and re-upload, D proceed at own risk): first
   check the screenshot of JLC's preview for rotation and offset, then the real body size against JLC's drawing. If the
