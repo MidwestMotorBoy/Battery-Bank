@@ -46,6 +46,11 @@ A board review here is **read-only**: the agent measures and reports, and the la
 - Load the fab's capabilities into `.kicad_pro` and `.kicad_dru` and recheck (see `jlc-fab-files`). Via-to-via hole spacing and pad-hole spacing are separate limits.
 - Plated wire holes, NPTH pegs and connector shell slots close to vias.
 - Clearance of new copper to other nets ≥ the fab minimum *for that copper weight*.
+- **Custom footprints against the assembler's own library part.** For each footprint you drew from a datasheet, look up
+  the assembler's drawing for that LCSC number (EasyEDA name, 3D model size) and compare body size, lead length and
+  lead-to-paddle gap with the maker's case outline. A smaller library body makes the assembler's DFM report leads near
+  an exposed paddle as a short and hold the order (P0 SiZ240DT, 2026-12-04: drawn 3.0 mm, real 3.3 mm). List each
+  mismatch in the review with the datasheet dimension and document number so the owner can answer the fab at once.
 
 ### Clean-up
 - Dangling vias and track ends, zero-length segments, silk over pads and the board edge, overlapping same-net zones with the same priority.

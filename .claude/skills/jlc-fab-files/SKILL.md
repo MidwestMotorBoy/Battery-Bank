@@ -60,6 +60,19 @@ JLC's library footprints don't always share KiCad's zero orientation. Go through
 - If JLC's body outline sits off its pads, correct Mid X / Mid Y (one fuse needed +0.65 mm).
 - Write every correction into the order notes (part, change, time) and apply it to every CPL variant (full and top-only).
 - A diode or TVS at the wrong rotation can short a rail (VBUS to GND). Flag those for a second look.
+- **Check JLC's library body size as well as its rotation.** JLC's DFM check uses its own drawing of the LCSC part
+  (the EasyEDA footprint and 3D model; the model name carries the size, e.g. `POWERPAIR-8_L3.0-W3.0-...`). That drawing
+  can be smaller than the real part. Compare it with the maker's case outline for every custom footprint, and most of
+  all for leadless power parts (PowerPAIR, PQFN, DFN) whose leads sit near an exposed paddle. P0: C3289403 (SiZ240DT)
+  is drawn 3.0 x 3.0 mm, the real part is 3.3 x 3.3, so on Vishay's land pattern JLC saw the GND lead ends 0.12 mm from
+  the switch-node paddle and held the paid order as "components undersized, pins may short to ground". Write such parts into the order
+  notes before upload, with the datasheet dimension, so the answer is ready.
+- **Answering that email** (options A leave off, B replacement, C cancel and re-upload, D proceed at own risk): first
+  check the screenshot of JLC's preview for rotation and offset, then the real body size against JLC's drawing. If the
+  board matches the maker's land pattern and the rotation is right, answer D and give the datasheet size and document
+  number, so the record shows it isn't a design error. A leaves the part off (JLC won't ship your stock with the
+  boards), B is only for a genuinely wrong part, C only when the files must change. Don't change a rotation from a
+  derivation alone when the person has the preview: the EasyEDA 3D mesh frame need not match its footprint frame.
 
 ## 5. Order notes
 
