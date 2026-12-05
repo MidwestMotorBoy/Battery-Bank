@@ -32,7 +32,7 @@ TEXTS = {
             "2.  Cells and Gauge:  welded 4S pack wires (28 AWG sense, 1N/4P Kelvin, 18 AWG PACK), BQ40Z50-R2 gauge, protection FETs, BQ294700 + F102 second-level protection, gauge SMBus on the GAUGE Tag-Connect (MCU sheet)",
             "3.  3V3 Rail:  TPS62177 always-on 3V3",
             "4.  MCU:  CC2340R5MODA, Tag-Connect TC2030-NL pads: SWD (J301) and GAUGE (J302)",
-            "5.  USB Port 1  /  6.  USB Port 2  (one sheet file):  TPS25751D + TPD6S300 + BQ25756 + TPS62933 per port",
+            "5.  USB Port 1  /  6.  USB Port 2  (one sheet file):  TPS25751A + TPD6S300 + BQ25756 + TPS62933 per port",
             "Rails (power symbols): PACK_P, 3V3, GND, CELL_N (cell 1 negative at the PACK- power wire; gauge VSS is the CELL_1N label)",
             "Spec and open items: Production/README.md.  Derived from the dev board rev A8 (DevBoard/, history in DevBoard/README.md)."),
         "REVISION LOG": T(
@@ -146,7 +146,7 @@ TEXTS = {
         "NOTES  (this sheet is used twice": T(
             "NOTES  (this sheet is used twice: USB Port 1 = 4xx, USB Port 2 = 5xx)",
             "1. Address straps are on the root sheet: port 1 ADCIN1 = LDO_3V3, ADCIN2 = GND (0x20);",
-            "   port 2 ADCIN1 = ADCIN2 = GND (0x21). Both are SafeMode (TPS25751 table 8-6).",
+            "   port 2 ADCIN1 = ADCIN2 = GND (0x21). Both are SafeMode (TPS25751A ADCIN1/ADCIN2 decode table).",
             "2. Unused TPS25751 GPIOs (0, 1, 2, 4, 5, 7, 11) tied to GND per datasheet (KiCad ERC flags this; expected).",
             "   Never configure them as outputs. GPIO6 = DRV9_OFF, the 9 V gate-drive enable (note 17).",
             "3. CC is protected by U405 (TPD6S300: CC short-to-VBUS OVP, 24 V DC, + IEC 61000-4-2 ESD; the TPS25751 CC pins are",
@@ -167,7 +167,7 @@ TEXTS = {
             "6. I2Cc pull-ups go to this TPS25751's own LDO_3V3 (TI guidance).",
             "7. The charger battery side is PACK_P directly; take SRN/FB from R427's pad, not from the pour.",
             "8. VAC is taken before R424 per TI typical application; DRV_SUP fed from REGN via D410, or from U406 (note 17).",
-            "9. PPHV bulk (BQ25756 input bank) exceeds the 100 uF USB PD cSnkBulkPd: the TPS25751D sink switch soft-start limits",
+            "9. PPHV bulk (BQ25756 input bank) exceeds the 100 uF USB PD cSnkBulkPd: the TPS25751A sink switch soft-start limits",
             "   inrush (C x SS: about 170 uF effective x 0.47 V/ms max = 0.08 A at SS setting 0).",
             "   Set PPHV soft-start to setting 0 or 1 in the TPS25751 configuration.",
             "10. Diamonds are PWR_FLAGs (ERC only, no part): each sits where its rail is sourced through a passive part.",
