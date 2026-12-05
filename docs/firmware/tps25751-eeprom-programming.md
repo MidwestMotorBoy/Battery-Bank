@@ -9,6 +9,7 @@ _From TI app notes SLVAFL1 (EEPROM Update Over I2C, Oct 2024) and SLVAFV8A (EC l
 
 ## Two image files from TI's USBCPD Application Customization Tool (web GUI)
 Use the **2.x** tool (2.0.0, March 2026, added the TPS25751A) and pick **TPS25751A** as the device, with the BQ25756 as its charger (the tool lists it for the A, SLUUDH4 table 3-14). The 1.x tool has no A, and a TPS25751D bundle is not for this part. Both ports take A bundles.
+_The P0 bundle (TPS25751A, exported 2026-12-05) is in [`firmware/pd-config/tps25751a/`](../../firmware/pd-config/tps25751a/README.md), with the BQ25756 registers the MCU still writes at boot._
 - **Full Flash binary**: the complete EEPROM image, region pointers and both regions. Must be written the very first time so the region headers are correct. Up to 32 KB.
 - **Low Region binary**: just the patch bundle (config + FW patch). Used for loading over I2Ct (PBM) and for later EEPROM updates. TI's example is 0x2C80 = 11,392 bytes. Export as a C array and compile it into the MCU firmware.
 
