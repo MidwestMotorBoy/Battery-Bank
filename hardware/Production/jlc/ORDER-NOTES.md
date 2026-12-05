@@ -58,6 +58,9 @@ Still **check every part in JLC's placement preview**, because the positions and
 - [ ] **TVS2200 pin 1 (D401 / D501, Maxinmicro C55616459):** confirm in the preview that the pin-1 mark sits on pad 1, the GND side. At 180 deg the GND pins and EP land on VBUS: a VBUS-GND short on both ports. On this board both are at 0 deg (D501 was at 180 on the hand-routed board), so the two should now look the same in the preview.
 - [ ] **L402/L502:** pick C49248023 (ABC EHE05023R3MFB) on that BOM line by hand if JLC doesn't match it (it didn't stick last time).
 - [x] SiZ240DT (Q401/Q402/Q501/Q502) and TPS25751DREFR (U401/U501): pre-ordered at JLC by Logan (2026-11-07). Make sure the order draws on that stock.
+  - JLC flagged them on 2026-12-04 as "undersized, pins may short to ground": their library drawing of C3289403 is
+    3.0 x 3.0 mm, the real part is 3.3 x 3.3 (LCSC's page says so too). Board, rotation (180) and pads are right; answer D
+    with the reason ([../../../docs/reviews/2026-12-04-jlc-siz240dt-flag/](../../../docs/reviews/2026-12-04-jlc-siz240dt-flag/README.md)).
 - [ ] **Remarks:** fill and cap all 0.3 mm holes, including the **24** component holes inside the U401/U501 (8 each) and U405/U505 (4 each) exposed pads (a separate ComponentDrill tool in `Monolith-PTH.drl`, not vias; the board also has 947 vias, all 0.3 / 0.45 mm). Edge rails / fiducials on the two long sides only; no tabs on the USB-C edge (J401/J501 overhang it by 2.5 mm) or the bottom wire row. Solder the J401/J501 shell legs if possible (no paste aperture; Logan hand-solders them otherwise).
 - R413/R513 stay 11.8k (Logan, 2026-11-07). U102 stays BQ294700 (4.35 V; gauge COV goes to 4.25 V).
 - The 12 bottom parts stay hand-soldered (Logan, 2026-11-07); preheat the board for the 1210 MLCCs (p0-assembly step 0.0).
