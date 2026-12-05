@@ -50,7 +50,7 @@ The goal is a hiking power bank that is lighter and better behaved than the off-
 - **Analysis:** thermal with both ports loaded, four drop studies ending in a full 3D explicit model, a bumper materials study, the inductance of every switching loop, and an inner copper weight study ([Analysis](#analysis)).
 - **Cells and pack build:** BAK N21700CX-65E, BSC007N04LS6 protection FETs sized for its short-circuit current ([options](research_notes/protection-fets/options.md)), P20B spot welding with 0.2 × 10 mm pure nickel and wire PACK tails ([welding](docs/production/spot-welding.md), [assembly](docs/production/p0-assembly.md)), Parker GEL 30 gap filler, front-cell NTCs as SMD parts on the board under the gap filler (TH101 / TH104).
 - **Firmware policy:** charge current and discharge power as linear ramps on the hottest cell temperature ([policy](docs/firmware/charge-and-thermal-policy.md)); a LaunchPad build of the firmware skeleton and TI's `basic_ble` runs.
-- **Ordering:** every part for five packs is in [`ordering/parts-tracker.csv`](ordering/README.md). The two parts LCSC does not stock (TPS25751D, SiZ240DT) were pre-ordered at JLC on 2026-11-07.
+- **Ordering:** every part for five packs is in [`ordering/parts-tracker.csv`](ordering/README.md). The SiZ240DT, which LCSC does not stock, was pre-ordered at JLC on 2026-11-07. The TPS25751D pre-order was cancelled when it went out of stock, so P0 uses the pin-identical TPS25751ADREFR, hand-fitted (2026-12-05).
 
 **Remaining**
 
@@ -129,7 +129,7 @@ The USB-C ports are at the top edge of the plots (the right edge of the flat ren
 
 ### Per port
 
-- TPS25751D USB-C PD controller, configured from its own M24512 EEPROM (patch-bundle programming notes in [`docs/firmware/tps25751-eeprom-programming.md`](docs/firmware/tps25751-eeprom-programming.md)).
+- TPS25751A USB-C PD controller (TPS25751ADREFR since 2026-12-05; was the TPS25751D), configured from its own M24512 EEPROM (patch-bundle programming notes in [`docs/firmware/tps25751-eeprom-programming.md`](docs/firmware/tps25751-eeprom-programming.md)).
 - BQ25756 bidirectional buck-boost, 5 mΩ sense resistors, two SiZ240DT 40 V half-bridges, Coilcraft XGL7030-332 3.3 µH at 500 kHz, and a 9 V gate-drive LDO (TPS7A4101), off by default and enabled through the TPS25751's GPIO6 when the pack is above 10 V. Gate resistors fitted as 0 Ω links with DNP RC snubbers so ringing can be fixed without a respin.
 - TPS62933 5 V buck for the port's 5 V source rail; TPD6S300 CC protection (24 V short-to-VBUS, IEC ESD); TVS2200 flat clamp on VBUS.
 - Shou Han IP68 right-angle USB-C receptacle, 5 A / 20 V.
