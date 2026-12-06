@@ -1,0 +1,105 @@
+# Gauge automation (BQ40Z50-R2, Monolith P0)
+
+Python that sets up, calibrates and trains the pack's fuel gauge from a PC, with a supply and a DC load on J113 / J114. The person wires the bench; the script does the rest, apart from two steps that only TI's BQStudio can do.
+
+**Status (2026-12-06): tested against a simulated bench only.** Nothing here has touched the real gauge, adapter or instruments yet. What that leaves unproven is listed under [Not yet proven on hardware](#not-yet-proven-on-hardware).
+
+The plan this implements, with the bench wiring: [Automated gauge setup and calibration plan](https://claude.ai/artifact/9VmyDJSKp9vEYNBJXqAyAk). The data flash values and the reasons for them: `docs/production/p0-bringup-and-training.md` section 3.
+
+## What is in here
+
+| Path | What it does |
+|---|---|
+| `monolith_gauge/df_map.json` | All 769 data flash parameters (address, type, range, default), parsed from TRM table 15-1 by `scripts/make_dfmap.py` |
+| `monolith_gauge/bq40z50.py` | SBS readings, manufacturer commands, data flash read / write by name with read-back |
+| `monolith_gauge/transport.py` | SMBus through a CP2112 USB bridge (HID), plus its GPIO to hold NRST low |
+| `monolith_gauge/instruments.py` | UNI-T UDP6942B supply and Rigol DL3000 load over SCPI |
+| `config/monolith-p0.yaml` | The data flash values (`production`, `training`, `initial`) and the run's currents, times and limits |
+| `monolith_gauge/config.py` | Compare, write and verify the YAML against the gauge |
+| `monolith_gauge/calibrate.py` | Voltage, CC offset, board offset, current and temperature calibration from the raw ADC output |
+| `monolith_gauge/runner.py` | The run: steps, the supervisor that checks every sample, saved state, resume |
+| `monolith_gauge/watchdog.py` | A second process that switches the instruments off if the runner goes quiet |
+| `monolith_gauge/gpcchem.py` | Packs the ChemID log as the zip TI's GPCCHEM tool takes |
+| `monolith_gauge/sim.py` | A simulated pack, gauge, supply and load on a virtual clock |
+| `tests/` | 50 tests: the full run and every interlock, on the simulation |
+
+## Try it without hardware
+
+```
+cd tools/gauge
+pip install pyyaml pytest
+python -m pytest -q                                   # about 30 s
+python -m monolith_gauge run --sim --run-dir runs/sim # the 35 h run in about 10 s
+```
+
+The run folder then holds `log.csv` (every sample), `status.json` (the heartbeat), `state.json` (where to resume), `gpcchem/*.zip` and `summary.json`.
+
+## On the bench
+
+Install `requirements.txt`, copy `config/bench.example.yaml` to `config/bench.yaml` and fill in the instrument addresses. Then, in this order:
+
+1. `python -m monolith_gauge probe`. Reads the supply, the load and the gauge; changes nothing.
+2. `python -m monolith_gauge dfcheck --save fresh.bin` on a factory-fresh gauge. Every parameter should equal its TRM default. That is the proof that the address map is right, and it has to pass before anything is written.
+3. On the cell simulator (bring-up doc stage 4), FETs off:
+    - `config apply --profile training --initial`, then `config verify --profile training`;
+    - `cal voltage --cells <four DMM readings in mV>`, `cal offset`, `cal board-offset`, `cal temp --ref <room degC>`.
+4. On the real cells, supply and load on J113 / J114 through the ideal diode and fuse:
+    - `python -m monolith_gauge watchdog --run-dir runs/pack1` in one window;
+    - `python -m monolith_gauge run --run-dir runs/pack1` in another.
+5. The run pauses after the ChemID log is packed. Upload the zip to TI, program the ChemID in BQStudio, then `run --run-dir runs/pack1 --confirm chemid`.
+6. It pauses again at the end for the golden image export.
+
+## The run (pack 1, about 35 h, plus about 13 h with `--check-cycle`)
+
+| Step | What happens | Ends when |
+|---|---|---|
+| B0 preflight | Device type, data flash against the `training` profile, supply OVP 17.2 V / OCP 3.5 A and load Von 9.8 V set and read back, FET_EN set. Then the proofs: the over-voltage threshold is put below the cells and the CHG FET must open, the over-temperature threshold is put below the cell temperature and the DSG FET must open (this is the check that FET Options really has OTFET set), both are put back, and 0.5 A for a minute each way must show at the gauge with the right sign and size | All checks pass |
+| B0 current calibration | 2 A into the load, CC Gain from the load's reading | Gauge within 0.5 % |
+| B1 charge | 3,175 mA to 16.80 V | Current at or under 100 mA |
+| B2 rest | Instruments off | 2 h 5 min |
+| B3 ChemID discharge | 650 mA (C/10) | Lowest cell at 2.50 V |
+| B4 rest | | 5 h 5 min |
+| B5, B6 ChemID | Log packed for TI; **pause** for the upload and the BQStudio Chemistry plugin | ChemID is no longer the default 0x1210 |
+| B7 enable gauging | GAUGE_EN, LF_EN | Update Status 0x04 |
+| B8, B9 charge, rest 2 h | | Update Status 0x05 |
+| B10, B11 discharge at 1,300 mA (C/5), rest 5 h | | Update Status 0x06 |
+| B12 (optional) | A second cycle as a check | Update Status 0x0E |
+| B13 | Charge 3,000 mAh for storage, write the production Term Voltage / CUV / Shutdown Voltage back, write the summary | |
+| B14 | **Pause** for the golden image export | |
+
+The ChemID discharge and its rest double as the first two steps of TI's learning cycle (SLUA903), which is why the cycle starts with a charge.
+
+## What stops a run
+
+Every sample (2 s while current flows, 10 s in a rest) is checked. Any of these switches the load and the supply off and ends the run as `aborted`, with the reason in `status.json`:
+
+- a cell above 4,220 mV or below 2,450 mV;
+- cells more than 150 mV apart, or 300 mV once the lowest is under 3.3 V (not checked under 2.9 V, where a 1 % capacity difference is already hundreds of mV and the per-cell floor is the check);
+- a cell thermistor above 42 °C charging, above 50 °C discharging, below 10 °C (an open thermistor reads very cold), or rising faster than 2 K per minute;
+- any gauge protection or permanent-failure flag, or a gauge FET open when it should be closed;
+- current well off the setpoint, or the gauge and the instrument disagreeing by more than 5 % plus 50 mA three samples running;
+- more than 5 mA flowing during a rest for a minute;
+- the gauge not answering for 10 s, or an instrument not answering;
+- a charge running past 5 h, or a discharge taking out more than 7,200 mAh;
+- any error in the script itself.
+
+If current still flows after both instruments were told to switch off, the script opens the gauge FETs by command. That is the last resort and not the first move, because open FETs drop PACK_P and the board's 3V3 while the bus adapter is still connected.
+
+Behind the script, in case the PC itself fails: the watchdog process (ends the runner and switches both instruments off after 60 s of silence), the supply's own OVP and OCP, the load's own Von cut-off, the gauge's protections (COV 4,250 mV, CUV 2,400 mV during training), and the 7.5 A fuse.
+
+The charge voltage is trimmed from the gauge's cell readings, so the cells sit at 4.200 V despite the drop in the diode and leads. The trim is capped at +100 mV at full current and +44 mV at the end of charge, follows the highest cell and not only the pack sum, and starts from the highest cell's headroom.
+
+## Not yet proven on hardware
+
+- **The CP2112 transport.** Written from Silicon Labs AN495. `probe` is its first test.
+- **The data flash address map.** Parsed from the TRM. `dfcheck` on a fresh gauge is the proof.
+- **The calibration formulas.** From TI SLUA734, checked only against the simulation, which was written from the same formulas. Each result is range-checked against the factory default before it is written, and the raw data's byte order is detected from the data (the TRM is ambiguous).
+- **The instrument drivers.** Written from the makers' manuals. To check on day one: whether the UDP6942B's USB port is a test instrument or a serial port, and that the DL3000 really stops sinking below Von with the PC unplugged (its "Von latch" option must be off).
+- **The simulated gauge's learning rules** are a simplification of SLUA903. The real gauge decides when Update Status moves; the run waits for it, rests up to 2 h longer if it has not moved, and stops if it still has not.
+
+## Not automated
+
+- Programming the ChemID and exporting the golden image (BQStudio only; TI offers no scripting for either).
+- Uploading the log to TI (needs a myTI login).
+- Arming PF_EN, FUSE_EN and the Enabled PF bits, and sealing. These stay a deliberate manual step after the run.
+- Packs 2 to 5 from the golden image. Next piece of work, once pack 1 has produced one.
