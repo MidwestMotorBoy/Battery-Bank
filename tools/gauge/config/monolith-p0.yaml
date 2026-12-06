@@ -135,10 +135,17 @@ run:
   learning_discharge_ma: 1300  # C/5, TI SLUA903; do not go higher
   discharge_cell_min_mv: 2500
   discharge_pack_min_mv: 10000
-  rest_after_charge_s: 7200
-  rest_after_discharge_s: 18000
+  rest_after_charge_s: 7500       # TI asks for at least 2 h; 5 min of margin
+  rest_after_discharge_s: 18300   # at least 5 h
   storage_charge_mah: 3000     # leave the pack near half full when the run ends
   cal_current_ma: 2000
+
+  charge_max_h: 5              # a charge that takes longer is stopped
+  discharge_max_mah: 7200      # so is a discharge that takes out more than this
+  proof_ma: 500                # preflight: this much each way for proof_s, to check sign and size
+  proof_s: 60
+  poll_s: 2                    # sampling while current flows
+  rest_poll_s: 10              # sampling in a rest
 
   supply_ovp_v: 17.2           # the supply's own trips, set before anything else
   supply_ocp_a: 3.5
@@ -146,12 +153,15 @@ run:
   load_max_a: 2.5
 
   limits:                      # the runner stops everything if any of these is crossed
-    cell_max_mv: 4230
-    cell_min_mv: 2430
-    imbalance_mv: 120          # checked while the lowest cell is above 3300 mV
+    cell_max_mv: 4220
+    cell_min_mv: 2450
+    imbalance_mv: 150          # while the lowest cell is above 3300 mV
+    imbalance_low_mv: 300      # from 3300 down to 2900 mV; below that the cell floor is the check
     temp_min_c: 10
-    temp_max_charge_c: 42
+    temp_max_charge_c: 42      # the gauge's own trip is 45
     temp_max_discharge_c: 50
-    rest_current_ma: 30
-    comm_fail_s: 60
+    temp_rise_k_per_min: 2
+    rest_current_ma: 5         # more than this in a rest spoils the open-circuit reading
+    current_mismatch_pct: 5    # gauge against instrument, plus 50 mA
+    comm_fail_s: 10
     supply_max_v: 16.95

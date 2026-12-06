@@ -83,6 +83,9 @@ class Run:
         self._last_ok = self.clock.now()
         self._mismatch = 0
         self._rest_bad_since = None
+        self._temps: list[tuple[float, float]] = []
+        self._beat = 0.0
+        self._csv = None
         self.fets_opened = False
 
     # ---- bookkeeping ----
@@ -95,7 +98,10 @@ class Run:
         write_json(self.dir / "state.json", self.state)
         self._heartbeat()
 
-    def _heartbeat(self) -> None:
+    def _heartbeat(self, force: bool = True) -> None:
+        if not force and time.time() - self._beat < 1.0:   # once a second of real time is plenty
+            return
+        self._beat = time.time()
         s = self.last
         write_json(self.dir / "status.json", {
             "state": self.state["state"], "reason": self.state["reason"],
@@ -107,18 +113,20 @@ class Run:
             "rsoc": s.rsoc if s else None})
 
     def _log(self, mode: str, s: Sample, sup, ld) -> None:
-        path = self.dir / "log.csv"
-        new = not path.exists()
-        with path.open("a", newline="") as f:
-            w = csv.writer(f)
+        if self._csv is None:
+            path = self.dir / "log.csv"
+            new = not path.exists()
+            self._file = path.open("a", newline="")
+            self._csv = csv.writer(self._file)
             if new:
-                w.writerow(LOG_COLUMNS)
-            w.writerow([round(self.clock.now(), 1), datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                        self.step_name, self.tag, mode, s.pack_mv, s.current_ma, *s.cells_mv,
-                        *[round(t, 2) for t in s.temps_c], round(s.int_temp_c, 1), s.rsoc,
-                        round(sup[0], 4), round(sup[1], 4), round(ld[0], 4), round(ld[1], 4),
-                        f"{s.operation.raw:#x}", f"{s.gauging.raw:#x}", f"{s.safety_status:#x}",
-                        f"{s.pf_status:#x}"])
+                self._csv.writerow(LOG_COLUMNS)
+        self._csv.writerow([
+            round(self.clock.now(), 1), datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            self.step_name, self.tag, mode, s.pack_mv, s.current_ma, *s.cells_mv,
+            *[round(t, 2) for t in s.temps_c], round(s.int_temp_c, 1), s.rsoc,
+            round(sup[0], 4), round(sup[1], 4), round(ld[0], 4), round(ld[1], 4),
+            f"{s.operation.raw:#x}", f"{s.gauging.raw:#x}", f"{s.safety_status:#x}", f"{s.pf_status:#x}"])
+        self._file.flush()
 
     def wait(self, seconds: float) -> None:
         self.clock.sleep(seconds)
@@ -178,7 +186,7 @@ class Run:
             self.abort(f"instrument not answering ({e})")
         self.last = s
         self._log(mode, s, sup, ld)
-        self._heartbeat()
+        self._heartbeat(force=False)
         self._check(mode, i_set_ma, s, sup, ld)
         return s
 
@@ -188,14 +196,22 @@ class Run:
             self.abort(f"cell at {s.max_cell} mV, limit {L['cell_max_mv']} mV")
         if s.min_cell < L["cell_min_mv"]:
             self.abort(f"cell at {s.min_cell} mV, limit {L['cell_min_mv']} mV")
-        if s.min_cell > 3300 and s.max_cell - s.min_cell > L["imbalance_mv"]:
-            self.abort(f"cells {s.max_cell - s.min_cell} mV apart, limit {L['imbalance_mv']} mV")
+        # Near empty the curves are so steep that a 1 % capacity difference is hundreds of mV:
+        # under 2900 mV the per-cell floor is the check, not the spread.
+        spread_limit = L["imbalance_mv"] if s.min_cell > 3300 else L["imbalance_low_mv"]
+        if s.min_cell > 2900 and s.max_cell - s.min_cell > spread_limit:
+            self.abort(f"cells {s.max_cell - s.min_cell} mV apart, limit {spread_limit} mV")
         t_max = L["temp_max_charge_c"] if mode == "charge" else L["temp_max_discharge_c"]
         if s.max_temp > t_max:
             self.abort(f"cell temperature {s.max_temp:.1f} degC, limit {t_max} degC")
         if s.min_temp < L["temp_min_c"]:
             self.abort(f"cell temperature {s.min_temp:.1f} degC, below {L['temp_min_c']} degC "
                        "(or a thermistor is open)")
+        now = self.clock.now()
+        self._temps = [(t, c) for t, c in self._temps if now - t <= 90] + [(now, s.max_temp)]
+        t_old, c_old = self._temps[0]
+        if now - t_old >= 60 and (s.max_temp - c_old) / (now - t_old) * 60 > L["temp_rise_k_per_min"]:
+            self.abort(f"cell temperature rising {(s.max_temp - c_old) / (now - t_old) * 60:.1f} K per minute")
         if s.safety_status:
             self.abort(f"gauge protection tripped, SafetyStatus {s.safety_status:#010x}")
         if s.pf_status:
@@ -203,7 +219,7 @@ class Run:
         if sup[0] > L["supply_max_v"] + 0.1:
             self.abort(f"supply at {sup[0]:.2f} V")
 
-        tol = lambda ma: 0.03 * abs(ma) + 100
+        tol = lambda ma: L["current_mismatch_pct"] / 100 * abs(ma) + 50
         if mode == "charge":
             if not s.operation["CHG"]:
                 self.abort("gauge CHG FET is open during a charge")
@@ -292,30 +308,108 @@ class Preflight:
         if not mfg["FET_EN"]:
             g.set_mfg("FET_EN", True)
             r.wait(2.0)
-        op = g.operation_status()
+        self._fets_closed(r, "at the start")
+        r.wait(5.0)
+        idle = r.tick("rest").current_ma
+        if abs(idle) > r.lim["rest_current_ma"]:
+            raise Stop(f"{idle} mA flows with both instruments off (limit {r.lim['rest_current_ma']} mA). "
+                       "If that is the board's own draw, raise rest_current_ma in the config.")
+        r.report["preflight"] = {"idle_ma": idle}
+        self._prove_protections(r, s)
+        self._prove_current(r, s)
+
+    @staticmethod
+    def _fets_closed(r: Run, when: str) -> None:
+        op = r.gauge.operation_status()
         if not (op["CHG"] and op["DSG"]):
-            raise Stop(f"gauge FETs are not both closed (CHG {op['CHG']}, DSG {op['DSG']})")
-        r.wait(5.0)
-        if abs(r.tick("rest").current_ma) > r.lim["rest_current_ma"]:
-            raise Stop("current flows with both instruments off")
-        # a little current each way must show up at the gauge with the right sign and size
-        r.supply.set(min(s.pack_mv / 1000 + 0.5, r.lim["supply_max_v"]), 0.3)
+            raise Stop(f"gauge FETs are not both closed {when} (CHG {op['CHG']}, DSG {op['DSG']})")
+
+    @staticmethod
+    def _wait_for(r: Run, test, seconds: float) -> bool:
+        t0 = r.clock.now()
+        while r.clock.now() - t0 < seconds:
+            if test():
+                return True
+            r.wait(1.0)
+        return test()
+
+    def _prove_protections(self, r: Run, s: Sample) -> None:
+        """Make the gauge trip on purpose and watch the FETs open: over-voltage for CHG,
+        over-temperature for DSG (which also proves FET Options [OTFET] on the real part).
+        The thresholds are put back whatever happens."""
+        g = r.gauge
+        proof = r.report["preflight"]
+        cov = [p for p in g.df if p.cls == "Protections" and p.subclass == "COV" and p.name.startswith("Threshold")]
+        cov_rec = g.df_get("Protections / COV / Recovery Standard Temp High")
+        if s.max_cell > cov_rec - 50:
+            proof["cov_proof"] = f"skipped: cells at {s.max_cell} mV are too near the COV recovery level"
+        else:
+            saved = {p.path: g.df_get(p.path) for p in cov}
+            try:
+                for p in cov:
+                    g.df_set(p.path, s.min_cell - 50)
+                opened = self._wait_for(r, lambda: not g.operation_status()["CHG"], 15)
+            finally:
+                for path, value in saved.items():
+                    g.df_set(path, value)
+            if not opened:
+                raise Stop("the CHG FET did not open when the over-voltage threshold was put below the cells")
+            proof["cov_proof"] = "CHG FET opened"
+        otd, otd_rec = "Protections / OTD / Threshold", "Protections / OTD / Recovery"
+        saved = {otd: g.df_get(otd), otd_rec: g.df_get(otd_rec)}
+        now_k = round((s.min_temp + 273.15) * 10)
+        try:
+            g.df_set(otd_rec, now_k - 100)
+            g.df_set(otd, now_k - 50)
+            opened = self._wait_for(r, lambda: not g.operation_status()["DSG"], 15)
+        finally:
+            g.df_set(otd, saved[otd])
+            g.df_set(otd_rec, saved[otd_rec])
+        if not opened:
+            raise Stop("the DSG FET did not open when the over-temperature threshold was put below the "
+                       "cell temperature: check FET Options [OTFET]")
+        proof["otd_proof"] = "DSG FET opened"
+        if not self._wait_for(r, lambda: not g.safety_status() and all(
+                g.operation_status()[f] for f in ("CHG", "DSG")), 90):
+            raise Stop("the gauge did not recover after the protection proof")
+
+    def _prove_current(self, r: Run, s: Sample) -> None:
+        """A little current each way must show at the gauge with the right sign and size."""
+        ma, secs = r.p["proof_ma"], r.p["proof_s"]
+        ok = lambda got, want: abs(got - want) <= 0.05 * abs(want) + 20
+
+        def flow(mode: str) -> tuple[float, float]:
+            t0, reads = r.clock.now(), []
+            while r.clock.now() - t0 < secs:
+                r.wait(r.p["poll_s"])
+                smp = r.tick(mode, ma)
+                inst = r.supply.measure()[1] if mode == "charge" else -r.load.measure()[1]
+                reads.append((smp.current_ma, inst * 1000))
+            tail = reads[len(reads) // 2:]
+            return sum(a for a, _ in tail) / len(tail), sum(b for _, b in tail) / len(tail)
+
+        r.supply.set(min(sum(s.cells_mv) / 1000 + 0.5, r.lim["supply_max_v"]), ma / 1000)
         r.supply.output(True)
-        r.wait(5.0)
-        chg = r.tick("charge", 300).current_ma
-        r.supply.output(False)
+        try:
+            chg, chg_ref = flow("charge")
+        finally:
+            r.supply.output(False)
         r.wait(3.0)
-        r.load.set_current(0.3)
+        r.load.set_current(ma / 1000)
         r.load.input(True)
-        r.wait(5.0)
-        dsg = r.tick("discharge", 300).current_ma
-        r.load.input(False)
+        try:
+            dsg, dsg_ref = flow("discharge")
+        finally:
+            r.load.input(False)
         r.wait(3.0)
-        r.report["preflight"] = {"charge_300ma_reads": chg, "discharge_300ma_reads": dsg}
-        if not 200 <= chg <= 340:
-            raise Stop(f"0.3 A from the supply reads {chg} mA at the gauge: check J113/J114 wiring and polarity")
-        if not -340 <= dsg <= -260:
-            raise Stop(f"0.3 A into the load reads {dsg} mA at the gauge: check the load wiring")
+        r.report["preflight"].update(charge_reads_ma=round(chg), supply_reads_ma=round(chg_ref),
+                                     discharge_reads_ma=round(dsg), load_reads_ma=round(dsg_ref))
+        if not (ok(chg_ref, ma) and ok(chg, chg_ref)):
+            raise Stop(f"{ma} mA from the supply (it reads {chg_ref:.0f} mA) shows as {chg:.0f} mA at the gauge: "
+                       "check the J113/J114 wiring and polarity")
+        if not (ok(dsg_ref, -ma) and ok(dsg, dsg_ref)):
+            raise Stop(f"{ma} mA into the load (it reads {-dsg_ref:.0f} mA) shows as {dsg:.0f} mA at the gauge: "
+                       "check the load wiring")
         if abs(r.tick("rest").current_ma) > r.lim["rest_current_ma"]:
             raise Stop("current still flows after switching both instruments off")
 
@@ -354,11 +448,10 @@ class Charge:
     i_ma: float = 3175
     v_mv: float = 16800
     taper_ma: float = 100
-    max_s: float = 8 * 3600
+    max_s: float = 5 * 3600
     until_mah: float | None = None
     expect_fc: bool = False
     tag: str = ""
-    poll_s: float = 10
 
     def run(self, r: Run) -> None:
         r.load.input(False)
@@ -370,24 +463,28 @@ class Charge:
         vset = round(vset / step) * step
         r.supply.set(vset, self.i_ma / 1000)
         r.supply.output(True)
-        t0, last, mah, low = r.clock.now(), r.clock.now(), 0.0, 0
+        t0, last, mah, low_since = r.clock.now(), r.clock.now(), 0.0, None
         while True:
-            r.wait(self.poll_s)
+            r.wait(r.p["poll_s"])
             s = r.tick("charge", self.i_ma)
             now = r.clock.now()
             mah += s.current_ma * (now - last) / 3600
+            gain = min(1.0, (now - last) / 20)     # half the error every 10 s, whatever the sample rate
             last = now
             # The pack sees the setpoint less the lead and diode drop. Trim the setpoint so the
             # cells, as the gauge reads them, sit at the target; never let one cell lead.
             err_mv = min(self.v_mv - sum(s.cells_mv), (self.v_mv / 4 + 5 - s.max_cell) * 4)
             if s.current_ma < self.i_ma - 100 or err_mv < 0:
                 cap = self.v_mv / 1000 + min(0.100, 0.040 + 0.00004 * max(s.current_ma, 0))
-                vset = min(cap, r.lim["supply_max_v"], vset + max(-20, min(20, 0.5 * err_mv)) / 1000)
+                vset = min(cap, r.lim["supply_max_v"], vset + max(-20, min(20, err_mv)) * gain / 1000)
                 vset = round(vset / step) * step
                 r.supply.set(vset, self.i_ma / 1000)
-            low = low + 1 if (s.current_ma <= self.taper_ma and err_mv < 20) else 0
-            if low >= 3:
-                break
+            if s.current_ma <= self.taper_ma and err_mv < 20:
+                low_since = low_since if low_since is not None else now
+                if now - low_since >= 30:
+                    break
+            else:
+                low_since = None
             if self.until_mah is not None and mah >= self.until_mah:
                 break
             if now - t0 > self.max_s:
@@ -404,13 +501,12 @@ class Rest:
     name: str
     seconds: float
     tag: str = ""
-    poll_s: float = 30
 
     def run(self, r: Run) -> None:
         r.load.input(False)
         r.supply.output(False)
         while r.clock.now() - r.step_t0 < self.seconds:   # step_t0 survives a restart
-            r.wait(min(self.poll_s, max(1.0, self.seconds - (r.clock.now() - r.step_t0))))
+            r.wait(min(r.p["rest_poll_s"], max(1.0, self.seconds - (r.clock.now() - r.step_t0))))
             r.tick("rest")
 
 
@@ -422,23 +518,22 @@ class Discharge:
     pack_min_mv: float | None = None
     max_s: float = 13 * 3600
     tag: str = ""
-    poll_s: float = 10
 
     def run(self, r: Run) -> None:
         r.supply.output(False)
         r.load.set_current(self.i_ma / 1000)
         r.load.input(True)
         t0, last, mah = r.clock.now(), r.clock.now(), 0.0
-        s = None
         while True:
-            # sample faster on the steep part of the curve so the stop is not overshot
-            r.wait(2.0 if s is not None and s.min_cell < self.cell_min_mv + 300 else self.poll_s)
+            r.wait(r.p["poll_s"])
             s = r.tick("discharge", self.i_ma)
             now = r.clock.now()
             mah -= s.current_ma * (now - last) / 3600
             last = now
             if s.min_cell <= self.cell_min_mv or (self.pack_min_mv and s.pack_mv <= self.pack_min_mv):
                 break
+            if mah > r.p["discharge_max_mah"]:
+                r.abort(f"{mah:.0f} mAh taken out and the pack is still not empty")
             if now - t0 > self.max_s:
                 r.abort(f"discharge not finished after {self.max_s / 3600:.1f} h")
         r.load.input(False)
@@ -507,19 +602,22 @@ class ExpectStatus:
     name: str
     expected: tuple
     extra_s: float = 2 * 3600
+    fallback: tuple = ()      # also fine, but only once the extra rest has not produced `expected`
 
     def run(self, r: Run) -> None:
         while True:
             status = r.gauge.df_get("Update Status")
-            if status in self.expected:
+            late = r.clock.now() - r.step_t0 >= self.extra_s
+            if status in self.expected or (late and status in self.fallback):
                 r.report.setdefault("update_status", []).append(f"{status:#04x}")
                 return
-            if r.clock.now() - r.step_t0 >= self.extra_s:
+            if late:
                 want = " or ".join(f"{e:#04x}" for e in self.expected)
                 raise Stop(f"Update Status is {status:#04x}, expected {want}, "
                            f"even after {self.extra_s / 3600:.0f} h more rest")
-            r.wait(300)
-            r.tick("rest")
+            for _ in range(30):
+                r.wait(r.p["rest_poll_s"])
+                r.tick("rest")
 
 
 @dataclass
@@ -549,7 +647,8 @@ class Summary:
 def pack1_plan(cfg: cfgmod.Config, check_cycle: bool = False) -> list:
     """Stage B of the plan: pack 1 on real cells, supply and load on J113/J114."""
     p = cfg.run
-    chg = dict(i_ma=p["charge_ma"], v_mv=p["charge_mv"], taper_ma=p["charge_taper_ma"])
+    chg = dict(i_ma=p["charge_ma"], v_mv=p["charge_mv"], taper_ma=p["charge_taper_ma"],
+               max_s=p["charge_max_h"] * 3600)
     rest_c, rest_d = p["rest_after_charge_s"], p["rest_after_discharge_s"]
     learn = dict(i_ma=p["learning_discharge_ma"], cell_min_mv=p["discharge_cell_min_mv"],
                  pack_min_mv=p["discharge_pack_min_mv"], max_s=7 * 3600)
@@ -579,7 +678,7 @@ def pack1_plan(cfg: cfgmod.Config, check_cycle: bool = False) -> list:
         plan += [
             Charge("B12 check cycle: charge", expect_fc=True, **chg),
             Rest("B12 check cycle: rest", rest_c),
-            ExpectStatus("B12 check cycle: field update", (0x0E, 0x06)),
+            ExpectStatus("B12 check cycle: field update", (0x0E,), fallback=(0x06,)),
             Discharge("B12 check cycle: discharge", **learn),
             Rest("B12 check cycle: rest after discharge", rest_d),
         ]

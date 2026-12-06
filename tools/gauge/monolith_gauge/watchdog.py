@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 
-def is_stale(status: dict, now: float, stale_s: float = 120.0) -> bool:
+def is_stale(status: dict, now: float, stale_s: float = 60.0) -> bool:
     return status.get("state") == "running" and now - status.get("wall", 0) > stale_s
 
 
@@ -65,7 +65,7 @@ def is_alive(run_dir: Path, max_age_s: float = 60.0) -> bool:
         return False
 
 
-def watch(run_dir: Path | str, open_supply, open_load, stale_s: float = 120.0, period_s: float = 10.0,
+def watch(run_dir: Path | str, open_supply, open_load, stale_s: float = 60.0, period_s: float = 10.0,
           once: bool = False) -> None:
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)

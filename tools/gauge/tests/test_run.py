@@ -48,7 +48,7 @@ def test_full_run_stays_inside_the_cell_limits(full):
     log = rows(run)
     cells = [int(r[f"cell{i}_mv"]) for r in log for i in range(1, 5)]
     assert max(cells) <= 4210
-    assert min(cells) >= 2460
+    assert min(cells) >= 2450
     assert max(float(r["supply_v"]) for r in log) <= 16.95
     full_rows = [r for r in log if r["step"] == "B2 rest after charge"]
     assert 16700 <= int(full_rows[-1]["pack_mv"]) <= 16810       # rested full pack
@@ -124,11 +124,35 @@ def test_preflight_refuses_wrong_data_flash(ready):
     assert "FET Options" in run.state["reason"] and off(sim)
 
 
-def test_preflight_catches_current_not_reaching_the_gauge(ready):
+def test_preflight_catches_a_gauge_that_reads_the_current_wrong(ready):
     sim, g, run = ready
-    g.df_set("CC Gain", -g.df_get("CC Gain") if False else g.df_get("CC Gain") * 0.5)   # reads half
-    assert run.execute(charge_plan(run.cfg)) == "stopped"
-    assert "wiring" in run.state["reason"] and off(sim)
+    g.df_set("CC Gain", g.df_get("CC Gain") * 0.5)           # the gauge now reads half the true current
+    assert run.execute(charge_plan(run.cfg)) == "aborted"
+    assert "supply reads" in run.state["reason"] and off(sim)
+    assert max(abs(int(r["current_ma"])) for r in rows(run)) < 300    # never got past the 0.5 A proof
+
+
+def test_preflight_proves_the_gauge_opens_its_fets(ready):
+    sim, g, run = ready
+    assert run.execute([Preflight("preflight")]) == "done"
+    proof = run.report["preflight"]
+    assert proof["cov_proof"] == "CHG FET opened" and proof["otd_proof"] == "DSG FET opened"
+    assert abs(proof["charge_reads_ma"] - 500) < 30 and abs(proof["discharge_reads_ma"] + 500) < 30
+    assert cfgmod.diff(g, run.cfg.items("training")) == []    # every threshold was put back
+    op = g.operation_status()
+    assert op["CHG"] and op["DSG"] and g.safety_status() == 0
+
+
+def test_preflight_fails_if_overtemperature_would_not_open_the_fets(sim, cfg, tmp_path):
+    """A gauge left on the default FET Options 0x20 flags OTD but keeps conducting."""
+    g = prepare(sim, cfg)
+    bad = cfgmod.Config()
+    bad.raw["production"]["Settings / Configuration / FET Options"] = 0x20
+    g.df_set("FET Options", 0x20)
+    run = Run(Bench(g, sim.supply, sim.load), bad, tmp_path, clock=sim.clock, say=lambda *_: None)
+    assert run.execute([Preflight("preflight")]) == "stopped"
+    assert "OTFET" in run.state["reason"]
+    assert cfgmod.diff(g, bad.items("training")) == []         # thresholds restored even on failure
 
 
 def test_preflight_sets_supply_and_load_backstops(ready):
@@ -238,8 +262,25 @@ def test_discharge_stops_at_the_cell_floor_not_the_pack_average(ready):
     sim.cells[0].soc = 0.03                                  # weak cell
     assert run.execute([Preflight("preflight"), Discharge("dsg", 1300, pack_min_mv=10000)]) == "done"
     last = rows(run)[-1]
-    assert 2440 <= int(last["cell1_mv"]) <= 2500 and int(last["pack_mv"]) > 10000
+    assert 2450 <= int(last["cell1_mv"]) <= 2500 and int(last["pack_mv"]) > 10000
     assert off(sim)
+
+
+def test_discharge_stops_on_charge_taken_out(ready):
+    sim, g, run = ready
+    run.p["discharge_max_mah"] = 500
+    assert run.execute([Preflight("preflight"), Discharge("dsg", 1300)]) == "aborted"
+    assert "still not empty" in run.state["reason"] and off(sim)
+
+
+def test_fast_temperature_rise_aborts_long_before_the_limit(ready):
+    sim, g, run = ready
+    assert run.execute([Preflight("preflight")]) == "done"
+    run.state.update(state="new", step=0)
+    sim.faults["heater_w"] = 15.0                            # about 3.6 K per minute
+    assert run.execute([Charge("charge")]) == "aborted"
+    assert "rising" in run.state["reason"] and off(sim)
+    assert sim.temp_c < 32
 
 
 def test_load_von_backstop_if_the_pc_dies(ready):

@@ -194,7 +194,7 @@ def main(argv=None):
     p.set_defaults(fn=cmd_status)
     p = sub.add_parser("watchdog", help="switch everything off if the runner goes quiet")
     p.add_argument("--run-dir", required=True)
-    p.add_argument("--stale", type=float, default=120.0)
+    p.add_argument("--stale", type=float, default=60.0)
     p.set_defaults(fn=cmd_watchdog)
     sub.add_parser("off", help="load input and supply output off, now").set_defaults(fn=cmd_off)
     p = sub.add_parser("gpcchem", help="pack a run log for TI's GPCCHEM tool")

@@ -21,15 +21,15 @@ The plan this implements, with the bench wiring: [Automated gauge setup and cali
 | `monolith_gauge/watchdog.py` | A second process that switches the instruments off if the runner goes quiet |
 | `monolith_gauge/gpcchem.py` | Packs the ChemID log as the zip TI's GPCCHEM tool takes |
 | `monolith_gauge/sim.py` | A simulated pack, gauge, supply and load on a virtual clock |
-| `tests/` | 46 tests: the full run and every interlock, on the simulation |
+| `tests/` | 50 tests: the full run and every interlock, on the simulation |
 
 ## Try it without hardware
 
 ```
 cd tools/gauge
 pip install pyyaml pytest
-python -m pytest -q                                   # about 20 s
-python -m monolith_gauge run --sim --run-dir runs/sim # the 34 h run in a few seconds
+python -m pytest -q                                   # about 30 s
+python -m monolith_gauge run --sim --run-dir runs/sim # the 35 h run in about 10 s
 ```
 
 The run folder then holds `log.csv` (every sample), `status.json` (the heartbeat), `state.json` (where to resume), `gpcchem/*.zip` and `summary.json`.
@@ -49,16 +49,16 @@ Install `requirements.txt`, copy `config/bench.example.yaml` to `config/bench.ya
 5. The run pauses after the ChemID log is packed. Upload the zip to TI, program the ChemID in BQStudio, then `run --run-dir runs/pack1 --confirm chemid`.
 6. It pauses again at the end for the golden image export.
 
-## The run (pack 1, about 34 h, plus about 13 h with `--check-cycle`)
+## The run (pack 1, about 35 h, plus about 13 h with `--check-cycle`)
 
 | Step | What happens | Ends when |
 |---|---|---|
-| B0 preflight | Device type, data flash against the `training` profile, supply OVP 17.2 V / OCP 3.5 A and load Von 9.8 V set and read back, FET_EN set, 0.3 A each way must show at the gauge with the right sign | All checks pass |
+| B0 preflight | Device type, data flash against the `training` profile, supply OVP 17.2 V / OCP 3.5 A and load Von 9.8 V set and read back, FET_EN set. Then the proofs: the over-voltage threshold is put below the cells and the CHG FET must open, the over-temperature threshold is put below the cell temperature and the DSG FET must open (this is the check that FET Options really has OTFET set), both are put back, and 0.5 A for a minute each way must show at the gauge with the right sign and size | All checks pass |
 | B0 current calibration | 2 A into the load, CC Gain from the load's reading | Gauge within 0.5 % |
 | B1 charge | 3,175 mA to 16.80 V | Current at or under 100 mA |
-| B2 rest | Instruments off | 2 h |
+| B2 rest | Instruments off | 2 h 5 min |
 | B3 ChemID discharge | 650 mA (C/10) | Lowest cell at 2.50 V |
-| B4 rest | | 5 h |
+| B4 rest | | 5 h 5 min |
 | B5, B6 ChemID | Log packed for TI; **pause** for the upload and the BQStudio Chemistry plugin | ChemID is no longer the default 0x1210 |
 | B7 enable gauging | GAUGE_EN, LF_EN | Update Status 0x04 |
 | B8, B9 charge, rest 2 h | | Update Status 0x05 |
@@ -71,19 +71,21 @@ The ChemID discharge and its rest double as the first two steps of TI's learning
 
 ## What stops a run
 
-Every sample (10 s in a charge or discharge, 2 s near the end of a discharge, 30 s in a rest) is checked. Any of these switches the load and the supply off and ends the run as `aborted`, with the reason in `status.json`:
+Every sample (2 s while current flows, 10 s in a rest) is checked. Any of these switches the load and the supply off and ends the run as `aborted`, with the reason in `status.json`:
 
-- a cell above 4,230 mV or below 2,430 mV, or cells more than 120 mV apart (above 3.3 V);
-- a cell thermistor above 42 °C charging, above 50 °C discharging, or below 10 °C (an open thermistor reads very cold);
+- a cell above 4,220 mV or below 2,450 mV;
+- cells more than 150 mV apart, or 300 mV once the lowest is under 3.3 V (not checked under 2.9 V, where a 1 % capacity difference is already hundreds of mV and the per-cell floor is the check);
+- a cell thermistor above 42 °C charging, above 50 °C discharging, below 10 °C (an open thermistor reads very cold), or rising faster than 2 K per minute;
 - any gauge protection or permanent-failure flag, or a gauge FET open when it should be closed;
-- current well off the setpoint, or the gauge and the instrument disagreeing on the current three samples running;
-- more than 30 mA flowing during a rest for a minute;
-- the gauge not answering for 60 s, an instrument not answering, a step running past its time limit;
+- current well off the setpoint, or the gauge and the instrument disagreeing by more than 5 % plus 50 mA three samples running;
+- more than 5 mA flowing during a rest for a minute;
+- the gauge not answering for 10 s, or an instrument not answering;
+- a charge running past 5 h, or a discharge taking out more than 7,200 mAh;
 - any error in the script itself.
 
 If current still flows after both instruments were told to switch off, the script opens the gauge FETs by command. That is the last resort and not the first move, because open FETs drop PACK_P and the board's 3V3 while the bus adapter is still connected.
 
-Behind the script, in case the PC itself fails: the watchdog process (ends the runner and switches both instruments off after 120 s of silence), the supply's own OVP and OCP, the load's own Von cut-off, the gauge's protections (COV 4,250 mV, CUV 2,400 mV during training), and the 7.5 A fuse.
+Behind the script, in case the PC itself fails: the watchdog process (ends the runner and switches both instruments off after 60 s of silence), the supply's own OVP and OCP, the load's own Von cut-off, the gauge's protections (COV 4,250 mV, CUV 2,400 mV during training), and the 7.5 A fuse.
 
 The charge voltage is trimmed from the gauge's cell readings, so the cells sit at 4.200 V despite the drop in the diode and leads. The trim is capped at +100 mV at full current and +44 mV at the end of charge, follows the highest cell and not only the pack sum, and starts from the highest cell's headroom.
 
