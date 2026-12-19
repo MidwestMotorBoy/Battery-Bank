@@ -294,5 +294,5 @@ Board and enclosure reviews are in [`docs/reviews/`](docs/reviews/README.md), wi
 ├── datasheets/            Manufacturer datasheets and app notes (README.md is the index)
 ├── reports/               Research reports (potting and drop protection; the 2026-10-21 enclosure concept study that led to the cup)
 ├── research_notes/        Working notes and models: pack thermal model (BAK 65E), loss reduction, protection FETs, enclosure concepts
-└── tools/                 fetch_datasheets.sh
+└── tools/                 fetch_datasheets.sh; gauge/ = scripted BQ40Z50 setup, calibration and training (tools/gauge/README.md)
 ```

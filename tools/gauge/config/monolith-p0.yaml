@@ -1,0 +1,167 @@
+# BQ40Z50-R2 data flash for the Monolith P0 pack (4S1P BAK N21700CX-65E).
+#
+# Names are "Class / Subclass / Name" exactly as in the TRM (SLUUBK0B, Table 15-1).
+# A value written as "45 degC" is converted to the gauge's units.
+# Where a value comes from: docs/production/p0-bringup-and-training.md section 3,
+# docs/spec.md, and the 2026-11-29 pre-order review (gauge findings GC-3 to GC-12).
+#
+#   python -m monolith_gauge config diff   --profile training
+#   python -m monolith_gauge config apply  --profile training
+#   python -m monolith_gauge config verify --profile production
+
+production:
+  # --- pack shape ---
+  # 4 cells (CC1:0 = 11), NR = 1, IN_SYSTEM_SLEEP = 1, SLEEP = 1. Default 0x0012 is 3S.
+  "Settings / Configuration / DA Configuration": 0x001F
+  # TSInt + TS1..TS4 on; TSInt is the FET sensor and TS1..TS4 are cell sensors.
+  "Settings / Configuration / Temperature Enable": 0x1F
+  "Settings / Configuration / Temperature Mode": 0x01
+  # OTFET = 1 so an over-temperature trip opens the FETs, SLEEPCHG = 1, CHGFET = 0
+  # (default 0x20 has OTFET = 0: OTC / OTD would only set a flag).
+  "Settings / Configuration / FET Options": 0x44
+  # BTP_POL = 1 so an unconfigured BTP pin does not hold IRQ_N low through Q103.
+  "Settings / Configuration / IO Config": 0x02
+  "Settings / Protection / Enabled Protections C": 0x95
+
+  # --- design values (BAK datasheet: 6500 mAh typ, 3.5 V) ---
+  "Gas Gauging / Design / Design Capacity mAh": 6500
+  "Gas Gauging / Design / Design Capacity cWh": 9100
+  "Gas Gauging / Design / Design Voltage": 14000
+  # Default 9000 mV is a 3S value. 3.0 V per cell for the product.
+  "Gas Gauging / IT Cfg / Term Voltage": 12000
+
+  # --- cell voltage protections ---
+  # Default 4300 mV is past BAK's 4.25 V absolute limit.
+  "Protections / COV / Threshold Low Temp": 4250
+  "Protections / COV / Threshold Standard Temp Low": 4250
+  "Protections / COV / Threshold Standard Temp High": 4250
+  "Protections / COV / Threshold High Temp": 4250
+  "Protections / COV / Threshold Rec Temp": 4250
+  "Protections / COV / Recovery Low Temp": 4100
+  "Protections / COV / Recovery Standard Temp Low": 4100
+  "Protections / COV / Recovery Standard Temp High": 4100
+  "Protections / COV / Recovery High Temp": 4100
+  "Protections / COV / Recovery Rec Temp": 4100
+  "Protections / COV / Delay": 1
+  "Protections / CUV / Threshold": 2800
+  "Protections / CUV / Recovery": 3000
+  "Power / Shutdown / Shutdown Voltage": 2700
+
+  # --- current protections (1 mohm shunt) ---
+  "Protections / OCC1 / Threshold": 5000
+  "Protections / OCC2 / Threshold": 6000
+  "Protections / OCD1 / Threshold": -12000
+  "Protections / OCD2 / Threshold": -14000
+  "Protections / AOLD / Threshold": 0xF1      # 22.2 A, 31 ms
+  "Protections / ASCC / Threshold": 0x70      # 44.4 A
+  "Protections / ASCD / Threshold 1": 0x14    # 133 A, 61 us
+  "Protections / ASCD / Threshold 2": 0x82    # 88.8 A, 244 us
+  "Settings / AFE / AFE Protection Control": 0x71
+
+  # --- temperature protections ---
+  "Protections / OTC / Threshold": 45 degC
+  "Protections / OTC / Recovery": 42 degC
+  "Protections / OTD / Threshold": 60 degC
+  "Protections / OTD / Recovery": 55 degC
+  "Protections / UTC / Threshold": 0 degC
+  "Protections / UTC / Recovery": 2 degC
+  "Protections / UTD / Threshold": -20 degC
+  "Protections / UTD / Recovery": -15 degC
+
+  # --- charge algorithm: order in the gauge is T1 <= T2 <= T5 <= T6 <= T3 <= T4 ---
+  "Advanced Charge Algorithm / Temperature Ranges / T1 Temp": 0 degC
+  "Advanced Charge Algorithm / Temperature Ranges / T2 Temp": 5 degC
+  "Advanced Charge Algorithm / Temperature Ranges / T5 Temp": 15 degC
+  "Advanced Charge Algorithm / Temperature Ranges / T6 Temp": 25 degC
+  "Advanced Charge Algorithm / Temperature Ranges / T3 Temp": 44 degC
+  "Advanced Charge Algorithm / Temperature Ranges / T4 Temp": 45 degC
+  # 0 to 5 degC: 0.1C
+  "Advanced Charge Algorithm / Low Temp Charging / Voltage": 4200
+  "Advanced Charge Algorithm / Low Temp Charging / Current Low": 650
+  "Advanced Charge Algorithm / Low Temp Charging / Current Med": 650
+  "Advanced Charge Algorithm / Low Temp Charging / Current High": 650
+  # 5 to 15 degC: 0.5C
+  "Advanced Charge Algorithm / Standard Temp Low Charging / Voltage": 4200
+  "Advanced Charge Algorithm / Standard Temp Low Charging / Current Low": 3250
+  "Advanced Charge Algorithm / Standard Temp Low Charging / Current Med": 3250
+  "Advanced Charge Algorithm / Standard Temp Low Charging / Current High": 3250
+  # 15 to 25 degC and 25 to 44 degC: 0.7C
+  "Advanced Charge Algorithm / Rec Temp Charging / Voltage": 4200
+  "Advanced Charge Algorithm / Rec Temp Charging / Current Low": 4550
+  "Advanced Charge Algorithm / Rec Temp Charging / Current Med": 4550
+  "Advanced Charge Algorithm / Rec Temp Charging / Current High": 4550
+  "Advanced Charge Algorithm / Standard Temp High Charging / Voltage": 4200
+  "Advanced Charge Algorithm / Standard Temp High Charging / Current Low": 4550
+  "Advanced Charge Algorithm / Standard Temp High Charging / Current Med": 4550
+  "Advanced Charge Algorithm / Standard Temp High Charging / Current High": 4550
+  # 44 to 45 degC: 0.35C
+  "Advanced Charge Algorithm / High Temp Charging / Voltage": 4200
+  "Advanced Charge Algorithm / High Temp Charging / Current Low": 2275
+  "Advanced Charge Algorithm / High Temp Charging / Current Med": 2275
+  "Advanced Charge Algorithm / High Temp Charging / Current High": 2275
+  # PCHG is not connected: with the default 2900 mV a pack below 2.9 V per cell cannot recover.
+  "Advanced Charge Algorithm / Voltage Range / Precharge Start Voltage": 2500
+  "Advanced Charge Algorithm / Voltage Range / Charging Voltage Low": 2500
+  # Above the BQ25756 ITERM (250 mA +-50 %), or FC never sets.
+  "Advanced Charge Algorithm / Termination Config / Charge Term Taper Current": 500
+
+  # --- fuse and ship ---
+  "Settings / Fuse / Min Blow Fuse Voltage": 10500
+  "Power / Ship / Delay": 60
+
+# Starting values the gauge then learns for itself. Written once on a fresh gauge
+# (config apply --initial) and never again, so a later apply cannot undo the learning.
+initial:
+  "Gas Gauging / State / Qmax Cell 1": 6500
+  "Gas Gauging / State / Qmax Cell 2": 6500
+  "Gas Gauging / State / Qmax Cell 3": 6500
+  "Gas Gauging / State / Qmax Cell 4": 6500
+  "Gas Gauging / State / Qmax Pack": 6500
+
+# Only for the ChemID run and the learning cycle on the bench. Written on top of
+# production, and put back to the production values at the end of the run.
+training:
+  "Gas Gauging / IT Cfg / Term Voltage": 10000        # 2.5 V per cell
+  "Protections / CUV / Threshold": 2400
+  "Protections / CUV / Recovery": 2900
+  "Power / Shutdown / Shutdown Voltage": 2300
+
+# The automated run itself (pack 1). Currents in mA, voltages in mV, times in seconds.
+run:
+  charge_ma: 3175              # BAK standard charge, 0.5C
+  charge_mv: 16800
+  charge_taper_ma: 100         # BAK standard charge cut-off
+  chemid_discharge_ma: 650     # C/10, TI GPCCHEM
+  learning_discharge_ma: 1300  # C/5, TI SLUA903; do not go higher
+  discharge_cell_min_mv: 2500
+  discharge_pack_min_mv: 10000
+  rest_after_charge_s: 7500       # TI asks for at least 2 h; 5 min of margin
+  rest_after_discharge_s: 18300   # at least 5 h
+  storage_charge_mah: 3000     # leave the pack near half full when the run ends
+  cal_current_ma: 2000
+
+  charge_max_h: 5              # a charge that takes longer is stopped
+  discharge_max_mah: 7200      # so is a discharge that takes out more than this
+  proof_ma: 500                # preflight: this much each way for proof_s, to check sign and size
+  proof_s: 60
+  poll_s: 2                    # sampling while current flows
+  rest_poll_s: 10              # sampling in a rest
+
+  supply_ovp_v: 17.2           # the supply's own trips, set before anything else
+  supply_ocp_a: 3.5
+  load_von_v: 9.8              # the load's own low-voltage cut-off
+  load_max_a: 2.5
+
+  limits:                      # the runner stops everything if any of these is crossed
+    cell_max_mv: 4220
+    cell_min_mv: 2450
+    imbalance_mv: 150          # while the lowest cell is above 3300 mV
+    imbalance_low_mv: 300      # from 3300 down to 2900 mV; below that the cell floor is the check
+    temp_min_c: 10
+    temp_max_charge_c: 42      # the gauge's own trip is 45
+    temp_max_discharge_c: 50
+    temp_rise_k_per_min: 2
+    rest_current_ma: 5         # more than this in a rest spoils the open-circuit reading
+    current_mismatch_pct: 5    # gauge against instrument, plus 50 mA
+    comm_fail_s: 10
+    supply_max_v: 16.95
