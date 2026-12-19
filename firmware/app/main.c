@@ -1,13 +1,17 @@
 /*
- * MonolithDev MCU firmware, bring-up skeleton (NoRTOS).
+ * Monolith MCU firmware, bring-up skeleton (NoRTOS).
  *
- * Builds for the LP-EM-CC2340R53 LaunchPad (BOARD=launchpad) and the dev
- * board (BOARD=devboard). Proves the build, the probe and the UART:
+ * Builds for the LP-EM-CC2340R53 LaunchPad (BOARD=launchpad), the dev
+ * board (BOARD=devboard) and production P0 (BOARD=p0). Proves the build,
+ * the probe and the UART:
  * - drives every dev-board output to its safe state before anything else
  *   (CHG_INH high, EN_5V1/EN_5V2 low, 3V3_SLEEP high; mcu-io-power-states.md
  *   rule 7)
  * - prints a banner and the reset reason on the log UART (115200 8N1)
- * - blinks the heartbeat LED at 1 Hz
+ * - blinks the heartbeat LED at 1 Hz (boards that have one; P0 has none)
+ * - where the board has the I2C bus (dev board, P0), scans it once a second
+ *   and, if the gauge answers at 0x0B, reads SBS Voltage() and Temperature().
+ *   Read only: the one byte written is the SBS command code of a read.
  * - logs each falling edge on IRQ_N (BTN-1 on the LaunchPad) and, on the
  *   dev board, the level of IRQ_N every second so a stuck-low source shows
  * Plan-test builds (EXTRA_CFLAGS=...): -DBRINGUP_WDT_STALL=0/1 (T3),
@@ -30,6 +34,14 @@
 #include DeviceFamily_constructPath(driverlib/ckmd.h)
 
 #include "ti_drivers_config.h"
+
+#ifdef CONFIG_I2C_BUS
+#include <ti/drivers/I2C.h>
+#endif
+
+#ifndef GIT_HASH
+#define GIT_HASH "unknown"
+#endif
 
 /* Plan test T3: build with EXTRA_CFLAGS=-DBRINGUP_WDT_STALL=1 (watchdog stops
  * while the debugger halts the CPU) or =0 (keeps counting). 3 s timeout on
@@ -92,6 +104,107 @@ static const char *resetReasonName(uint32_t reason)
         default:                       return "other";
     }
 }
+
+#ifdef CONFIG_I2C_BUS
+/*
+ * I2C bus check, read only. The scan does a one-byte read at each address
+ * (no write phase), as i2cdetect -r does. The gauge reads are SMBus Read
+ * Word: the command code, a repeated start, two bytes back.
+ */
+static I2C_Handle i2cBus;
+
+static void logHex2(uint32_t v)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    char buf[5] = {'0', 'x', hex[(v >> 4) & 0xF], hex[v & 0xF], '\0'};
+    logStr(buf);
+}
+
+static bool i2cProbe(uint8_t addr)
+{
+    uint8_t rx;
+    I2C_Transaction t = {0};
+    t.targetAddress = addr;
+    t.readBuf       = &rx;
+    t.readCount     = 1;
+    return I2C_transfer(i2cBus, &t);
+}
+
+static bool sbsReadWord(uint8_t cmd, uint16_t *value)
+{
+    uint8_t rx[2];
+    I2C_Transaction t = {0};
+    t.targetAddress = 0x0B;
+    t.writeBuf      = &cmd;
+    t.writeCount    = 1;
+    t.readBuf       = rx;
+    t.readCount     = 2;
+    if (!I2C_transfer(i2cBus, &t))
+    {
+        return false;
+    }
+    *value = (uint16_t)(rx[0] | (rx[1] << 8));
+    return true;
+}
+
+static void i2cCheck(void)
+{
+    bool gauge = false;
+    uint32_t found = 0;
+
+    logStr("I2C:");
+    for (uint8_t addr = 0x08; addr <= 0x77; addr++)
+    {
+        if (i2cProbe(addr))
+        {
+            logStr(" ");
+            logHex2(addr);
+            found++;
+            gauge |= (addr == 0x0B);
+        }
+    }
+    if (found == 0)
+    {
+        logStr(" nothing answered");
+    }
+    logStr("\r\n");
+
+    if (gauge)
+    {
+        uint16_t mv, dk;
+        logStr("Gauge: Voltage() ");
+        if (sbsReadWord(0x09, &mv))
+        {
+            logUint(mv);
+            logStr(" mV");
+        }
+        else
+        {
+            logStr("read failed");
+        }
+        logStr(", Temperature() ");
+        if (sbsReadWord(0x08, &dk))
+        {
+            /* 0.1 K units; print degC with one decimal, signed */
+            int32_t dc = (int32_t)dk - 2732;
+            if (dc < 0)
+            {
+                logStr("-");
+                dc = -dc;
+            }
+            logUint((uint32_t)dc / 10);
+            logStr(".");
+            logUint((uint32_t)dc % 10);
+            logStr(" C");
+        }
+        else
+        {
+            logStr("read failed");
+        }
+        logStr("\r\n");
+    }
+}
+#endif
 
 #ifdef BRINGUP_T5
 /* Plan test T5: EXTRA_CFLAGS=-DBRINGUP_T5. Sleeps up to 10 s per pass, holds
@@ -175,9 +288,9 @@ static void mainThread(uint32_t resetReason)
     params.baudRate = 115200;
     uartLog = UART2_open(CONFIG_UART_LOG, &params);
 
-    logStr("\r\n\r\nMonolithDev firmware, bring-up skeleton\r\n");
+    logStr("\r\n\r\nMonolith firmware, bring-up skeleton\r\n");
     logStr("Board: " BOARD_NAME "\r\n");
-    logStr("Built " __DATE__ " " __TIME__ "\r\n");
+    logStr("Built " __DATE__ " " __TIME__ ", git " GIT_HASH "\r\n");
     logStr("Reset reason: ");
     logStr(resetReasonName(resetReason));
     logStr("\r\n");
@@ -199,6 +312,16 @@ static void mainThread(uint32_t resetReason)
     GPIO_setCallback(CONFIG_GPIO_IRQ_N, irqCallback);
     GPIO_enableInt(CONFIG_GPIO_IRQ_N);
 
+#ifdef CONFIG_I2C_BUS
+    {
+        I2C_Params i2cParams;
+        I2C_Params_init(&i2cParams);
+        i2cParams.bitRate = I2C_100kHz;
+        i2cBus = I2C_open(CONFIG_I2C_BUS, &i2cParams);
+        logStr(i2cBus ? "I2C0 open, 100 kHz, read only\r\n" : "I2C0 open FAILED\r\n");
+    }
+#endif
+
 #ifdef BRINGUP_T5
     t5Loop();
 #endif
@@ -206,7 +329,9 @@ static void mainThread(uint32_t resetReason)
     uint32_t edgesSeen = 0;
     while (1)
     {
+#ifdef CONFIG_GPIO_LED_HEARTBEAT
         GPIO_toggle(CONFIG_GPIO_LED_HEARTBEAT);
+#endif
 #ifdef BRINGUP_WDT_STALL
         wdtFeed();
 #endif
@@ -233,6 +358,12 @@ static void mainThread(uint32_t resetReason)
             logStr(" rst=");
             logStr(resetReasonName(resetReason));
             logStr("\r\n");
+#ifdef CONFIG_I2C_BUS
+            if (i2cBus)
+            {
+                i2cCheck();
+            }
+#endif
         }
 
         usleep(500000);

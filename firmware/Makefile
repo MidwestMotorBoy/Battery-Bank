@@ -21,6 +21,15 @@ BUILD   := build/$(BOARD)
 GEN     := $(BUILD)/syscfg
 SYSCFG  := boards/$(BOARD).syscfg
 
+# P0 is flashed over J301 with target-supplied power, never with the LaunchPad
+# .ccxml (that one has the probe drive 3.3 V into the board's 3V3 rail).
+ifeq ($(BOARD),p0)
+    CCXML := targets/p0_cc2340r53_xds110_target_power.ccxml
+endif
+
+# Short commit hash for the banner, "+" when the tree has uncommitted changes
+GIT_HASH := $(shell git rev-parse --short HEAD 2>/dev/null)$(shell git diff --quiet HEAD -- . 2>/dev/null || echo +)
+
 CC      := "$(TICLANG_ARMCOMPILER)/bin/tiarmclang"
 OBJCOPY := "$(TICLANG_ARMCOMPILER)/bin/tiarmobjcopy"
 CRCTOOL := "$(SDK)/tools/common/crc_tool/crc_tool"
@@ -39,6 +48,7 @@ OBJS := $(addprefix $(BUILD)/,$(notdir $(APP_SRCS:.c=.obj))) \
 CFLAGS := -mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft -mthumb \
           -Oz -gdwarf-3 -Wall -std=c11 \
           -I app -I $(GEN) -DBOARD_NAME='"$(BOARD)"' -DBOARD_$(BOARD) \
+          -DGIT_HASH='"$(GIT_HASH)"' \
           $(addprefix @,$(SYSCFG_OPT_FILES)) \
           -I "$(SDK)/source" \
           -I "$(SDK)/kernel/nortos" \
