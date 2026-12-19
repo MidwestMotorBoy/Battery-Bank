@@ -24,9 +24,19 @@ def load_bench_file(path) -> dict:
     return yaml.safe_load(path.read_text())
 
 
+NRST_REMINDER = ("EV2400 has no GPIO here: hold the CC2340 in reset by hand (J301/J302 Tag-Connect "
+                 "socket pin 3 NRST to pin 5 GND) so it stays off the bus, and close BQStudio.")
+
+
 def open_gauge(spec: dict) -> Gauge:
-    from .transport import CP2112
     spec = dict(spec.get("gauge") or {})
+    kind = spec.get("transport", "cp2112")
+    if kind == "ev2400":
+        from .transport import EV2400
+        return Gauge(EV2400(board=spec.get("board"), python32=spec.get("python32"), dll=spec.get("dll")))
+    if kind != "cp2112":
+        sys.exit(f"gauge.transport {kind!r}: use cp2112 or ev2400")
+    from .transport import CP2112
     t = CP2112(serial=spec.get("serial"))
     hold_low = [spec[k] for k in ("nrst_gpio", "chg_inh_gpio") if spec.get(k) is not None]
     if hold_low:   # J302: MCU held in reset so it stays off the bus, NRST before CHG_INH
@@ -40,7 +50,12 @@ def open_gauge(spec: dict) -> Gauge:
 
 def cmd_probe(a):
     spec = load_bench_file(a.bench)
+    if (spec.get("gauge") or {}).get("transport") == "ev2400":
+        print("REMINDER: " + NRST_REMINDER)
     for name in ("supply", "load"):
+        if not spec.get(name):
+            print(f"{name}: not in the bench file, skipped")
+            continue
         try:
             dev = open_instrument(spec[name])
             print(f"{name}: {dev.idn()}  output/input on: {dev.is_on()}  reads {dev.measure()}")

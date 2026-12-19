@@ -12,7 +12,8 @@ The plan this implements, with the bench wiring: [Automated gauge setup and cali
 |---|---|
 | `monolith_gauge/df_map.json` | All 769 data flash parameters (address, type, range, default), parsed from TRM table 15-1 by `scripts/make_dfmap.py` |
 | `monolith_gauge/bq40z50.py` | SBS readings, manufacturer commands, data flash read / write by name with read-back |
-| `monolith_gauge/transport.py` | SMBus through a CP2112 USB bridge (HID), plus its GPIO to hold NRST low |
+| `monolith_gauge/transport.py` | SMBus through a CP2112 USB bridge (HID), plus its GPIO to hold NRST low; or through TI's EV2400 |
+| `monolith_gauge/ev2400.py` | The EV2400 through BQStudio's 32-bit `bq80xrw.dll`, run as a helper under a 32-bit Python |
 | `monolith_gauge/instruments.py` | UNI-T UDP6942B supply and Rigol DL3000 load over SCPI |
 | `config/monolith-p0.yaml` | The data flash values (`production`, `training`, `initial`) and the run's currents, times and limits |
 | `monolith_gauge/config.py` | Compare, write and verify the YAML against the gauge |
@@ -37,6 +38,9 @@ The run folder then holds `log.csv` (every sample), `status.json` (the heartbeat
 ## On the bench
 
 Install `requirements.txt`, copy `config/bench.example.yaml` to `config/bench.yaml` and fill in the instrument addresses. Then, in this order:
+
+With the **EV2400** instead of a CP2112 (`transport: ev2400`): install a 32-bit Python 3.12 beside the normal one (python.org installer, per user, no PATH change) and give its `python.exe` as `python32`; it needs no packages. Close BQStudio first, since one program at a time can hold the adapter, and hold NRST low with a jumper (Tag-Connect socket pin 3 to pin 5): the EV2400 has no GPIO here. The DLL's C interface is not published; `ev2400.py` lists the signatures as read from the DLL's code. The first transfer after opening the adapter sometimes fails (status 772); the transport's retries cover it.
+
 
 1. `python -m monolith_gauge probe`. Reads the supply, the load and the gauge; changes nothing.
 2. `python -m monolith_gauge dfcheck --save fresh.bin` on a factory-fresh gauge. Every parameter should equal its TRM default. That is the proof that the address map is right, and it has to pass before anything is written.
@@ -92,7 +96,7 @@ The charge voltage is trimmed from the gauge's cell readings, so the cells sit a
 ## Not yet proven on hardware
 
 - **The CP2112 transport.** Written from Silicon Labs AN495. `probe` is its first test.
-- **The data flash address map.** Parsed from the TRM. `dfcheck` on a fresh gauge is the proof.
+- **Proven 2026-12-19 on P0 board 1 through the EV2400:** SBS word reads, a word write (AtRate, restored), MAC 0x44 block reads (DeviceType 0x4500, firmware 2.08 build 50), and `dfcheck`: 0 of 769 parameters differ from the TRM defaults, so the address map is right. Every value also matches BQStudio's export (`docs/production/bringup-logs/board1-fresh.gg.csv`) apart from BQStudio's display scaling. Data flash writes are still unproven.
 - **The calibration formulas.** From TI SLUA734, checked only against the simulation, which was written from the same formulas. Each result is range-checked against the factory default before it is written, and the raw data's byte order is detected from the data (the TRM is ambiguous).
 - **The instrument drivers.** Written from the makers' manuals. To check on day one: whether the UDP6942B's USB port is a test instrument or a serial port, and that the DL3000 really stops sinking below Von with the PC unplugged (its "Von latch" option must be off).
 - **The simulated gauge's learning rules** are a simplification of SLUA903. The real gauge decides when Update Status moves; the run waits for it, rests up to 2 h longer if it has not moved, and stops if it still has not.

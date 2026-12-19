@@ -123,3 +123,116 @@ class CP2112(Transport):
 
     def close(self):
         self.dev.close()
+
+
+class EV2400(Transport):
+    """TI EV2400 through BQStudio's bq80xrw.dll (see ev2400.py).
+
+    The DLL is 32-bit. Under a 64-bit Python the calls go to `ev2400.py` run as
+    a helper under `python32`; under a 32-bit Python the DLL loads in-process.
+    `backend` replaces both (tests). The EV2400 has no GPIO here, so NRST is
+    held low by hand (a jumper), and BQStudio must be closed: one program at a
+    time can hold the adapter.
+    """
+
+    def __init__(self, addr: int = GAUGE_ADDR, board: str | None = None, python32: str | None = None,
+                 dll: str | None = None, retries: int = 3, backend=None, sleep=time.sleep):
+        self.retries = retries
+        self.sleep = sleep
+        if backend is not None:
+            self.b = backend
+        else:
+            from . import ev2400
+            if ev2400.is_32bit():
+                self.b = ev2400.Bq80xRW(ev2400.load_dll(dll or ev2400.DEFAULT_DLL), addr, board)
+            else:
+                if not python32:
+                    raise SMBusError("EV2400 needs a 32-bit Python: set gauge.python32 in bench.yaml")
+                self.b = _Helper(python32, addr, board, dll)
+
+    def _retry(self, op, *args):
+        from .ev2400 import EV2400Error
+        last = None
+        for _ in range(self.retries):
+            try:
+                return getattr(self.b, op)(*args)
+            except EV2400Error as exc:
+                last = SMBusError(str(exc))
+                self.sleep(0.02)
+        raise last
+
+    def read_word(self, cmd):
+        return self._retry("read_word", cmd) & 0xFFFF
+
+    def write_word(self, cmd, value):
+        self._retry("write_word", cmd, value & 0xFFFF)
+
+    def read_block(self, cmd):
+        return bytes(self._retry("read_block", cmd))
+
+    def write_block(self, cmd, data):
+        if not 1 <= len(data) <= 32:
+            raise ValueError("SMBus block writes are 1..32 bytes")
+        self._retry("write_block", cmd, bytes(data))
+
+    def close(self):
+        self.b.close()
+
+
+class _Helper:
+    """ev2400.py running under a 32-bit Python; one JSON line each way per call."""
+
+    def __init__(self, python32: str, addr: int, board: str | None, dll: str | None, timeout_s: float = 10.0):
+        import json
+        import subprocess
+        from pathlib import Path
+
+        self._json = json
+        args = [python32, "-I", str(Path(__file__).with_name("ev2400.py")), "--addr", hex(addr)]
+        if board:
+            args += ["--board", board]
+        if dll:
+            args += ["--dll", dll]
+        self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        hello = self._recv()
+        if "ready" not in hello:
+            self.p.wait(timeout_s)
+            raise SMBusError(f"EV2400 helper did not start: {hello.get('error', hello)}")
+        self.board = hello["ready"]
+
+    def _recv(self) -> dict:
+        line = self.p.stdout.readline()
+        if not line:
+            raise SMBusError("EV2400 helper exited")
+        return self._json.loads(line)
+
+    def _call(self, req: dict):
+        from .ev2400 import EV2400Error
+        self.p.stdin.write(self._json.dumps(req) + "\n")
+        self.p.stdin.flush()
+        rep = self._recv()
+        if "error" in rep:
+            if rep.get("fatal"):
+                raise SMBusError(rep["error"])
+            raise EV2400Error(rep["error"], rep.get("status", -1))
+        return rep["ok"]
+
+    def read_word(self, cmd):
+        return self._call({"op": "read_word", "cmd": cmd})
+
+    def write_word(self, cmd, value):
+        self._call({"op": "write_word", "cmd": cmd, "value": value})
+
+    def read_block(self, cmd):
+        return bytes.fromhex(self._call({"op": "read_block", "cmd": cmd}))
+
+    def write_block(self, cmd, data):
+        self._call({"op": "write_block", "cmd": cmd, "data": bytes(data).hex()})
+
+    def close(self):
+        try:
+            self.p.stdin.write('{"op": "close"}\n')
+            self.p.stdin.flush()
+            self.p.wait(5)
+        except Exception:  # noqa: BLE001
+            self.p.kill()

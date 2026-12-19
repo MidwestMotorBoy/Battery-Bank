@@ -4,6 +4,12 @@ gauge:
   serial: null        # set if more than one CP2112 is plugged in
   nrst_gpio: 0        # CP2112 GPIO wired to J302 pin 3 (NRST), held low; null if strapped by hand
   chg_inh_gpio: null  # CP2112 GPIO wired to J302 pin 2 (CHG_INH); not needed for J113/J114 runs
+  # Or TI's EV2400 (SMBus port: SMBD, SMBC, GND), through BQStudio's 32-bit bq80xrw.dll.
+  # No GPIO: NRST is held low with a jumper, and BQStudio must be closed while this runs.
+  # transport: ev2400
+  # python32: C:/Users/<you>/AppData/Local/Programs/Python/Python312-32/python.exe
+  # board: null       # EV2400 name if more than one is plugged in
+  # dll: null         # default C:/ti/BatteryManagementStudio/bq80xrw.dll
 supply:
   driver: udp6900     # UNI-T UDP6942B
   resource: "USB0::0x0000::0x0000::SERIAL::INSTR"   # or TCPIP0::192.168.1.50::INSTR, or ASRL5::INSTR
