@@ -113,7 +113,7 @@ $(BUILD):
 	@mkdir -p $@
 
 flash: $(BUILD)/$(NAME).out
-	"$(DSLITE)" load -c $(CCXML) -f $< -e
+	"$(DSLITE)" flash -c $(CCXML) -f $<
 
 # Open the board's .syscfg in the SysConfig GUI (pins, peripherals, CCFG).
 # Save there, then run make: the build regenerates from the saved file.
