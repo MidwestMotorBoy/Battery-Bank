@@ -4,6 +4,8 @@
 #   make                  build for the LaunchPad (BOARD=launchpad)
 #   make BOARD=devboard   build for the dev board pin map (never built; P0 template)
 #   make flash            flash over the XDS110 with DSLite (add BOARD=... too)
+#   make BOARD=p0 PD_LOAD=check   TPS25751A loader, read-only check of 0x20 / 0x21
+#   make BOARD=p0 PD_LOAD=write   TPS25751A loader: patch, write and verify both EEPROMs
 #   make gui              open the pin/peripheral config in the SysConfig GUI
 #   make clean
 #
@@ -42,6 +44,20 @@ SYSCFG_H_FILES   := $(filter %.h,$(SYSCFG_FILES))
 SYSCFG_OPT_FILES := $(filter %.opt,$(SYSCFG_FILES))
 
 APP_SRCS := $(wildcard app/*.c)
+
+# TPS25751A EEPROM loader (app/tps25751_load.c): links the P0 bundle. Builds
+# with it go to their own folder so a normal build never carries the loader.
+PD_DIR := pd-config/tps25751a
+ifneq ($(PD_LOAD),)
+    ifeq ($(filter $(PD_LOAD),check write),)
+        $(error PD_LOAD must be check or write)
+    endif
+    BUILD    := build/$(BOARD)-pd$(PD_LOAD)
+    NAME     := batterybank_$(BOARD)_pd$(PD_LOAD)
+    APP_SRCS += $(wildcard $(PD_DIR)/config_*_fullFlash.c) $(wildcard $(PD_DIR)/config_*_lowRegion.c)
+    EXTRA_CFLAGS += -DPD_LOAD $(if $(filter write,$(PD_LOAD)),-DPD_LOAD_WRITE)
+endif
+
 OBJS := $(addprefix $(BUILD)/,$(notdir $(APP_SRCS:.c=.obj))) \
         $(addprefix $(BUILD)/,$(notdir $(SYSCFG_C_FILES:.c=.obj)))
 
@@ -72,6 +88,10 @@ $(SYSCFG_C_FILES) $(SYSCFG_H_FILES) $(SYSCFG_OPT_FILES) &: $(SYSCFG)
 	@$(SYSCFG_CMD) --output $(GEN) $<
 
 $(BUILD)/%.obj: app/%.c $(SYSCFG_H_FILES) $(SYSCFG_OPT_FILES) | $(BUILD)
+	@echo "CC  $<"
+	@$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/%.obj: $(PD_DIR)/%.c | $(BUILD)
 	@echo "CC  $<"
 	@$(CC) $(CFLAGS) -c $< -o $@
 

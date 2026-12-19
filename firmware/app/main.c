@@ -37,6 +37,9 @@
 
 #ifdef CONFIG_I2C_BUS
 #include <ti/drivers/I2C.h>
+#ifdef PD_LOAD
+#include "tps25751_load.h"
+#endif
 #endif
 
 #ifndef GIT_HASH
@@ -320,6 +323,20 @@ static void mainThread(uint32_t resetReason)
         i2cBus = I2C_open(CONFIG_I2C_BUS, &i2cParams);
         logStr(i2cBus ? "I2C0 open, 100 kHz, read only\r\n" : "I2C0 open FAILED\r\n");
     }
+#ifdef PD_LOAD
+    /* TPS25751A loader, once per boot: CHG_INH stays high and EN_5Vx low
+     * (outputsSafe), nothing here drives a GPIO. Results in g_pdLoad. */
+    if (i2cBus)
+    {
+#ifdef PD_LOAD_WRITE
+        logStr("PD load: WRITE build, both EEPROMs\r\n");
+        pdLoadAll(i2cBus, logStr, true);
+#else
+        logStr("PD load: CHECK build, read only\r\n");
+        pdLoadAll(i2cBus, logStr, false);
+#endif
+    }
+#endif
 #endif
 
 #ifdef BRINGUP_T5
