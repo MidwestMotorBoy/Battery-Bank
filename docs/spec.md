@@ -73,7 +73,7 @@ Each USB-C port is an identical, self-contained power stage, so either port can 
 
 | Function | Part | Notes |
 | --- | --- | --- |
-| PD controller | TPS25751D (the pin-identical TPS25751A was checked on 2026-11-01 and not adopted: new PD3.2 silicon with its own tool bundle, 26-week lead time) | I2C 0x20 (USB1) / 0x21 (USB2), SafeMode dead-battery strap, own 512 Kbit EEPROM. It is the I2C master for its charger; the MCU reaches the BQ25756 through `I2Cr`/`I2Cw` |
+| PD controller | TPS25751A (TPS25751ADREFR, adopted 2026-12-05: the TPS25751D went out of stock and JLC cancelled the pre-order; pin-identical REF package, PD 3.2 silicon, configured with a TPS25751A bundle from TI's USBCPD Application Customization Tool 2.x, which lists the BQ25756 for it). Hand-fitted on P0 (no LCSC stock) | I2C 0x20 (USB1) / 0x21 (USB2), SafeMode dead-battery strap, own 512 Kbit EEPROM. It is the I2C master for its charger; the MCU reaches the BQ25756 through `I2Cr`/`I2Cw` |
 | Buck-boost charger | BQ25756 | 500 kHz (R412 49.9k), R413 11.8 kΩ on ICHG (4.07–4.45 A hardware ceiling) with EN\_ICHG\_PIN = 0 written by the configuration, so the charge limit is set by ICHG\_REG; a watchdog reset falls back to the pin ceiling (decided 2026-11-07, see Decided: resistor). VFB\_REG 0x0F / 0x0E for 16.80–16.82 V with the 100k / 10k FB divider. DIS\_STAT\_PINS = 1, own TS NTC on the FET copper |
 | Power FETs | 2 × Vishay SiZ240DT | 40 V half-bridge per leg. LCSC had only 2 in stock on 10-19; supply them to JLC yourself |
 | Inductor | Coilcraft XGL7030-332MEC, 3.3 µH (loss cut 3) | 3.1 mm, on the APS0730 pads; consigned (not at JLC). P0 A/B against the APS0730M2R2F |
@@ -345,7 +345,8 @@ Logan answered the open questions on 2026-10-23. He approved all four loss cuts 
 | Gap filler supply (10-31) | Stay with GEL 30 in 10 cc syringes (two) | TG-NSP35 putty and thermal epoxy rejected; the 30 cc barrel idea reverted |
 | USB bulk caps (10-31) | C421 / C456 / C521 / C556 are KEMET T593V686M035APE070 (68 µF 35 V polymer tantalum, 2.0 mm) | Same 7343 land; Mouser / DigiKey only, hand-fitted on B.Cu |
 | VBUS TVS (10-31) | D401 / D501 are the Wuxi Maxinmicro TVS2200DRVR (LCSC C55616459) | TI's part was short at JLC; check pin 1 in JLC's placement preview |
-| PD controller (11-01) | Stay with the TPS25751D | The A version is pin-identical but new silicon with its own bundle and a 26-week lead time |
+| PD controller (11-01) | Stay with the TPS25751D | The A version is pin-identical but new silicon with its own bundle and a 26-week lead time. Superseded on 2026-12-05 |
+| PD controller (12-05) | TPS25751ADREFR on both ports, hand-fitted | The D went out of stock (LCSC out, Mouser 0 until 2027-01-15) and JLC cancelled the pre-order. TI's tool 2.0.0+ supports the A with the BQ25756 (SLUUDH4). Never mix A and D on one board |
 | Drop loads (11-03) | "The cup carries the loads": edge lands, F.Cu lips, front-can cradles, 1.8 × 2.0 mm obround posts, PA12 post spacers, board feet on the cap | +2.2 g. One-piece rails and posts moulded into the carrier were ruled out on 2026-11-03 (they block the front cells' load path) |
 | Drop fixes (11-05) | Bottom tongue setback 0.3 mm, overtravel posts r 2.5 mm plus a fifth, cradle tops cut under C421 / C556 | From the 1 m contact drop study (`docs/analysis/2026-11-04-drop-stress/`) |
 | Pre-order review (11-07) | R413 / R513 stay 11.8 kΩ with EN\_ICHG\_PIN = 0; keep the BQ294700 with gauge COV 4.25 V; UART\_TX (DIO18) to J301 pin 6; silk labels at the wire holes; Logan hand-solders the 12 B.Cu parts | Board edits made on the hand-routed board on 2026-11-08 (PR #65) |

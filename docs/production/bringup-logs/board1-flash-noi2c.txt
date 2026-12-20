@@ -1,0 +1,13 @@
+Board 1, 2026-12-20 02:45Z: CC2340 reflashed with the NO_I2C gauge-work build (Logan's "flash").
+Image: firmware/build/p0-noi2c/batterybank_p0_noi2c.out, git 4f97a3a, `gmake BOARD=p0 NO_I2C=1`
+Probe: XDS110 (LP-MSPM0G3519) via Tag-Connect on J301, targets/p0_cc2340r53_xds110_target_power.ccxml
+Old image: plain BOARD=p0 bring-up build that scanned I2C 0x08-0x77 once a second.
+
+20:45:19 bench before: supply ON 14.061 V / 0.1 A, OCP 0.2 A, meas 14.060 V 0.000 A; load off
+probe check: DSLite memory read of 0x20000000 (16 bytes) OK
+flash: gmake BOARD=p0 NO_I2C=1 flash -> no error (loader's fast verify after load)
+verify-only pass, plain: fails at 0x4E020750 (expected 0x00, read 0xFF). That is the CCFG user
+  record, which the loader never programs (CcfgSkipProgrammingUserRecord = true), so it stays erased.
+verify-only pass, ignoring only 0x4E020750-0x4E0207CF: passes.
+control: the same verify against the default p0 image fails at 0x00000004, so the check is real.
+20:46:15 bench after: supply ON 14.061 V / 0.1 A, OCP 0.2 A, meas 14.060 V 0.000 A; load off

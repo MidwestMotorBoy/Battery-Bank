@@ -1,0 +1,26 @@
+{
+ "state": "done",
+ "reason": "",
+ "step_index": 6,
+ "step": "R5 end state",
+ "clock": 1797735872.6183167,
+ "wall": 1797735872.6183167,
+ "pid": 89268,
+ "pack_mv": 14166,
+ "current_ma": 0,
+ "cells_mv": [
+  3541,
+  3541,
+  3541,
+  3541
+ ],
+ "temps_c": [
+  20.0,
+  19.9,
+  20.0,
+  20.2
+ ],
+ "rsoc": 2,
+ "smbus_calls": 4014,
+ "smbus_failures": {}
+}

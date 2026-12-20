@@ -1,0 +1,37 @@
+{
+ "step": 6,
+ "step_t0": null,
+ "state": "done",
+ "reason": "",
+ "report": {
+  "preflight": {
+   "fet_en_before": false,
+   "idle_ma": 0,
+   "charge_reads_ma": 514,
+   "supply_reads_ma": 500,
+   "discharge_reads_ma": -490,
+   "load_reads_ma": -500
+  },
+  "charges": [
+   {
+    "step": "R1 charge",
+    "mah": 101,
+    "hours": 0.05
+   }
+  ],
+  "discharges": [
+   {
+    "step": "R3 discharge",
+    "mah": 32,
+    "hours": 0.05
+   }
+  ],
+  "end": {
+   "fets_off": true,
+   "supply_setpoint": [
+    14.164,
+    0.1
+   ]
+  }
+ }
+}

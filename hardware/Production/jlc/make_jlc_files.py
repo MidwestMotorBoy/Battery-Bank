@@ -5,7 +5,8 @@ usage: python3 make_jlc_files.py BOARD.kicad_pcb KICAD_POS.csv OUT_DIR
 Reads part fields (Value, LCSC, MPN, DNP / exclude flags) straight from the board, and positions from kicad-cli's
 position file, so the BOM and CPL match the copper exactly. Then applies the hand-made fixes that live only in the order
 files, never in the board (ORDER-NOTES.md):
-  - LCSC / MPN overrides (R412/R512, whose LCSC code is not in the schematic yet),
+  - Value / LCSC / MPN overrides (R412/R512, whose LCSC code is not in the schematic yet; U401/U501 TPS25751ADREFR
+    until the board is updated from the schematic),
   - rotation offsets and body shifts found in JLC's placement preview (per footprint, so they carry across layouts).
 Writes the full BOM/CPL, the top-only BOM/CPL that JLC assembles, the four-column top BOM, and the bottom hand-solder list.
 """
@@ -26,6 +27,10 @@ OVERRIDES = {
     # (lcsc.com/product-detail/C7343965.html); the schematic's MPN field (UNI-ROYAL 0201WMF4992TEE) has no LCSC code.
     'R412': {'LCSC': 'C7343965', 'MPN': 'RMCF0201FT49K9 (Stackpole)'},
     'R512': {'LCSC': 'C7343965', 'MPN': 'RMCF0201FT49K9 (Stackpole)'},
+    # TPS25751ADREFR adopted 2026-12-05 (the D went out of stock and JLC cancelled the pre-order). The schematic carries
+    # it; this override stands in until the board is updated from the schematic. No LCSC code: hand-fitted on P0.
+    'U401': {'Value': 'TPS25751ADREFR', 'LCSC': '', 'MPN': 'TPS25751ADREFR'},
+    'U501': {'Value': 'TPS25751ADREFR', 'LCSC': '', 'MPN': 'TPS25751ADREFR'},
 }
 
 # Rotation offsets from Logan's JLC preview of 2026-10-30 (hand-routed board), in degrees, CCW positive as the CPL is.
@@ -54,6 +59,7 @@ def main(board, pos_csv, out):
         p = dict(ref=ref, val=f.GetValue(), fp=str(f.GetFPID().GetLibItemName()),
                  lcsc=fl.get('LCSC', ''), mpn=fl.get('MPN', ''), side='bottom' if f.IsFlipped() else 'top')
         o = OVERRIDES.get(ref, {})
+        p['val'] = o.get('Value', p['val'])
         p['lcsc'] = o.get('LCSC', p['lcsc'])
         p['mpn'] = o.get('MPN', p['mpn'])
         parts[ref] = p

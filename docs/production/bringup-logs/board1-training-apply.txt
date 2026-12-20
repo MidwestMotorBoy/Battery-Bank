@@ -1,0 +1,74 @@
+# P0 board 1: gauge training profile, 2026-12-20 (Logan's go 00:20Z)
+# Step 1: Design Capacity mAh 4400 -> 6500 alone; full dump vs board1-fresh-df.bin: only 0x48E5/0x48E6 differed (30 11 -> 64 19).
+# Step 2: python -m monolith_gauge config apply --profile training --initial (each write read back, then MAC 0x0041 reset)
+written:
+  Gas Gauging / State / Qmax Cell 1: 4400 -> 6500
+  Gas Gauging / State / Qmax Cell 2: 4400 -> 6500
+  Gas Gauging / State / Qmax Cell 3: 4400 -> 6500
+  Gas Gauging / State / Qmax Cell 4: 4400 -> 6500
+  Gas Gauging / State / Qmax Pack: 4400 -> 6500
+  Gas Gauging / IT Cfg / Term Voltage: 9000 -> 10000
+  Settings / Fuse / Min Blow Fuse Voltage: 3500 -> 10500
+  Settings / Configuration / FET Options: 0x20 -> 0x44
+  Settings / Configuration / IO Config: 0x00 -> 0x02
+  Power / Shutdown / Shutdown Voltage: 1750 -> 2300
+  Power / Ship / Delay: 20 -> 60
+  Gas Gauging / Design / Design Capacity cWh: 6336 -> 9100
+  Gas Gauging / Design / Design Voltage: 14400 -> 14000
+  Settings / Protection / Enabled Protections C: 0xD5 -> 0x95
+  Protections / CUV / Threshold: 2500 -> 2400
+  Protections / CUV / Recovery: 3000 -> 2900
+  Protections / COV / Threshold Low Temp: 4300 -> 4250
+  Protections / COV / Threshold Standard Temp Low: 4300 -> 4250
+  Protections / COV / Threshold Standard Temp High: 4300 -> 4250
+  Protections / COV / Threshold High Temp: 4300 -> 4250
+  Protections / COV / Threshold Rec Temp: 4300 -> 4250
+  Protections / COV / Delay: 2 -> 1
+  Protections / COV / Recovery Low Temp: 3900 -> 4100
+  Protections / COV / Recovery Standard Temp Low: 3900 -> 4100
+  Protections / COV / Recovery Standard Temp High: 3900 -> 4100
+  Protections / COV / Recovery High Temp: 3900 -> 4100
+  Protections / COV / Recovery Rec Temp: 3900 -> 4100
+  Protections / OCC1 / Threshold: 6000 -> 5000
+  Protections / OCC2 / Threshold: 8000 -> 6000
+  Protections / OCD1 / Threshold: -6000 -> -12000
+  Protections / OCD2 / Threshold: -8000 -> -14000
+  Protections / OTC / Threshold: 3282 -> 3182
+  Protections / OTC / Recovery: 3232 -> 3152
+  Protections / UTC / Recovery: 2782 -> 2752
+  Protections / UTD / Threshold: 2732 -> 2532
+  Protections / UTD / Recovery: 2782 -> 2582
+  Advanced Charge Algorithm / Temperature Ranges / T2 Temp: 2852 -> 2782
+  Advanced Charge Algorithm / Temperature Ranges / T5 Temp: 2932 -> 2882
+  Advanced Charge Algorithm / Temperature Ranges / T3 Temp: 3032 -> 3172
+  Advanced Charge Algorithm / Temperature Ranges / T4 Temp: 3282 -> 3182
+  Advanced Charge Algorithm / Low Temp Charging / Voltage: 4000 -> 4200
+  Advanced Charge Algorithm / Low Temp Charging / Current Low: 132 -> 650
+  Advanced Charge Algorithm / Low Temp Charging / Current Med: 352 -> 650
+  Advanced Charge Algorithm / Low Temp Charging / Current High: 264 -> 650
+  Advanced Charge Algorithm / Standard Temp Low Charging / Current Low: 1980 -> 3250
+  Advanced Charge Algorithm / Standard Temp Low Charging / Current Med: 4004 -> 3250
+  Advanced Charge Algorithm / Standard Temp Low Charging / Current High: 2992 -> 3250
+  Advanced Charge Algorithm / Standard Temp High Charging / Current Low: 1980 -> 4550
+  Advanced Charge Algorithm / Standard Temp High Charging / Current Med: 4004 -> 4550
+  Advanced Charge Algorithm / Standard Temp High Charging / Current High: 2992 -> 4550
+  Advanced Charge Algorithm / High Temp Charging / Voltage: 4000 -> 4200
+  Advanced Charge Algorithm / High Temp Charging / Current Low: 1012 -> 2275
+  Advanced Charge Algorithm / High Temp Charging / Current Med: 1980 -> 2275
+  Advanced Charge Algorithm / High Temp Charging / Current High: 1496 -> 2275
+  Advanced Charge Algorithm / Rec Temp Charging / Voltage: 4100 -> 4200
+  Advanced Charge Algorithm / Rec Temp Charging / Current Low: 2508 -> 4550
+  Advanced Charge Algorithm / Rec Temp Charging / Current Med: 4488 -> 4550
+  Advanced Charge Algorithm / Rec Temp Charging / Current High: 3520 -> 4550
+  Advanced Charge Algorithm / Voltage Range / Charging Voltage Low: 2900 -> 2500
+  Advanced Charge Algorithm / Termination Config / Charge Term Taper Current: 250 -> 500
+  Settings / Configuration / Temperature Enable: 0x06 -> 0x1F
+  Settings / Configuration / Temperature Mode: 0x04 -> 0x01
+  Settings / Configuration / DA Configuration: 0x0012 -> 0x001F
+  Settings / AFE / AFE Protection Control: 0x70 -> 0x71
+  Protections / AOLD / Threshold: 0xF4 -> 0xF1
+  Protections / ASCC / Threshold: 0x77 -> 0x70
+  Protections / ASCD / Threshold 1: 0x77 -> 0x14
+  Protections / ASCD / Threshold 2: 0xE7 -> 0x82
+verify: no differences
+# Step 3: config verify --profile training --initial: no differences. Dump: board1-training-df.bin

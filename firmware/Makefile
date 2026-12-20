@@ -4,6 +4,10 @@
 #   make                  build for the LaunchPad (BOARD=launchpad)
 #   make BOARD=devboard   build for the dev board pin map (never built; P0 template)
 #   make flash            flash over the XDS110 with DSLite (add BOARD=... too)
+#   make BOARD=p0 PD_LOAD=check   TPS25751A loader, read-only check of 0x20 / 0x21
+#   make BOARD=p0 PD_LOAD=write   TPS25751A loader: patch, write and verify both EEPROMs
+#   make BOARD=p0 NO_I2C=1        gauge-work build: never opens I2C, SDA/SCL stay inputs
+#   make BOARD=p0 I2C_SCAN=1      adds the once-a-second I2C scan (bench without a host adapter)
 #   make gui              open the pin/peripheral config in the SysConfig GUI
 #   make clean
 #
@@ -21,6 +25,15 @@ BUILD   := build/$(BOARD)
 GEN     := $(BUILD)/syscfg
 SYSCFG  := boards/$(BOARD).syscfg
 
+# P0 is flashed over J301 with target-supplied power, never with the LaunchPad
+# .ccxml (that one has the probe drive 3.3 V into the board's 3V3 rail).
+ifeq ($(BOARD),p0)
+    CCXML := targets/p0_cc2340r53_xds110_target_power.ccxml
+endif
+
+# Short commit hash for the banner, "+" when the tree has uncommitted changes
+GIT_HASH := $(shell git rev-parse --short HEAD 2>/dev/null)$(shell git diff --quiet HEAD -- . 2>/dev/null || echo +)
+
 CC      := "$(TICLANG_ARMCOMPILER)/bin/tiarmclang"
 OBJCOPY := "$(TICLANG_ARMCOMPILER)/bin/tiarmobjcopy"
 CRCTOOL := "$(SDK)/tools/common/crc_tool/crc_tool"
@@ -33,12 +46,45 @@ SYSCFG_H_FILES   := $(filter %.h,$(SYSCFG_FILES))
 SYSCFG_OPT_FILES := $(filter %.opt,$(SYSCFG_FILES))
 
 APP_SRCS := $(wildcard app/*.c)
+
+# TPS25751A EEPROM loader (app/tps25751_load.c): links the P0 bundle. Builds
+# with it go to their own folder so a normal build never carries the loader.
+PD_DIR := pd-config/tps25751a
+ifneq ($(PD_LOAD),)
+    ifeq ($(filter $(PD_LOAD),check write),)
+        $(error PD_LOAD must be check or write)
+    endif
+    BUILD    := build/$(BOARD)-pd$(PD_LOAD)
+    NAME     := batterybank_$(BOARD)_pd$(PD_LOAD)
+    APP_SRCS += $(wildcard $(PD_DIR)/config_*_fullFlash.c) $(wildcard $(PD_DIR)/config_*_lowRegion.c)
+    EXTRA_CFLAGS += -DPD_LOAD $(if $(filter write,$(PD_LOAD)),-DPD_LOAD_WRITE)
+endif
+
+# Gauge-work build: the CC2340 never touches the I2C/SMBus wires, so an EV2400 on
+# J302 is the only master (2026-12-20: the polling build hung the EV2400 at 2 A).
+ifneq ($(NO_I2C),)
+    ifneq ($(PD_LOAD)$(I2C_SCAN),)
+        $(error NO_I2C cannot be combined with PD_LOAD or I2C_SCAN)
+    endif
+    BUILD    := build/$(BOARD)-noi2c
+    NAME     := batterybank_$(BOARD)_noi2c
+    EXTRA_CFLAGS += -DBRINGUP_NO_I2C
+endif
+# The once-a-second scan of every address is opt-in: firmware that shares the bus
+# with a host adapter (EV2400, BQStudio) must not poll it.
+ifneq ($(I2C_SCAN),)
+    BUILD    := $(BUILD)-scan
+    NAME     := $(NAME)_scan
+    EXTRA_CFLAGS += -DBRINGUP_I2C_SCAN
+endif
+
 OBJS := $(addprefix $(BUILD)/,$(notdir $(APP_SRCS:.c=.obj))) \
         $(addprefix $(BUILD)/,$(notdir $(SYSCFG_C_FILES:.c=.obj)))
 
 CFLAGS := -mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft -mthumb \
           -Oz -gdwarf-3 -Wall -std=c11 \
           -I app -I $(GEN) -DBOARD_NAME='"$(BOARD)"' -DBOARD_$(BOARD) \
+          -DGIT_HASH='"$(GIT_HASH)"' \
           $(addprefix @,$(SYSCFG_OPT_FILES)) \
           -I "$(SDK)/source" \
           -I "$(SDK)/kernel/nortos" \
@@ -65,6 +111,10 @@ $(BUILD)/%.obj: app/%.c $(SYSCFG_H_FILES) $(SYSCFG_OPT_FILES) | $(BUILD)
 	@echo "CC  $<"
 	@$(CC) $(CFLAGS) -c $< -o $@
 
+$(BUILD)/%.obj: $(PD_DIR)/%.c | $(BUILD)
+	@echo "CC  $<"
+	@$(CC) $(CFLAGS) -c $< -o $@
+
 $(BUILD)/%.obj: $(GEN)/%.c $(SYSCFG_H_FILES) $(SYSCFG_OPT_FILES) | $(BUILD)
 	@echo "CC  $<"
 	@$(CC) $(CFLAGS) -c $< -o $@
@@ -83,7 +133,7 @@ $(BUILD):
 	@mkdir -p $@
 
 flash: $(BUILD)/$(NAME).out
-	"$(DSLITE)" load -c $(CCXML) -f $< -e
+	"$(DSLITE)" flash -c $(CCXML) -f $<
 
 # Open the board's .syscfg in the SysConfig GUI (pins, peripherals, CCFG).
 # Save there, then run make: the build regenerates from the saved file.

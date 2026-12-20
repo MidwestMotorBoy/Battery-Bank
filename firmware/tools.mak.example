@@ -15,7 +15,9 @@ SYSCONFIG_TOOL      ?= C:/ti/sysconfig_1.26.4/sysconfig_cli.bat
 
 # Command-line flasher and the target config saved from UniFlash on day 1
 # (XDS110 + CC2340R53)
-DSLITE ?= $(CCS)/ccs_base/DebugServer/bin/DSLite.exe
+# UniFlash 9.7.0's DSLite: the LP-MSPM0G3519's XDS110 (firmware 3.0.0.45) is
+# newer than CCS 21.0.1's emulation, whose DSLite fails with error -707.
+DSLITE ?= C:/ti/uniflash_9.7.0/deskdb/content/TICloudAgent/win/ccs_base/DebugServer/bin/DSLite.exe
 # This .ccxml is for the LaunchPad (probe supplied power). The P0 board's U301 is
 # the same die but must be flashed from a second .ccxml set to "Target supplied
 # power", or the probe back-feeds the 3V3 rail
