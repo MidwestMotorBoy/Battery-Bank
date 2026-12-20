@@ -790,11 +790,18 @@ class WaitUser:
     key: str
     message: str
     check: object = None
+    safe: bool = False      # leave the bench in the safe state (FETs off) for the wait
 
     def run(self, r: Run) -> None:
         if self.key in r.hooks:
             r.hooks[self.key](r)
         elif self.key not in r.confirmed:
+            if self.safe:
+                problems = r.safe_state()
+                if problems:
+                    r.abort("safe state for the wait not reached: " + "; ".join(problems))
+                return_msg = self.message + " Bench in the safe state meanwhile: FETs off, supply at the cell sum (0.1 A)."
+                raise Paused(return_msg)
             raise Paused(self.message)
         if self.check:
             self.check(r)
@@ -916,7 +923,7 @@ def pack1_plan(cfg: cfgmod.Config, check_cycle: bool = False) -> list:
     plan = [
         # No current calibration here: on board 1 `cal current` came out 0.5 % below what
         # Current() needs and the factory CC Gain was within 0.05 % (README).
-        Preflight("B0 preflight"),
+        Preflight("B0 preflight", prove_protections=p.get("prove_protections", True)),
         Charge("B1 charge to full", **chg),
         Rest("B2 rest after charge", rest_c, tag="chem"),
         Discharge("B3 C/10 discharge for ChemID", p["chemid_discharge_ma"],
@@ -926,7 +933,7 @@ def pack1_plan(cfg: cfgmod.Config, check_cycle: bool = False) -> list:
         WaitUser("B6 ChemID from TI", "chemid",
                  "Upload gpcchem/*.zip to TI's GPCCHEM tool, then program the reported ChemID "
                  "with the BQStudio Chemistry plugin. Resume with --confirm chemid.",
-                 check=chem_programmed),
+                 check=chem_programmed, safe=True),
         ApplyConfig("B6 re-check data flash after the ChemID", "training"),
         EnableGauging("B7 enable gauging"),
         Charge("B8 charge to full", expect_fc=True, **chg),

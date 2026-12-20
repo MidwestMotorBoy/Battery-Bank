@@ -120,7 +120,7 @@ def test_pauses_for_the_chemid_and_resumes(sim, cfg, tmp_path):
     plan = pack1_plan(cfg)
     run = Run(bench, cfg, tmp_path, clock=sim.clock, say=lambda *_: None)
     assert run.execute(plan) == "paused"
-    assert "GPCCHEM" in run.state["reason"] and holding(sim)
+    assert "GPCCHEM" in run.state["reason"] and off(sim)          # unattended wait: FETs off
     at = run.state["step"]
 
     # confirmed, but nobody programmed the ID: a stop, not a learning cycle on the wrong chemistry

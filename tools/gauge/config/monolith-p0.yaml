@@ -159,6 +159,7 @@ run:
   load_max_a: 2.5
 
   # The UDP6942B sinks ~280 mA when off, below the pack, or at a 0 A limit: it is never switched off.
+  prove_protections: false    # B0: true writes COV/OTD thresholds for seconds and puts them back
   hold_above_v: 0.3            # rests and discharges: supply this far above the cell sum ...
   hold_limit_a: 0.001          # ... with this limit (adds about +1 mA); never with the FETs open
   safe_limit_a: 0.1            # aborts and the end: supply at the cell sum with this limit, FETs off
