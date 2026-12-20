@@ -34,7 +34,7 @@ wanted.
 |---|---|---|---|
 | `monolith_cup_bumpb.stl` | Bottom bumper with the vent grille (16) | 1 | One print, face down: 5 walls, 4 top and 4 bottom layers, 30 % gyroid. |
 | `monolith_cup_bumpt.stl` | Top bumper with the port numbers (17) | 1 | Same as the bottom bumper. |
-| `monolith_cup_pad.stl` | Cap pad (12) | 1 | 15 % gyroid. Printed height 9.8 mm: the file is 1.2 mm taller than the installed pad (`PAD_PROUD`, since 2026-11-07), and that is the core's preload. Don't scale it. |
+| `monolith_cup_pad.stl` | Cap pad (12) | 1 | 15 % gyroid. Printed height 9.8 mm for the pad body: the file is 1.2 mm taller than the installed pad (`PAD_PROUD`, since 2026-11-07), and that is the core's preload. Since 2026-12-20 two board columns on arms stand at the board-side corners, 14.15 mm tall from the bed, 0.6 mm longer than installed and pre-bowed 0.3 mm toward the cells (`board_columns()`): print with 3+ walls so they come out solid, and keep the bow (it sets which way they buckle). Don't scale it. |
 
 ## `not_printed/`: bought, cut or dispensed (for fit checks and CAD only)
 
@@ -44,4 +44,3 @@ wanted.
 | `monolith_cup_foam.stl` | Preload rings (5) | Cut from 1 mm EVA foam sheet with hollow punches (parts tracker C09; silicone sheet until 2026-10-31). |
 | `monolith_cup_filler.stl` | Gap filler (8) | Parker GEL 30, dispensed: two zones, about 1.9 g each (3.8 g per pack, model value). |
 | `monolith_cup_vent.stl` | Pressure vent (19) | 12 mm adhesive ePTFE patch, bought. |
-| `monolith_cup_bspring.stl` | Board springs (20) | Two stainless compression springs, 3.0 mm OD × 0.5 mm wire × ~17 mm free, bought (parts tracker H10). Drawn as plain tubes at their installed length, on the cap's guide pins. |

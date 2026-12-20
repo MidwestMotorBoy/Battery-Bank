@@ -1,6 +1,6 @@
-# USB-C ports push in: board springs (2026-12-20)
+# USB-C ports push in: TPU board columns (2026-12-20)
 
-Logan's first fit-up (no TPU pad fitted) let him press the USB-C ports into the cup a little, and he asked whether that hurts the seal.
+On the first fit-up (no TPU pad fitted) the USB-C ports could be pressed into the cup a little, and Logan asked whether that hurts the seal.
 
 ## What held the ports
 
@@ -15,15 +15,15 @@ Not directly. The USB-C seal is radial: the silicone ring is squeezed sideways i
 
 ## Options considered
 
-1. **Springs under the board (chosen to model):** push the board's top edge onto the top wall, so the ports are located straight off the top wall with no play under a normal plug-in.
-2. Crush ribs on the peg posts' z faces plus pad lobes under the rail stubs: removes the play but still stacks three MJF parts' tolerances.
+1. **Push the board up from below (chosen):** the board's top edge then sits on the top wall, so the ports are located straight off it with no play under a light plug-in.
+2. Crush ribs on the peg posts' z faces plus pad lobes under the rail stubs: removes the play but needs new rails and still stacks three MJF parts' tolerances.
 3. Glue the board to the rails: the rails still slip on friction, and rework gets harder.
 4. Pad only: needed anyway, but leaves the 0.2 mm.
 
-TPU springs (Logan's first idea, and as part of the pad) were sized and rejected: the free column under each board corner is ~3.4 × 5 × 13 mm, and ~9 N over the ~0.7 mm of stack tolerance takes 20–40 % strain in TPU 95A there (2–4 N realistic), which relaxes, faster when warm. A gyroid lobe gives well under 1 N on a 1.6 mm board edge.
+For option 1, steel compression springs on new PA12 pins on the cap were modelled first (~8.6 N each) and dropped: Logan didn't want a metal spring and his caps are already printed, so the fix has to live in the TPU pad. A TPU *bending* spring is too soft and too strain-sensitive in the free column under each board corner (~3 × 5 × 13 mm): 2–4 N at 30–40 % strain, and a softer grade (75A) is worse. A TPU *column that buckles* works instead: once buckled, its push barely changes with how far it is shortened, so the stack tolerance hardly matters.
 
 ## Design
 
-![Board springs](board_springs.png)
+![Board columns](board_columns.png)
 
-Two 302 stainless compression springs (3.0 mm OD, 0.5 mm wire, ~17 mm free, ~2.5 N/mm, closed and ground ends; parts tracker H10) stand on PA12 guide pins on the cap plate under the board's notched bottom corners (|y| 18.35), directly below its top-edge stops (|y| ≥ 14). Installed 13.55 mm: ~8.6 N each, 6.2–11.4 N over ±0.35 mm stack tolerance and a 2.0–3.0 N/mm rate spread, ~17 N together (USB-C insertion is 5–20 N). A harder push compresses them onto the unchanged board feet. 23 new checks in `bspring_checks()` (force window, solid height, wire stress, pin fit, clearances to the board, cap, wires and parts); all 162 checks pass, pack 402.6 g.
+Two solid TPU 95A columns, 2.3 (x) × 2.9 (y) mm, on arms that run from the pad along the cap plate to the board-side corners (|y| 16.8–19.7), stand under the board's notched bottom corners, directly below its top-edge stops (|y| ≥ 14). They are 12.35 mm long installed, printed 0.6 mm longer with a 0.3 mm pre-bow toward the cells, so they all buckle the same way, away from the skirt. Imperfect-Euler estimate (E 26 MPa, effective length 0.8 L): 6.4 N each at nominal, 5.7–6.7 N over ±0.35 mm of stack tolerance, about 13 N together; peak bending strain 9–16 %. Force scales with the filament's modulus (FDM TPU 95A runs ~15–40 MPa) and with the column thickness cubed (`BCOL_T`), so it's tuned by reprinting the pad. TPU relaxes at this strain, faster when warm: thumb-test the ports after assembly and again after the first warm charge cycles. The cap and every PA12 part are unchanged; the board feet stay the hard stop. 18 new checks in `bcol_checks()`; all 157 checks pass.
