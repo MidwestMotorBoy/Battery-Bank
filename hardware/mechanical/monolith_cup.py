@@ -98,6 +98,21 @@ FOOT_X0 = S.sb_xb0 - 0.3           # Kelvin and PACK wires). A cap-end drop (~11
                                    # the board on the cap, not on the pegs and the rail tongues' crush ribs (the key slots are
                                    # open top and bottom); OT_GAP - peg float <= FOOT_GAP <= OT_GAP + peg float, so the board and
                                    # the core stop together within the peg float
+# Board springs (2026-12-20, Logan: the USB-C ports could be pushed in a little). Nothing pushed the board itself up: the pad
+# preloads the carrier, the board hangs on its pegs with +-0.1 of slot play, and the rails are held in z by crush-rib
+# friction only, so a plug push slid the board down onto its feet (FOOT_GAP). Two stainless compression springs now stand
+# on the cap plate under the board's notched bottom corners (directly below its top-edge stops, |y| >= SB_STOP_Y0) and push
+# its top edge onto the top wall, so the ports sit flush with no play under a normal plug-in. Each spring sits over a PA12
+# guide pin on the cap; the feet stay the hard stop. TPU was sized first and rejected: ~9 N over the ~0.7 mm of stack
+# tolerance needs 20-30 % strain in the room there, and TPU relaxes at that strain
+BSPRING_XY = (S.sb_xb0 + S.SB_PCB_T/2 - 0.3, 18.35)   # spring axis (x, |y|): under the board, 0.3 toward B.Cu (Q104 sits
+                                    # on F.Cu just over the notch edge), clear of the notch side
+BSPRING = dict(od=3.0, wire=0.5, free=17.0, rate=(2.0, 2.5, 3.0), coils=15, G=69000.0)   # 302 stainless, closed and ground
+                                    # ends, ~13 active coils: the part to buy (rate min / nominal / max accepted, N/mm)
+BSPRING_PIN = (0.8, 1.0)           # PA12 guide pin inside the spring: radius, and its top this far under the notch edge with
+                                    # the board down on its feet
+STACK_TOL = 0.35                   # +- on the cap plate to the board's notch edge with the board seated (cup length,
+                                    # cap, board outline: MJF + routing, RSS)
 PAD_PROUD = 1.2                    # TPU pad printed this much taller than drawn (15 % gyroid): roughly 15-80 N of preload on
                                    # the core, above a normal USB-C plug-in (5-20 N); check the core can't rattle
 PAD_RELIEF = 1.5                   # pad pocketed this deep under the C1 / C4 windows and the wire notches (PACK pads, wires)
@@ -329,7 +344,7 @@ def cap():
     skirt = pz(CS.batch_boolean([cs_in.offset(-0.1, ROUND), cs_in.offset(-0.1 - SKIRT_T, ROUND)], M3.OpType.Subtract), Z_MOUTH - 0.01, Z_SKIRT1)
     bosses = [cyly(SCREW_X, SCREW_Z, 2.6, -(YI - 0.1), -(YI - 0.1 - BOSS_DEPTH)), cyly(SCREW_X, SCREW_Z, 2.6, YI - 0.1 - BOSS_DEPTH, YI - 0.1)]
     posts = [ot_post(x, y) for x, y in OT_POSTS]
-    m = U(plate, skirt, *bosses, *posts, board_feet())
+    m = U(plate, skirt, *bosses, *posts, board_feet(), bspring_pins())
     m = m - pz(CS.batch_boolean([cs_in.offset(0.5, ROUND), cs_in.offset(-0.1 - GROOVE_D, ROUND)], M3.OpType.Subtract), *GROOVE_Z)
     d = YI - 0.1 - BOSS_DEPTH + PILOT_SOLID                                                       # blind pilots
     m = m - pz(circ(*VENT_XY, VENT_HOLE_R), Z_MOUTH - CAP_T - 1, Z_MOUTH + 1)                      # vent hole
@@ -344,6 +359,20 @@ def board_feet():
     xs = X_IN - 0.1 - SKIRT_T + 0.3                                                               # 0.3 into the skirt
     return U(*[pz(rect(FOOT_X0, xs, s*y0, s*y1) if s > 0 else rect(FOOT_X0, xs, -y1, -y0), Z_MOUTH - 0.01, S.sb_zb0 - FOOT_GAP)
                for y0, y1 in FOOT_Y for s in (-1, 1)])
+def bspring_pins():
+    """PA12 guide pins on the cap plate, one inside each board spring"""
+    x, y = BSPRING_XY; r, under = BSPRING_PIN; top = S.sb_notch_z - FOOT_GAP - under
+    return U(*[pz(circ(x, s*y, r), Z_MOUTH - 0.01, top) for s in (-1, 1)])
+def bsprings():
+    """the two board springs as installed (board seated on the top wall): plain tubes, coil OD to coil ID"""
+    x, y = BSPRING_XY; ro, ri = BSPRING['od']/2, BSPRING['od']/2 - BSPRING['wire']
+    sec = lambda s: CS.batch_boolean([circ(x, s*y, ro), circ(x, s*y, ri)], M3.OpType.Subtract)
+    return U(*[pz(sec(s), Z_MOUTH, S.sb_notch_z + BOARD_ZFLOAT) for s in (-1, 1)])
+def bspring_force(length, rate=None):
+    """one spring's force (N) at this length"""
+    return (BSPRING['rate'][1] if rate is None else rate) * (BSPRING['free'] - length)
+BSPRING_L_SEAT = S.sb_notch_z + BOARD_ZFLOAT - Z_MOUTH      # installed length, board top edge on the top wall
+BSPRING_L_FEET = S.sb_notch_z - FOOT_GAP - Z_MOUTH          # board pushed down onto its feet
 def vent(): return pz(circ(*VENT_XY, VENT_D / 2), Z_MOUTH - CAP_T - VENT_T, Z_MOUTH - CAP_T)
 def oring(): return pz(CS.batch_boolean([cs_in, cs_in.offset(-0.1 - GROOVE_D, ROUND)], M3.OpType.Subtract), GROOVE_Z[0] + 0.3, GROOVE_Z[1] - 0.3)
 def screws():
@@ -593,7 +622,7 @@ def label_tex(parts_keys, offset=(0, 0, 0), dpmm=12):
 C = dict(RR.C, cup=(214, 214, 208), cap=(170, 186, 200), carrier=(196, 190, 150), filler=(232, 150, 200), oring=(200, 60, 60),
          screw=(110, 110, 116), vent=(240, 240, 240), pad=(236, 156, 80), bump=(118, 72, 50), bslab=(236, 156, 80),
          rails=(170, 160, 110), insul=(200, 40, 40), foam=(120, 120, 130), spacer=(150, 140, 96), label=(96, 160, 196),
-         parts=(64, 64, 70), usb=(150, 150, 156))
+         parts=(64, 64, 70), usb=(150, 150, 156), bspring=(120, 124, 132))
 def assembly():
     A = [('cup', tris(cup()), C['cup'])]
     cell = P.cell_solid()
@@ -604,6 +633,7 @@ def assembly():
           ('insul', tris(insul_rings()), C['insul']), ('foam', tris(foam()), C['foam']), ('spacer', tris(spacers()), C['spacer']),
           *board_parts(),
           ('pad', tris(pad()), C['pad']), ('oring', tris(oring()), C['oring']), ('cap', tris(cap()), C['cap']),
+          ('bspring', tris(bsprings()), C['bspring']),
           ('screw', tris(screws()), C['screw']), ('vent', tris(vent()), C['vent']),
           ('label', tris(label()), C['label'])]
     for top in (False, True):
@@ -634,18 +664,20 @@ PARTS = [(1, 'Cell carrier: frames, spines, front-back webs', 'MJF PA12', 'carri
          (15, 'Screws M2 (2), thread-forming, below the seal', 'stainless', 'screw'),
          (16, 'Bottom bumper, mouth band + label lip', 'TPU 95A', 'bumpb'), (17, 'Top bumper, port well, port numbers', 'TPU 95A', 'bumpt'),
          (18, 'Wrap label, edges under the bumpers', 'vinyl + laminate', 'label'),
-         (19, 'Vent patch on the cap, fitted after the leak test', 'ePTFE, 12 mm', 'vent')]
+         (19, 'Vent patch on the cap, fitted after the leak test', 'ePTFE, 12 mm', 'vent'),
+         (20, 'Board springs (2) on cap pins, board up to top wall', 'stainless spring', 'bspring')]
 NUM = {k: n for n, _, _, k in PARTS}
 # STL folders by what each part is made from (stl/README.md): MJF PA12 from JLC3DP, TPU 95A on an FDM printer, and the
 # bought / cut / dispensed parts, which are only there for fit checks and CAD
 STL_DIR = os.path.join(HERE, 'stl')
 STL_MAT = dict(cup='MJF_PA12', cap='MJF_PA12', carrier='MJF_PA12', rails='MJF_PA12', spacer='MJF_PA12',
                bumpb='TPU_95A', bumpt='TPU_95A', pad='TPU_95A',
-               oring='not_printed', foam='not_printed', filler='not_printed', vent='not_printed')
+               oring='not_printed', foam='not_printed', filler='not_printed', vent='not_printed', bspring='not_printed')
 def stl_path(k):
     d = os.path.join(STL_DIR, STL_MAT[k]); os.makedirs(d, exist_ok=True); return os.path.join(d, f'monolith_cup_{k}.stl')
 RHO = dict(cup=1.01, cap=1.01, carrier=1.01, rails=1.01, spacer=1.01, screw=7.9, oring=1.15, filler=3.1, nickel=8.9, tails=8.9,
-           insul=1.1, foam=0.3, label=1.35, vent=1.0)
+           insul=1.1, foam=0.3, label=1.35, vent=1.0,
+           bspring=3.3)   # springs: steel 7.9 over the wire's share (~42 %) of the tube drawn for them
 def masses(A):
     m = {}
     for k, V, _ in A:
@@ -795,6 +827,7 @@ def checks():
         'webs: room between front and back cells (gap - 2 x clearance)': (2*PR - 2*CR) - 2*WEB_CLR,
         'bore corner radius >= 2 x O-ring cord': R_FRONT - 2*ORING_CS,
         **rib_checks(),
+        **bspring_checks(),
         **board_checks(),
     }
 def rib_checks():
@@ -820,6 +853,48 @@ def rib_checks():
         T = np.asarray(V).reshape(-1, 3, 3); yc = T[:, :, 1].mean(1)                              # each side on its own:
         out[f'board feet clear the {n} (>= 0.3)'] = min(h.min_gap(ft, 3.0) for sd in (yc < 0, yc >= 0) if sd.sum()   # one hull
                                                         for h in zslabs(T[sd])) - 0.3                                    # spans the feet
+    return out
+def bspring_checks():
+    """the board springs (2026-12-20): force window over the stack tolerance and the rate spread, never solid, wire stress,
+    pin and coil clear of the board, and the coils clear of everything round them (the core slides in along +z and the cap
+    comes on last, so the static gaps are the gaps)"""
+    k0, k1, k2 = BSPRING['rate']; d, D = BSPRING['wire'], BSPRING['od'] - BSPRING['wire']
+    C_ = D / d; wahl = (4*C_ - 1) / (4*C_ - 4) + 0.615 / C_
+    na = BSPRING['coils'] - 2; k_geo = BSPRING['G'] * d**4 / (8 * D**3 * na)
+    f_lo = bspring_force(BSPRING_L_SEAT + STACK_TOL, k0); f_hi = bspring_force(BSPRING_L_SEAT - STACK_TOL, k2)
+    f_feet = bspring_force(BSPRING_L_FEET - STACK_TOL, k2)
+    tau = 8 * f_feet * D * wahl / (np.pi * d**3)
+    x, y = BSPRING_XY; sp = bsprings()
+    capm = (cap() - U(*[pz(circ(x, s*y, BSPRING['od']/2 - BSPRING['wire'] + 0.01), Z_MOUTH - 1, S.sb_notch_z) for s in (-1, 1)])
+            - pz(rect(-40, 40, -40, 40), Z_MOUTH - CAP_T - 1, Z_MOUTH + 0.1))                  # the plate they stand on aside
+    out = {
+        'board springs: rate from the coil geometry inside the accepted rate range (N/mm)': min(k_geo - k0, k2 - k_geo),
+        'board springs: both together at nominal beat a firm USB-C plug-in (N, >= 15)': 2 * bspring_force(BSPRING_L_SEAT) - 15,
+        'board springs: each 5-12 N over the stack tolerance and rate spread (N)': min(f_lo - 5, 12 - f_hi),
+        'board springs: preloaded at least 2 mm at the long end (so the push stays steady)': BSPRING['free'] - (BSPRING_L_SEAT + STACK_TOL) - 2,
+        'board springs: never solid, board on its feet at the short end (>= 2 mm left)': (BSPRING_L_FEET - STACK_TOL) - BSPRING['coils'] * d - 2,
+        'board springs: wire shear stress, board on its feet at the short end (MPa, <= 850: 45 % of 302 wire UTS ~1,900)': 850 - tau,
+        'board springs: guide pin fits the coil (radial clearance 0.1-0.3)': min((D - d)/2 - BSPRING_PIN[0] - 0.1, 0.3 - ((D - d)/2 - BSPRING_PIN[0])),
+        'board springs: axis under the board, >= 0.5 inside its faces (x)': min(x - S.sb_xb0, S.sb_xb1 - x) - 0.5,
+        'board springs: coil clear of the notch side of the board (y, >= 0.15)': y - BSPRING['od']/2 - S.sb_notch_y - 0.15,
+        'board springs: pin top under the notch edge with the board on its feet (z, >= 0.8)': BSPRING_PIN[1] - 0.8,
+        'board springs: total push on the board top-edge stops (MPa, <= 5)': 5 - 2 * f_hi / (2 * (S.sb_board_w/2 - S.SB_STOP_Y0) * S.SB_PCB_T),
+    }
+    for n, m, need in (('cap (pins aside)', capm, 0.15), ('cup', cup(), 0.3), ('TPU pad', pad(), 0.3), ('rails', rails(), 0.3),
+                       ('carrier', carrier(), 0.3), ('board feet', board_feet(), 0.2), ('cup lands / lips / cradles', cup_ribs(), 0.3)):
+        out[f'board springs clear the {n} (>= {need})'] = m.min_gap(sp, 2.0) - need
+    for n, V in (('nickel tails and tongues', P.nickel_strips('tails')), ('PACK wires', P.pack_wires()), ('sense wires', P.sense_wires())):
+        T = np.asarray(V).reshape(-1, 3, 3)
+        out[f'board springs clear the {n} (>= 0.3)'] = min(MF.hull_points(T[np.abs(T[:, :, 1].mean(1) - s*y) < 6].reshape(-1, 3)).min_gap(sp, 6.0)
+                                                          if (np.abs(T[:, :, 1].mean(1) - s*y) < 6).sum() >= 2 else 9.0 for s in (-1, 1)) - 0.3
+    B = P.real_board()
+    if B is not None:
+        pcb = B['PCB'].reshape(-1, 3); seat = sp.translate((0, 0, -BOARD_ZFLOAT - 0.02))     # coil top just under the seated board
+        g_ = seat.min_gap(MF.hull_points(pcb[pcb[:, 2] < S.sb_notch_z + 1.0]), 1.0)
+        out['board springs: coil top meets the board notch edge, not a part (gap to the PCB 0.0-0.1)'] = min(g_, 0.1 - g_)
+        refs = [k for k in B if not k.startswith('_') and k != 'PCB' and k not in P.BENCH_ONLY and not str(B['_model_' + k]).startswith('Peg_')]
+        g = {k: MF.hull_points(B[k].reshape(-1, 3)).min_gap(sp, 2.0) for k in refs}; k = min(g, key=g.get)
+        out[f'board springs clear every board part (>= 0.3; worst {k})'] = g[k] - 0.3
     return out
 # ---------------- the real board against the enclosure ----------------
 CLEAR = dict(cup=0.3, rails=0.2, spacers=0.15, carrier=0.3, cells=0.3, cap=0.5, pad=0.5)   # minimum gap, part hull to each
@@ -929,7 +1004,7 @@ def sheet_exploded(A, m):
     sh.panel_title(780, 128, 'Exploded, in assembly order', 1180)
     EX = dict(cell=(0, 0, -75), carrier=(0, 0, -75), nickel=(0, 0, -75), tails=(0, 0, -75), board=(16, 0, -75), ble=(16, 0, -75),
               filler=(8, 0, -75), cup=(0, 0, 25), pad=(0, 0, -118), oring=(0, 0, -136), cap=(0, 0, -152), screw=(0, 0, -152), vent=(0, 0, -167),
-              rails=(9, 0, -75), insul=(0, 0, -75), foam=(0, 0, -75), spacer=(22, 0, -75), label=(0, 0, 25))
+              rails=(9, 0, -75), insul=(0, 0, -75), foam=(0, 0, -75), spacer=(22, 0, -75), label=(0, 0, 25), bspring=(0, 0, -144))
     ex, gid = [], []
     for k, V, c in A:
         g_ = group(k); dd = EX.get(g_, (0, 0, -182) if g_ == 'bumpb' else (0, 0, 50))
@@ -937,7 +1012,7 @@ def sheet_exploded(A, m):
     R2 = camera((0.5, -1.25, 0.32)); o2 = (1180, 690); px2 = 3.0
     pid = sh.render(ex, R2, o2, px2, tex=label_tex(keys, EX['label']))
     balloons(sh, pid, gid, dict(cup=160, carrier=150, cell=200, nickel=330, tails=10, filler=20, board=0, pad=200, oring=0,
-                                cap=200, screw=340, bumpb=200, bumpt=170, rails=30, insul=120, foam=230, spacer=20))
+                                cap=200, screw=340, bumpb=200, bumpt=170, rails=30, insul=120, foam=230, spacer=20, bspring=10))
     x0 = 2010; sh.panel_title(x0, 128, 'Parts', 650)
     rows = [[str(n), name, mat, f'{m.get(k, 0):.1f}' if m.get(k, 0) >= 0.05 else '<0.1'] for n, name, mat, k in PARTS]
     rows.append(['', 'Pack total', '', f'{total:.1f}'])
@@ -1063,7 +1138,7 @@ if __name__ == '__main__':
         print(f'  sealed, +{p_kpa} kPa inside: ' + ', '.join(f'{k} {v:.1f}' for k, v in sealed_pressure(p_kpa).items()))
     print('total', round(sum(m.values()), 1), 'g   size (x, y, z)', np.round(size(A), 1))
     if which in ('all', 'stl'):
-        for k in ('cup', 'cap', 'carrier', 'rails', 'spacer', 'foam', 'oring', 'filler', 'vent'):
+        for k in ('cup', 'cap', 'carrier', 'rails', 'spacer', 'foam', 'oring', 'filler', 'vent', 'bspring'):
             write_stl(stl_path(k), np.vstack([V for kk, V, _ in A if kk == k]))
         write_stl(stl_path('pad'), tris(pad(printed=True)))   # printed PAD_PROUD taller than the installed pad in A
         for top in (False, True):                        # each bumper is ONE TPU print: the band and the slab only differ

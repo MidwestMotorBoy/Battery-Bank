@@ -44,3 +44,4 @@ wanted.
 | `monolith_cup_foam.stl` | Preload rings (5) | Cut from 1 mm EVA foam sheet with hollow punches (parts tracker C09; silicone sheet until 2026-10-31). |
 | `monolith_cup_filler.stl` | Gap filler (8) | Parker GEL 30, dispensed: two zones, about 1.9 g each (3.8 g per pack, model value). |
 | `monolith_cup_vent.stl` | Pressure vent (19) | 12 mm adhesive ePTFE patch, bought. |
+| `monolith_cup_bspring.stl` | Board springs (20) | Two stainless compression springs, 3.0 mm OD × 0.5 mm wire × ~17 mm free, bought (parts tracker H10). Drawn as plain tubes at their installed length, on the cap's guide pins. |
