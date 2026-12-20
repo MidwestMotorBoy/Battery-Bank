@@ -37,7 +37,7 @@ for i, (pt, t) in enumerate(marks, 1):
     x, y = P1(*pt); d.ellipse([x-13, y-13, x+13, y+13], fill=ACC); d.text((x, y), str(i), fill=(255, 255, 255), font=F(1, 15), anchor='mm')
     d.ellipse([70-13, 640 + 34*i - 13, 70+13, 640 + 34*i + 13], fill=ACC); d.text((70, 640 + 34*i), str(i), fill=(255, 255, 255), font=F(1, 15), anchor='mm')
     d.text((95, 640 + 34*i - 9), t, fill=INK, font=F(0, 16))
-d.multiline_text((60, 640 + 34*6), f'Not in this cut (the board is cut away under the connector): beside it the board top\nedge sits {K.BOARD_ZFLOAT} mm under the top wall. That edge is the hard stop when you PULL a plug.\nPushing a plug in has no hard stop near the port: see 2 and 3. The board columns on the pad\nhold that edge on the wall up to ~13 N of push (2026-12-20).', fill=INK, font=F(1, 16), spacing=5)
+d.multiline_text((60, 640 + 34*6), f'Not in this cut (the board is cut away under the connector): beside it the board top\nedge sits {K.BOARD_ZFLOAT} mm under the top wall. That edge is the hard stop when you PULL a plug.\nPushing a plug in has no hard stop near the port: see 2 and 3. The board columns on the pad\nhold that edge on the wall up to ~{2*K.bcol_force(K.BCOL_PROUD):.0f} N of push (2026-12-20).', fill=INK, font=F(1, 16), spacing=5)
 p = P1(K.PORT_X, K.Z_TOP1 + 0.6); arrow((p[0] + 40, p[1] - 30), (p[0] + 40, p[1] + 40), RED)
 d.text((p[0] + 60, p[1] - 30), 'plug push 5-20 N', fill=RED, font=F(1, 16))
 # panel 2: load path, cut through the pegs

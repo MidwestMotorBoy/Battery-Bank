@@ -102,15 +102,20 @@ FOOT_X0 = S.sb_xb0 - 0.3           # Kelvin and PACK wires). A cap-end drop (~11
 # fix is TPU only). Nothing pushed the board itself up: the pad preloads the carrier, the board hangs on its pegs with
 # +-0.1 of slot play, and the rails are held in z by crush-rib friction only, so a plug push slid the board down onto its
 # feet (FOOT_GAP). Two TPU columns now grow from the pad, on an arm along the cap plate, up under the board's notched bottom
-# corners (directly below its top-edge stops, |y| >= SB_STOP_Y0), printed BCOL_PROUD long and slightly bowed so they buckle
-# away from the skirt as the cap goes on. A buckled column pushes with an almost constant force over its travel, so the
-# ~0.7 mm of stack tolerance barely changes the push (a TPU bending spring can't do that in this room). The feet stay the
-# hard stop. TPU relaxes when warm: re-check the ports after the first warm charge cycles
+# corners (directly below its top-edge stops, |y| >= SB_STOP_Y0), printed BCOL_PROUD long. Logan picked straight posts
+# squeezed end-on (an axial TPU spring, EA/L ~21 N/mm): the push swings with the ~0.7 mm of stack tolerance (~5-20 N each)
+# but the strain stays under 8 %, so the TPU relaxes less than in the pre-bowed buckling column tried first (steady
+# 5.7-6.7 N, strain to 16 %; BCOL_STRAIGHT = False). Thick enough not to buckle. The feet stay the hard stop. TPU relaxes
+# when warm: re-check the ports after the first warm charge cycles
+BCOL_STRAIGHT = True               # Logan (2026-12-20): a straight post squeezed end-on, no printed bow. False = the earlier
+                                   # pre-bowed buckling column (BCOL_T 2.3, BCOL_BOW 0.3: 5.7-6.7 N each, strain up to 0.16)
 BCOL_Y = (16.8, 19.7)              # |y| span: 0.2 off the board's notch side (sb_notch_y 16.6), 0.35 off the skirt inside
-BCOL_X = S.sb_xb0 + S.SB_PCB_T/2 - 0.2   # column centre line at its ends: under the board, 0.2 toward B.Cu (Q104 sits on F.Cu
+BCOL_X = S.sb_xb0 + S.SB_PCB_T/2 - (0.75 if BCOL_STRAIGHT else 0.2)   # column centre line: under the board, toward B.Cu (straight: +x face 0.2 off the cap wall; Q104 sits on F.Cu
                                    # just over the notch edge)
-BCOL_T = 2.3                       # column thickness in x: the push goes as T^3 (2.0 -> x0.66, 2.6 -> x1.44)
-BCOL_BOW = 0.3                     # printed pre-bow toward -x at mid-height: every column buckles the same way, off the skirt
+BCOL_T = 3.5 if BCOL_STRAIGHT else 2.3   # thickness in x. Straight: thick enough not to buckle (Pcr ~27 N vs <= ~20 N);
+                                   # bowed: the push goes as T^3 (2.0 -> x0.66, 2.6 -> x1.44)
+BCOL_BOW = 0.0 if BCOL_STRAIGHT else 0.3   # printed pre-bow toward -x at mid-height (bowed only): every column buckles the
+                                   # same way, off the skirt
 BCOL_PROUD = 0.6                   # printed this much longer than installed (board seated on the top wall)
 BCOL_K = 0.8                       # effective length factor: base on a thin TPU arm (between fixed and pinned), top pinned
 TPU_E = 26.0                       # TPU 95A modulus for the push (MPa); FDM filaments run ~15-40, so the push scales with it
@@ -387,13 +392,19 @@ BCOL_Z0 = Z_MOUTH + BCOL_ARM[1]                    # column base, on the arm
 BCOL_L = S.sb_notch_z + BOARD_ZFLOAT - BCOL_Z0      # installed length, board seated on the top wall
 def bcol_bow(p):
     """mid-height bow (mm, toward -x) of a column shortened by p from its printed length (sine shape, pre-bow BCOL_BOW)"""
+    if BCOL_STRAIGHT: return 0.0
     return float(np.sqrt(4 * BCOL_L * max(p, 0.0) / np.pi**2 + BCOL_BOW**2))
 def bcol_force(p, E=TPU_E, t=BCOL_T):
     """one column's push (N) shortened by p: an imperfect Euler column, F = Pcr (1 - w0 / w)"""
+    if BCOL_STRAIGHT: return E * (BCOL_Y[1] - BCOL_Y[0]) * t * max(p, 0.0) / BCOL_L     # axial spring EA/L
     I = (BCOL_Y[1] - BCOL_Y[0]) * t**3 / 12
     return np.pi**2 * E * I / (BCOL_K * BCOL_L)**2 * (1 - BCOL_BOW / bcol_bow(p))
+def bcol_pcr(E=TPU_E, t=BCOL_T):
+    """Euler buckling load of one column (N), K = BCOL_K"""
+    return np.pi**2 * E * (BCOL_Y[1] - BCOL_Y[0]) * t**3 / 12 / (BCOL_K * BCOL_L)**2
 def bcol_strain(p, t=BCOL_T):
     """peak bending strain in a column shortened by p (sine shape)"""
+    if BCOL_STRAIGHT: return max(p, 0.0) / BCOL_L                                         # axial
     return np.pi**2 * bcol_bow(p) / BCOL_L**2 * t / 2
 def board_columns(printed=False, p=None):
     """the pad's arms and board columns: printed (length BCOL_L + BCOL_PROUD, pre-bow BCOL_BOW) or installed, shortened by
@@ -877,21 +888,33 @@ def bcol_checks():
     col = board_columns(p=p_hi) - pz(rect(-40, 40, -40, 40), Z_MOUTH - 1, BCOL_Z0 + 0.02)            # columns only, max bow
     capm = cap() - pz(rect(-40, 40, -40, 40), Z_MOUTH - CAP_T - 1, Z_MOUTH + 0.05)                  # the plate aside
     out = {
+        'board columns: still pushing at the long end of the stack (shortened >= 0.15)': p_lo - 0.15,
+    }
+    if BCOL_STRAIGHT: out |= {
+        'board columns (straight): both together push the board up 15-35 N at nominal (TPU E 26 MPa)': min(2*f0 - 15, 35 - 2*f0),
+        'board columns (straight): both together still >= 8 N at the long end of the stack': 2*f_lo - 8,
+        'board columns (straight): stay straight, Pcr >= 1.25 x the push at the short end': bcol_pcr() / f_hi - 1.25,
+        'board columns (straight): axial strain at the short end (<= 0.10)': 0.10 - bcol_strain(p_hi),
+    }
+    else: out |= {
         'board columns: both together push the board up 10-20 N at nominal (TPU E 26 MPa)': min(2*f0 - 10, 20 - 2*f0),
         'board columns: push stays within +-15 % of nominal over the stack tolerance': 0.15 - max(f0 - f_lo, f_hi - f0) / f0,
-        'board columns: still pushing at the long end of the stack (shortened >= 0.15)': p_lo - 0.15,
         'board columns: peak bending strain at the short end (<= 0.18)': 0.18 - bcol_strain(p_hi),
         'board columns: slender enough to buckle, not crush (L / r >= 15)': BCOL_L / (BCOL_T / np.sqrt(12)) - 15,
-        'board columns: top under the board, centre >= 0.5 inside its faces (x)': min(BCOL_X - S.sb_xb0, S.sb_xb1 - BCOL_X) - 0.5,
+    }
+    out |= {
+        **({'board columns (straight): post top spans the whole board thickness (x)':
+                min(S.sb_xb0 - (BCOL_X - BCOL_T/2), BCOL_X + BCOL_T/2 - S.sb_xb1)} if BCOL_STRAIGHT else
+           {'board columns: top under the board, centre >= 0.5 inside its faces (x)': min(BCOL_X - S.sb_xb0, S.sb_xb1 - BCOL_X) - 0.5}),
         'board columns: clear of the notch side of the board (y, >= 0.15)': BCOL_Y[0] - S.sb_notch_y - 0.15,
         'board columns: pad prints as one body (arms joined)': 1 - len(pad(True).decompose()) + 0.0,
     }
     for n, m, need in (('cap (plate aside)', capm, 0.2), ('cup', cup(), 0.3), ('rails', rails(), 0.3), ('carrier', carrier(), 0.3),
                        ('board feet', board_feet(), 0.2), ('cup lands / lips / cradles', cup_ribs(), 0.3)):
-        out[f'board columns at full bow clear the {n} (>= {need})'] = m.min_gap(col, 2.0) - need
+        out[f'board columns (shortest stack) clear the {n} (>= {need})'] = m.min_gap(col, 2.0) - need
     for n, V in (('nickel tails and tongues', P.nickel_strips('tails')), ('PACK wires', P.pack_wires()), ('sense wires', P.sense_wires())):
         T = np.asarray(V).reshape(-1, 3, 3); yc = T[:, :, 1].mean(1)
-        out[f'board columns at full bow clear the {n} (>= 0.3)'] = min(
+        out[f'board columns (shortest stack) clear the {n} (>= 0.3)'] = min(
             MF.hull_points(T[np.abs(yc - s*sum(BCOL_Y)/2) < 6].reshape(-1, 3)).min_gap(col, 6.0)
             if (np.abs(yc - s*sum(BCOL_Y)/2) < 6).sum() >= 2 else 9.0 for s in (-1, 1)) - 0.3
     B = P.real_board()
