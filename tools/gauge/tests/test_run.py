@@ -92,6 +92,24 @@ def test_gpcchem_zip_is_what_ti_asks_for(full):
     assert float(first[0]) == 0 and len(first) == 4
     assert 16000 < int(first[1]) < 16900 and float(last[0]) > 16 * 3600
     assert len("\n".join(data)) < gpcchem.MAX_BYTES
+    assert 5 <= info["sample_s"][0] and info["sample_s"][1] <= 100
+
+
+def test_gpcchem_current_is_the_loads_not_the_gauges(full):
+    """Board 1's gauge read a 500 mA discharge ~2 % low: TI gets the load's meter, 0 in rests."""
+    sim, g, run, _ = full
+    chem = [r for r in rows(run) if r["tag"] == "chem"]
+    with zipfile.ZipFile(run.report["gpcchem"]["zip"]) as z:
+        data = [l.split(",") for l in z.read("roomtemp_rel_dis_rel.csv").decode().splitlines()]
+    t0 = float(chem[0]["t"])
+    by_t = {round(float(r["t"]) - t0, 1): r for r in chem}
+    for t, mv, ma, c in data:
+        r = by_t[float(t)]
+        if r["mode"] == "discharge":
+            assert int(ma) == -round(float(r["load_a"]) * 1000)
+        else:
+            assert int(ma) == 0
+        assert int(mv) == int(r["pack_mv"])
 
 
 # ---------------------------------------------------------------- pauses and resume

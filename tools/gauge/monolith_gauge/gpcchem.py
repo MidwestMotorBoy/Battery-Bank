@@ -4,6 +4,14 @@ The tool wants a zip holding config.txt and roomtemp_rel_dis_rel.csv: a rest aft
 full charge, a C/10 discharge to empty, and the rest after it, as elapsed seconds,
 pack voltage in mV, current in mA (discharge negative) and temperature in degC.
 The run log rows tagged "chem" are exactly that sequence.
+
+Current comes from the load's own meter, not the gauge: on board 1 the gauge read a
+500 mA discharge about 2 % low (Board Offset suspect). Discharge rows get the load's
+measured current, negative; rest rows get 0 (the supply's 1 mA hold is not battery
+current worth reporting). The full run log keeps the gauge's value.
+
+TI samples between 5 and 100 s apart; the run polls every 2 s while current flows,
+so the rows are thinned to one every SAMPLE_S seconds.
 """
 from __future__ import annotations
 
@@ -21,6 +29,8 @@ TemperatureColumn=3
 """
 CSV_NAME = "roomtemp_rel_dis_rel.csv"
 MAX_BYTES = 2_000_000
+SAMPLE_S = 10.0              # one row per 10 s: inside TI's 5..100 s window
+MIN_GAP_S, MAX_GAP_S = 5.0, 100.0
 
 
 def rows_from_log(log_csv: Path) -> list[tuple[float, int, int, float]]:
@@ -29,8 +39,12 @@ def rows_from_log(log_csv: Path) -> list[tuple[float, int, int, float]]:
         for row in csv.DictReader(f):
             if row["tag"] != "chem":
                 continue
+            t = float(row["t"])
+            if out and t - out[-1][0] < SAMPLE_S - 0.5:     # 0.5 s slack: a 10 s rest poll is not 20 s
+                continue
             temp = max(float(row[k]) for k in ("ts1_c", "ts2_c", "ts3_c", "ts4_c"))
-            out.append((float(row["t"]), int(row["pack_mv"]), int(row["current_ma"]), temp))
+            ma = -round(float(row["load_a"]) * 1000) if row["mode"] == "discharge" else 0
+            out.append((t, int(row["pack_mv"]), ma, temp))
     if not out:
         raise ValueError(f"{log_csv} has no rows tagged 'chem'")
     t0 = out[0][0]
@@ -50,10 +64,13 @@ def check(rows) -> dict:
             "start_mv": rows[0][1], "end_of_discharge_mv": rows[last][1],
             "mean_discharge_ma": round(sum(r[2] for r in dsg) / len(dsg)),
             "temp_c": [min(r[3] for r in rows), max(r[3] for r in rows)]}
-    gaps = max(b[0] - a[0] for a, b in zip(rows, rows[1:]))
+    steps = [b[0] - a[0] for a, b in zip(rows, rows[1:])]
+    info["sample_s"] = [round(min(steps), 1), round(max(steps), 1)]
     problems = []
-    if gaps > 100:
-        problems.append(f"a gap of {gaps:.0f} s between samples (TI wants 100 s or less)")
+    if max(steps) > MAX_GAP_S:
+        problems.append(f"a gap of {max(steps):.0f} s between samples (TI wants {MAX_GAP_S:.0f} s or less)")
+    if min(steps) < MIN_GAP_S:
+        problems.append(f"samples {min(steps):.1f} s apart (TI wants {MIN_GAP_S:.0f} s or more)")
     if info["rest_before_h"] < 1.9:
         problems.append("less than 2 h of rest before the discharge")
     if info["rest_after_h"] < 4.9:
