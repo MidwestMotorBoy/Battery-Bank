@@ -1,11 +1,23 @@
 """Runs a plan (a list of steps) on a bench, with a supervisor on every sample.
 
 Three ways a run ends early, on purpose kept apart:
-  Abort   a limit was crossed or something stopped answering. Load and supply are
-          switched off first, then the reason is written down.
+  Abort   a limit was crossed or something stopped answering. The bench goes to its safe
+          state (below), then the reason is written down.
   Stop    a check failed (wrong config, learning status not reached). Nothing is
-          unsafe; instruments are off; the run can be resumed after a fix.
+          unsafe; the bench goes to its safe state; the run can be resumed after a fix.
   Paused  the next step needs the person (TI upload, BQStudio). Resume with --confirm.
+
+The supply is never switched off while it is wired to the pack. The UDP6942B sinks about
+280 mA from its terminals when its output is off, when its setpoint is below the pack, or
+when its current limit is 0 (board 1, 2026-12-20). So the bench has two resting states:
+
+  hold   FETs on, load off, supply ON above the pack (cell sum + hold_above_v, never above
+         the charge voltage) with a hold_limit_a (1 mA) limit: rests and discharges.
+  safe   load off, supply ON at the cell sum with a safe_limit_a (0.1 A) limit and a
+         safe_ocp_a trip, then both gauge FETs off: every abort, stop and crash.
+         The board stays powered from the supply; the cells are cut off.
+
+Never a 1 mA limit with the FETs off (hold() refuses), never the supply off.
 
 State is saved after every step, so a run continues where it stopped.
 """
@@ -42,6 +54,9 @@ class Paused(Exception):
     pass
 
 
+CUVC_BIT = 1 << 14      # SafetyStatus()[CUVC]: expected while charging on the default Ra table
+
+
 class RealClock:
     now = staticmethod(time.time)
     sleep = staticmethod(time.sleep)
@@ -54,6 +69,40 @@ class Bench:
     load: Load
 
 
+class _Patient:
+    """Wraps an instrument or the gauge: a call that fails with `errors` is tried again every
+    2 s (re-opening the session if the driver can) for up to `limit_s`, with heartbeats so the
+    watchdog does not take a LAN hiccup for a dead runner. Then the last error is raised."""
+
+    def __init__(self, dev, run: "Run", limit_s: float, errors: tuple):
+        self._dev, self._run, self._limit, self._errors = dev, run, limit_s, errors
+
+    def __getattr__(self, name):
+        attr = getattr(self._dev, name)
+        if not callable(attr):
+            return attr
+
+        def call(*a, **k):
+            t0 = None
+            while True:
+                try:
+                    return getattr(self._dev, name)(*a, **k)
+                except self._errors:
+                    now = self._run.clock.now()
+                    t0 = now if t0 is None else t0
+                    if now - t0 >= self._limit:
+                        raise
+                    reopen = getattr(self._dev, "reopen", None)
+                    if reopen:
+                        try:
+                            reopen()
+                        except Exception:  # noqa: BLE001
+                            pass
+                    self._run._heartbeat(force=False)
+                    self._run.wait(2.0)
+        return call
+
+
 def write_json(path: Path, data: dict) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(data, indent=1, default=str))
@@ -63,10 +112,15 @@ def write_json(path: Path, data: dict) -> None:
 class Run:
     def __init__(self, bench: Bench, cfg: cfgmod.Config, run_dir: Path | str, clock=None,
                  confirmed=(), hooks: dict | None = None, say=print):
-        self.gauge, self.supply, self.load = bench.gauge, bench.supply, bench.load
         self.cfg = cfg
         self.p = cfg.run
         self.lim = cfg.run["limits"]
+        # Step code goes through the patient wrappers; safe_state() and the sampling loop use the
+        # raw devices, with their own, shorter or mode-dependent, patience.
+        self.raw = bench
+        self.gauge = _Patient(bench.gauge, self, self.lim["comm_fail_s"], (SMBusError,))
+        self.supply = _Patient(bench.supply, self, self.lim["lan_fail_s"], (OSError,))
+        self.load = _Patient(bench.load, self, self.lim["lan_fail_s"], (OSError,))
         self.dir = Path(run_dir)
         self.dir.mkdir(parents=True, exist_ok=True)
         self.clock = clock or RealClock()
@@ -87,6 +141,8 @@ class Run:
         self._beat = 0.0
         self._csv = None
         self.fets_opened = False
+        self._hold_v = None            # supply setpoint while holding, None when not holding
+        self._charged_at = None        # clock time of the last sample taken in a charge
 
     # ---- bookkeeping ----
     @property
@@ -131,39 +187,145 @@ class Run:
     def wait(self, seconds: float) -> None:
         self.clock.sleep(seconds)
 
-    # ---- safety ----
-    def safe_off(self) -> list[str]:
-        """Load off, supply off. If current still flows, open the gauge FETs as a last resort
-        (that drops PACK_P and the board's 3V3, so it is not the first choice)."""
-        problems = []
-        for name, fn in (("load", lambda: self.load.input(False)), ("supply", lambda: self.supply.output(False))):
-            for _ in range(3):
-                try:
-                    fn()
-                    break
-                except Exception as e:  # noqa: BLE001 - anything at all must not stop the shutdown
-                    err = e
-                    self.wait(0.5)
-            else:
-                problems.append(f"{name} did not accept OFF ({err})")
-        self.wait(2.0)
+    # ---- supply states ----
+    def _cell_sum_v(self) -> float | None:
+        """The pack's cell sum, fresh from the gauge if it answers, else the last sample, else
+        whatever voltage the instruments see at J113."""
         try:
-            ma = self.gauge.current_ma()
-        except SMBusError:
-            ma = None
-        if ma is not None and abs(ma) > 100:
-            problems.append(f"{ma} mA still flowing with both instruments commanded off")
+            return sum(self.raw.gauge.cell_voltages_mv()) / 1000
+        except Exception:  # noqa: BLE001
+            pass
+        if self.last is not None:
+            return sum(self.last.cells_mv) / 1000
+        for dev in (self.raw.load, self.raw.supply):
+            try:
+                v = dev.measure()[0]
+                if v > 5:
+                    return v
+            except Exception:  # noqa: BLE001
+                pass
+        return None
+
+    def _set_supply(self, volts: float, amps: float, raw: bool = False) -> float:
+        """Set, switch on, and read back (a short settle and one re-read). Raises IOError."""
+        sup = self.raw.supply if raw else self.supply
+        step = sup.v_step
+        volts = round(volts / step) * step
+        sup.set(volts, amps)
+        sup.output(True)
+        got = None
+        for settle in (0.5, 1.0):
+            self.wait(settle)
+            got = sup.setpoint()
+            if got is None or (abs(got[0] - volts) <= 0.01 and abs(got[1] - amps) <= max(0.0005, 0.02 * amps)):
+                return volts
+        raise IOError(f"supply reads back {got[0]:.3f} V {got[1] * 1000:.1f} mA, wanted {volts:.3f} V "
+                      f"{amps * 1000:.1f} mA")
+
+    def ensure_fets(self) -> None:
+        """A run resumed after a stop or abort finds FET_EN 0 (the safe state opened the FETs).
+        Close them again the safe way: supply at the cell sum (0.1 A) first, then FET_EN."""
+        if self.gauge.mfg_status()["FET_EN"]:
+            return
+        self._hold_v = None
+        self._set_supply(sum(self.gauge.cell_voltages_mv()) / 1000, self.p["safe_limit_a"])
+        self.gauge.set_mfg("FET_EN", True)
+        self.wait(2.0)
+        op = self.gauge.operation_status()
+        if not (op["CHG"] and op["DSG"]):
+            raise Stop(f"FET_EN set but the gauge FETs did not close (CHG {op['CHG']}, DSG {op['DSG']})")
+        self.fets_opened = False
+
+    def hold(self, s: Sample | None = None) -> None:
+        """Load off, supply above the pack with a 1 mA limit. Needs the CHG FET on: it is the
+        supply's path to the cells. DSG may be off (CUVC after a charge): then the 1 mA goes
+        through its body diode, and nothing can flow out of the pack into the supply anyway."""
+        op = self.gauge.operation_status()
+        if not op["CHG"]:
+            self.abort(f"refusing a {self.p['hold_limit_a'] * 1000:.0f} mA hold with the gauge CHG FET open "
+                       f"(CHG {op['CHG']}, DSG {op['DSG']})")
+        cells = s.cells_mv if s is not None else self.gauge.cell_voltages_mv()
+        v = min(sum(cells) / 1000 + self.p["hold_above_v"], self.p["charge_mv"] / 1000, self.lim["supply_max_v"])
+        try:
+            self._hold_v = self._set_supply(v, self.p["hold_limit_a"])
+        except Exception as e:  # noqa: BLE001
+            self.abort(f"supply would not take the hold setting ({e})")
+
+    def _hold_track(self, s: Sample) -> None:
+        """A resting pack climbs (hundreds of mV after a long discharge): keep the setpoint above it."""
+        cap = min(self.p["charge_mv"] / 1000, self.lim["supply_max_v"])
+        if self._hold_v is not None and sum(s.cells_mv) / 1000 + 0.15 > self._hold_v and self._hold_v < cap - 0.002:
+            self.hold(s)
+
+    def safe_state(self, why: str = "") -> list[str]:
+        """Load off; supply to the cell sum at 0.1 A with a 0.2 A trip; then both gauge FETs off.
+        Never raises: everything that went wrong is returned as text."""
+        problems = []
+        self._hold_v = None
+        for _ in range(3):
+            try:
+                self.raw.load.input(False)
+                break
+            except Exception as e:  # noqa: BLE001 - anything at all must not stop the shutdown
+                err = e
+                self.wait(1.0)
+        else:
+            problems.append(f"load did not accept OFF ({err})")
+        v = self._cell_sum_v()
+        supply_ok = False
+        if v is None:
+            problems.append("no idea of the pack voltage: supply left as it was")
+        else:
+            for attempt in range(3):
+                try:
+                    self._set_supply(v, self.p["safe_limit_a"], raw=True)
+                    supply_ok = True
+                    break
+                except Exception as e:  # noqa: BLE001
+                    err = e
+                    self.wait(2.0)
+            if not supply_ok:
+                problems.append(f"supply did not take {v:.3f} V / {self.p['safe_limit_a'] * 1000:.0f} mA ({err})")
+            else:
+                # The first reading was taken with current flowing; read again once it has stopped.
+                self.wait(3.0)
+                v2 = self._cell_sum_v()
+                if v2 is not None and abs(v2 - v) > 0.02:
+                    try:
+                        self._set_supply(v2, self.p["safe_limit_a"], raw=True)
+                    except Exception as e:  # noqa: BLE001
+                        problems.append(f"supply did not take the second cell-sum setting ({e})")
+            for attempt in range(2):
+                try:
+                    self.raw.supply.protect(self.p["supply_ovp_v"], self.p["safe_ocp_a"])
+                    break
+                except Exception as e:  # noqa: BLE001
+                    err = e
+                    self.wait(1.0)
+            else:
+                problems.append(f"supply OCP not set to {self.p['safe_ocp_a']} A ({err})")
+        for attempt in range(3):
             try:
                 for bit in ("FET_EN", "CHG_EN", "DSG_EN"):
-                    self.gauge.set_mfg(bit, False)
-                self.fets_opened = True
-                problems.append("gauge FETs opened by command")
+                    self.raw.gauge.set_mfg(bit, False)
+                self.wait(1.0)
+                op = self.raw.gauge.operation_status()
+                if op["CHG"] or op["DSG"]:
+                    problems.append(f"gauge FETs still closed (CHG {op['CHG']}, DSG {op['DSG']})")
+                else:
+                    self.fets_opened = True
+                break
             except Exception as e:  # noqa: BLE001
-                problems.append(f"could not open the gauge FETs ({e})")
+                err = e
+                self.wait(2.0)
+        else:
+            problems.append(f"could not open the gauge FETs ({err})")
+        if not supply_ok and v is not None:
+            problems.append("the board may be unpowered if the supply is off")
         return problems
 
     def abort(self, reason: str):
-        problems = self.safe_off()
+        problems = self.safe_state(reason)
         if problems:
             reason += " | " + "; ".join(problems)
         raise Abort(reason)
@@ -171,23 +333,47 @@ class Run:
     def tick(self, mode: str, i_set_ma: float = 0.0) -> Sample:
         """Sample everything, log it, write the heartbeat, enforce the limits.
         mode: charge | discharge | rest"""
+        # How long the gauge (EV2400) may stay silent depends on what flows. Charging, it is the
+        # reference that ends the step: 10 s. Resting on the 1 mA hold nothing can go wrong fast.
+        # Discharging, the load's own voltage stands in, with a pack floor that keeps the
+        # lowest cell above cell_min even at the abort imbalance.
+        L = self.lim
+        patience = {"rest": L["gauge_fail_rest_s"], "discharge": L["gauge_fail_discharge_s"]}.get(
+            mode, L["comm_fail_s"])
+        floor_v = 4 * (self.p["discharge_cell_min_mv"] + L["imbalance_low_mv"]) / 1000
+        t_lost = None
         while True:
             try:
-                s = self.gauge.sample()
+                s = self.raw.gauge.sample()
                 break
             except SMBusError as e:
-                if self.clock.now() - self._last_ok > self.lim["comm_fail_s"]:
-                    self.abort(f"gauge not answering for {self.lim['comm_fail_s']} s ({e})")
+                now = self.clock.now()
+                t_lost = now if t_lost is None else t_lost
+                if now - t_lost >= patience:
+                    self.abort(f"gauge not answering for {patience:.0f} s in a {mode} ({e})")
+                if mode == "discharge":
+                    try:
+                        v_load = self.raw.load.measure()[0]
+                    except Exception as e2:  # noqa: BLE001
+                        self.abort(f"gauge and load both not answering ({e}; {e2})")
+                    if v_load < floor_v:
+                        self.abort(f"gauge not answering and the pack is at {v_load:.2f} V, under the "
+                                   f"{floor_v:.2f} V floor for a discharge without cell readings ({e})")
+                self._heartbeat(force=False)
                 self.wait(2.0)
         self._last_ok = self.clock.now()
         try:
-            sup, ld = self.supply.measure(), self.load.measure()
+            sup, ld = self.supply.measure(), self.load.measure()    # patient: rides out lan_fail_s
         except Exception as e:  # noqa: BLE001
-            self.abort(f"instrument not answering ({e})")
+            self.abort(f"instrument not answering for {self.lim['lan_fail_s']} s ({e})")
         self.last = s
         self._log(mode, s, sup, ld)
         self._heartbeat(force=False)
         self._check(mode, i_set_ma, s, sup, ld)
+        if mode == "charge":
+            self._charged_at = self.clock.now()
+        if mode == "rest":
+            self._hold_track(s)
         return s
 
     def _check(self, mode, i_set_ma, s: Sample, sup, ld) -> None:
@@ -213,7 +399,12 @@ class Run:
         if now - t_old >= 60 and (s.max_temp - c_old) / (now - t_old) * 60 > L["temp_rise_k_per_min"]:
             self.abort(f"cell temperature rising {(s.max_temp - c_old) / (now - t_old) * 60:.1f} K per minute")
         if s.safety_status:
-            self.abort(f"gauge protection tripped, SafetyStatus {s.safety_status:#010x}")
+            # CUVC alone is expected while charge current flows on the default Ra table (it uses
+            # min cell - Current() x Ra, sign included) and for a while after; it blocks discharge only.
+            # Never in a discharge: there it is the real cell-undervoltage protection.
+            recent = self._charged_at is not None and self.clock.now() - self._charged_at <= L["cuvc_grace_s"]
+            if not (s.safety_status == CUVC_BIT and (mode == "charge" or (mode == "rest" and recent))):
+                self.abort(f"gauge protection tripped, SafetyStatus {s.safety_status:#010x}")
         if s.pf_status:
             self.abort(f"gauge permanent failure, PFStatus {s.pf_status:#010x}")
         if sup[0] > L["supply_max_v"] + 0.1:
@@ -267,10 +458,15 @@ class Run:
         except Abort as e:
             self._save("aborted", str(e))
         except Stop as e:
-            problems = self.safe_off()
+            problems = self.safe_state()
             self._save("stopped", str(e) + ("".join(" | " + p for p in problems)))
+        except OSError as e:
+            # An instrument or the EV2400 stayed silent past its patience inside a step.
+            problems = self.safe_state()
+            self._save("aborted", f"instrument not answering: {type(e).__name__}: {e}"
+                       + "".join(" | " + p for p in problems))
         except BaseException as e:
-            problems = self.safe_off()
+            problems = self.safe_state()
             self._save("aborted", f"{type(e).__name__}: {e}" + "".join(" | " + p for p in problems))
             raise
         if self.state["state"] != "running":
@@ -285,6 +481,7 @@ class Preflight:
     """Prove the bench is what the run assumes before any real current flows."""
     name: str
     profile: str = "training"
+    prove_protections: bool = True
 
     def run(self, r: Run) -> None:
         g = r.gauge
@@ -298,24 +495,32 @@ class Preflight:
         mfg = g.mfg_status()
         if mfg["PF_EN"] or mfg["FUSE_EN"]:
             raise Stop("PF_EN or FUSE_EN is set: the training run is done with them off")
-        r.supply.output(False)
         r.load.input(False)
-        r.supply.protect(r.p["supply_ovp_v"], r.p["supply_ocp_a"])
         r.load.setup(r.p["load_von_v"], r.p["load_max_a"])
-        s = r.tick("rest")
-        if s.min_cell < 2500:
-            raise Stop(f"lowest cell is at {s.min_cell} mV: too low to start")
+        cells = g.cell_voltages_mv()
+        if min(cells) < 2500:
+            raise Stop(f"lowest cell is at {min(cells)} mV: too low to start")
+        # The board runs from the supply at the cell sum (0.1 A) while the FETs may be open.
+        r.supply.protect(r.p["supply_ovp_v"], r.p["supply_ocp_a"])
+        r._set_supply(sum(cells) / 1000, r.p["safe_limit_a"])
+        r.report["preflight"] = {"fet_en_before": bool(mfg["FET_EN"])}
         if not mfg["FET_EN"]:
             g.set_mfg("FET_EN", True)
             r.wait(2.0)
+        s = r.tick("rest")
         self._fets_closed(r, "at the start")
+        r.hold(s)
         r.wait(5.0)
         idle = r.tick("rest").current_ma
         if abs(idle) > r.lim["rest_current_ma"]:
-            raise Stop(f"{idle} mA flows with both instruments off (limit {r.lim['rest_current_ma']} mA). "
-                       "If that is the board's own draw, raise rest_current_ma in the config.")
-        r.report["preflight"] = {"idle_ma": idle}
-        self._prove_protections(r, s)
+            raise Stop(f"{idle} mA flows in the {r.p['hold_limit_a'] * 1000:.0f} mA hold (limit "
+                       f"{r.lim['rest_current_ma']} mA). If that is the board's own draw, raise rest_current_ma.")
+        r.report["preflight"]["idle_ma"] = idle
+        if self.prove_protections:
+            r._hold_v = None
+            r._set_supply(sum(s.cells_mv) / 1000, r.p["safe_limit_a"])     # FETs will open: no 1 mA hold
+            self._prove_protections(r, s)
+            r.hold()
         self._prove_current(r, s)
 
     @staticmethod
@@ -388,19 +593,16 @@ class Preflight:
             tail = reads[len(reads) // 2:]
             return sum(a for a, _ in tail) / len(tail), sum(b for _, b in tail) / len(tail)
 
-        r.supply.set(min(sum(s.cells_mv) / 1000 + 0.5, r.lim["supply_max_v"]), ma / 1000)
-        r.supply.output(True)
-        try:
-            chg, chg_ref = flow("charge")
-        finally:
-            r.supply.output(False)
+        r._hold_v = None
+        r._set_supply(min(sum(s.cells_mv) / 1000 + 0.5, r.lim["supply_max_v"]), ma / 1000)
+        chg, chg_ref = flow("charge")          # an abort inside has already made the bench safe
+        r.hold()
         r.wait(3.0)
         r.load.set_current(ma / 1000)
         r.load.input(True)
-        try:
-            dsg, dsg_ref = flow("discharge")
-        finally:
-            r.load.input(False)
+        dsg, dsg_ref = flow("discharge")
+        r.load.input(False)
+        r.hold()
         r.wait(3.0)
         r.report["preflight"].update(charge_reads_ma=round(chg), supply_reads_ma=round(chg_ref),
                                      discharge_reads_ma=round(dsg), load_reads_ma=round(dsg_ref))
@@ -411,7 +613,7 @@ class Preflight:
             raise Stop(f"{ma} mA into the load (it reads {-dsg_ref:.0f} mA) shows as {dsg:.0f} mA at the gauge: "
                        "check the load wiring")
         if abs(r.tick("rest").current_ma) > r.lim["rest_current_ma"]:
-            raise Stop("current still flows after switching both instruments off")
+            raise Stop("current still flows in the hold after the proof")
 
 
 @dataclass
@@ -421,10 +623,11 @@ class CalCurrent:
     i_ma: float = 2000
 
     def run(self, r: Run) -> None:
-        r.supply.output(False)
         r.load.input(False)
+        r.ensure_fets()
+        r.hold()
         r.wait(3.0)
-        idle = sum(r.gauge.current_ma() for _ in range(8)) / 8   # the board's own draw
+        idle = sum(r.gauge.current_ma() for _ in range(8)) / 8   # the board's own draw plus the hold
         r.load.set_current(self.i_ma / 1000)
         r.load.input(True)
         r.wait(10.0)
@@ -434,8 +637,8 @@ class CalCurrent:
             res = calibrate.current(r.gauge, ref)
         except calibrate.CalError as e:
             raise Stop(str(e)) from e
-        finally:
-            r.load.input(False)
+        r.load.input(False)
+        r.hold()
         r.report["cal_current"] = res
         if abs(res["error_pct"]) > 0.5:
             raise Stop(f"after current calibration the gauge is still {res['error_pct']:.2f} % off")
@@ -452,9 +655,12 @@ class Charge:
     until_mah: float | None = None
     expect_fc: bool = False
     tag: str = ""
+    stop_after_s: float | None = None     # rehearsal: end the step here instead of at taper
 
     def run(self, r: Run) -> None:
         r.load.input(False)
+        r.ensure_fets()
+        r._hold_v = None
         step = r.supply.v_step
         # Start no higher than the highest cell's headroom allows, so a cell that is already
         # near full is not pushed over by the first rush of current.
@@ -487,9 +693,11 @@ class Charge:
                 low_since = None
             if self.until_mah is not None and mah >= self.until_mah:
                 break
+            if self.stop_after_s is not None and now - t0 >= self.stop_after_s:
+                break
             if now - t0 > self.max_s:
                 r.abort(f"charge not finished after {self.max_s / 3600:.1f} h")
-        r.supply.output(False)
+        r.hold()
         r.report.setdefault("charges", []).append({"step": self.name, "mah": round(mah),
                                                    "hours": round((r.clock.now() - t0) / 3600, 2)})
         if self.expect_fc and not r.gauge.gauging_status()["FC"]:
@@ -504,7 +712,8 @@ class Rest:
 
     def run(self, r: Run) -> None:
         r.load.input(False)
-        r.supply.output(False)
+        r.ensure_fets()
+        r.hold()
         while r.clock.now() - r.step_t0 < self.seconds:   # step_t0 survives a restart
             r.wait(min(r.p["rest_poll_s"], max(1.0, self.seconds - (r.clock.now() - r.step_t0))))
             r.tick("rest")
@@ -518,9 +727,19 @@ class Discharge:
     pack_min_mv: float | None = None
     max_s: float = 13 * 3600
     tag: str = ""
+    stop_after_s: float | None = None     # rehearsal: end the step here instead of at the floor
 
     def run(self, r: Run) -> None:
-        r.supply.output(False)
+        r.load.input(False)
+        r.ensure_fets()
+        r.hold()
+        t_wait = r.clock.now()
+        while not r.gauge.operation_status()["DSG"]:     # CUVC from a charge just before
+            if r.clock.now() - t_wait > r.lim["cuvc_grace_s"]:
+                r.abort(f"gauge DSG FET still open {r.lim['cuvc_grace_s']} s before a discharge, "
+                        f"SafetyStatus {r.gauge.safety_status():#010x}")
+            r.tick("rest")
+            r.wait(r.p["poll_s"])
         r.load.set_current(self.i_ma / 1000)
         r.load.input(True)
         t0, last, mah = r.clock.now(), r.clock.now(), 0.0
@@ -534,9 +753,13 @@ class Discharge:
                 break
             if mah > r.p["discharge_max_mah"]:
                 r.abort(f"{mah:.0f} mAh taken out and the pack is still not empty")
+            if self.stop_after_s is not None and now - t0 >= self.stop_after_s:
+                break
             if now - t0 > self.max_s:
                 r.abort(f"discharge not finished after {self.max_s / 3600:.1f} h")
         r.load.input(False)
+        r.wait(2.0)
+        r.hold()
         r.report.setdefault("discharges", []).append({"step": self.name, "mah": round(mah),
                                                       "hours": round((r.clock.now() - t0) / 3600, 2)})
 
@@ -644,6 +867,40 @@ class Summary:
         write_json(r.dir / "summary.json", r.report)
 
 
+@dataclass
+class End:
+    """Leave the bench at rest. fets_off: the safe state (supply at the cell sum, 0.1 A, FETs
+    off, FET_EN 0). Otherwise the hold (FETs on, supply 1 mA above the pack)."""
+    name: str
+    fets_off: bool = True
+
+    def run(self, r: Run) -> None:
+        if self.fets_off:
+            problems = r.safe_state()
+            if problems:
+                raise Stop("end state not reached: " + "; ".join(problems))
+        else:
+            r.load.input(False)
+            r.hold()
+        r.report["end"] = {"fets_off": self.fets_off, "supply_setpoint": r.supply.setpoint()}
+
+
+def rehearsal_plan(cfg: cfgmod.Config) -> list:
+    """Every kind of step of the real run, minutes long, on the real bench: preflight, a charge,
+    a rest, a discharge, a rest, then the safe end state. Same code, checks, log and watchdog."""
+    p, q = cfg.run, cfg.run["rehearsal"]
+    return [
+        Preflight("R0 preflight", prove_protections=q["prove_protections"]),
+        Charge("R1 charge", i_ma=q["charge_ma"], v_mv=p["charge_mv"], taper_ma=p["charge_taper_ma"],
+               max_s=q["step_s"] + 600, stop_after_s=q["step_s"]),
+        Rest("R2 rest after charge", q["rest_s"]),
+        Discharge("R3 discharge", q["discharge_ma"], cell_min_mv=p["discharge_cell_min_mv"],
+                  max_s=q["step_s"] + 600, stop_after_s=q["step_s"]),
+        Rest("R4 rest after discharge", q["rest_s"]),
+        End("R5 end state", fets_off=True),
+    ]
+
+
 def pack1_plan(cfg: cfgmod.Config, check_cycle: bool = False) -> list:
     """Stage B of the plan: pack 1 on real cells, supply and load on J113/J114."""
     p = cfg.run
@@ -653,8 +910,9 @@ def pack1_plan(cfg: cfgmod.Config, check_cycle: bool = False) -> list:
     learn = dict(i_ma=p["learning_discharge_ma"], cell_min_mv=p["discharge_cell_min_mv"],
                  pack_min_mv=p["discharge_pack_min_mv"], max_s=7 * 3600)
     plan = [
+        # No current calibration here: on board 1 `cal current` came out 0.5 % below what
+        # Current() needs and the factory CC Gain was within 0.05 % (README).
         Preflight("B0 preflight"),
-        CalCurrent("B0 current calibration", p["cal_current_ma"]),
         Charge("B1 charge to full", **chg),
         Rest("B2 rest after charge", rest_c, tag="chem"),
         Discharge("B3 C/10 discharge for ChemID", p["chemid_discharge_ma"],
@@ -686,6 +944,7 @@ def pack1_plan(cfg: cfgmod.Config, check_cycle: bool = False) -> list:
         Charge("B13 charge to storage level", until_mah=p["storage_charge_mah"], **chg),
         ApplyConfig("B13 production values back", "production"),
         Summary("B13 summary"),
+        End("B13 bench at rest", fets_off=False),
         WaitUser("B14 golden image", "golden",
                  "Learning is done. Export the golden image in BQStudio (Golden Image plugin), "
                  "then resume with --confirm golden."),

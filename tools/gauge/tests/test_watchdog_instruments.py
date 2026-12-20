@@ -74,13 +74,25 @@ def test_dl3000_refuses_a_wrong_mode_or_von():
 # ---------------------------------------------------------------- watchdog
 
 class Dev:
-    def __init__(self, log, name):
-        self.log, self.name = log, name
+    def __init__(self, log, name, volts=14.0):
+        self.log, self.name, self.volts = log, name, volts
 
     def output(self, on):
         self.log.append((self.name, on))
 
     input = output
+
+    def set(self, v, a):
+        self.log.append((self.name, "set", v, a))
+
+    def setpoint(self):
+        return (16.8, 3.175)
+
+    def protect(self, ovp, ocp):
+        self.log.append((self.name, "protect", ovp, ocp))
+
+    def measure(self):
+        return (self.volts, 0.0)
 
     def close(self):
         pass
@@ -94,13 +106,23 @@ def test_stale_only_when_running_and_quiet():
     assert not watchdog.is_stale({}, now)
 
 
-def test_watchdog_ends_the_runner_then_switches_both_off(tmp_path):
+def test_watchdog_ends_the_runner_then_load_off_and_supply_to_a_trickle(tmp_path):
+    """Never supply off (the UDP6942B would sink 280 mA): limit down first, then the voltage."""
     log, killed = [], []
-    did = watchdog.act({"pid": 4242}, lambda: Dev(log, "supply"), lambda: Dev(log, "load"),
+    status = {"pid": 4242, "cells_mv": [4100, 4100, 4100, 4100], "current_ma": 3100}   # charging
+    did = watchdog.act(status, lambda: Dev(log, "supply", 16.75), lambda: Dev(log, "load"),
                        kill=killed.append, pause=lambda s: None)
     assert killed == [4242]
-    assert log == [("load", False), ("supply", False)]
-    assert did == ["ended runner pid 4242", "load off", "supply off"]
+    assert log == [("load", False), ("supply", "set", 16.8, 0.1), ("supply", "set", 16.6, 0.1),
+                   ("supply", True), ("supply", "protect", 17.2, 0.2)]
+    assert did[:2] == ["ended runner pid 4242", "load off"] and "16.600 V / 100 mA" in did[2]
+    assert ("supply", False) not in log
+
+
+def test_watchdog_sets_the_supply_above_a_pack_that_will_climb():
+    assert watchdog.supply_target({"cells_mv": [3300] * 4, "current_ma": -650}, 13.05) == 13.6
+    assert watchdog.supply_target({"cells_mv": [4200] * 4, "current_ma": 0}, 16.9) == 16.8
+    assert watchdog.supply_target({}, 0.0) is None
 
 
 def test_watchdog_reports_an_instrument_it_could_not_reach():
@@ -108,7 +130,7 @@ def test_watchdog_reports_an_instrument_it_could_not_reach():
         raise IOError("no such device")
     log = []
     did = watchdog.act({}, broken, lambda: Dev(log, "load"), pause=lambda s: None)
-    assert log == [("load", False)] and any("supply NOT switched off" in d for d in did)
+    assert log == [("load", False)] and any("supply NOT made safe" in d for d in did)
 
 
 def test_watch_once_trips_on_a_stale_run_and_leaves_a_fresh_one(tmp_path):
@@ -117,7 +139,8 @@ def test_watch_once_trips_on_a_stale_run_and_leaves_a_fresh_one(tmp_path):
     (tmp_path / "status.json").write_text(json.dumps({"state": "running", "wall": time.time()}))
     watchdog.watch(tmp_path, *args, once=True)
     assert log == [] and watchdog.is_alive(tmp_path)
-    (tmp_path / "status.json").write_text(json.dumps({"state": "running", "wall": time.time() - 500}))
+    (tmp_path / "status.json").write_text(json.dumps({"state": "running", "wall": time.time() - 500,
+                                                       "cells_mv": [3450] * 4, "current_ma": 1}))
     watchdog.watch(tmp_path, *args, once=True)
-    assert log == [("load", False), ("supply", False)]
+    assert log[0] == ("load", False) and ("supply", "set", 14.4, 0.1) in log and ("supply", False) not in log
     assert json.loads((tmp_path / "status.json").read_text())["state"] == "aborted"

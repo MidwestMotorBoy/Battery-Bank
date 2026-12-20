@@ -38,6 +38,10 @@ class Supply(ABC):
     def measure(self) -> tuple[float, float]:
         """(volts, amps) at the output terminals."""
 
+    def setpoint(self) -> tuple[float, float] | None:
+        """(volts, amps) as the supply holds them, for readback. None if it cannot say."""
+        return None
+
     def close(self) -> None:
         pass
 
@@ -136,6 +140,9 @@ class UDP6900(Supply):
     def measure(self):
         v, i = self.io.ask(":MEAS:ALL?").split(",")[:2]
         return float(v), float(i)
+
+    def setpoint(self):
+        return self.io.ask_float(":SOUR:VOLT?"), self.io.ask_float(":SOUR:CURR?")
 
     def close(self):
         try:

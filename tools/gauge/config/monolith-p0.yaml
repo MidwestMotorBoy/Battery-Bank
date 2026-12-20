@@ -152,6 +152,19 @@ run:
   load_von_v: 9.8              # the load's own low-voltage cut-off
   load_max_a: 2.5
 
+  # The UDP6942B sinks ~280 mA when off, below the pack, or at a 0 A limit: it is never switched off.
+  hold_above_v: 0.3            # rests and discharges: supply this far above the cell sum ...
+  hold_limit_a: 0.001          # ... with this limit (adds about +1 mA); never with the FETs open
+  safe_limit_a: 0.1            # aborts and the end: supply at the cell sum with this limit, FETs off
+  safe_ocp_a: 0.2
+
+  rehearsal:                   # `run --rehearsal`: every kind of step, minutes long
+    charge_ma: 2000
+    discharge_ma: 650
+    step_s: 180
+    rest_s: 120
+    prove_protections: true    # writes COV/OTD thresholds for a few seconds and puts them back
+
   limits:                      # the runner stops everything if any of these is crossed
     cell_max_mv: 4220
     cell_min_mv: 2450
@@ -163,5 +176,9 @@ run:
     temp_rise_k_per_min: 2
     rest_current_ma: 5         # more than this in a rest spoils the open-circuit reading
     current_mismatch_pct: 5    # gauge against instrument, plus 50 mA
-    comm_fail_s: 10
+    comm_fail_s: 10            # gauge (EV2400) silent this long in a charge: abort
+    gauge_fail_rest_s: 900     # ... in a rest on the 1 mA hold
+    gauge_fail_discharge_s: 300  # ... in a discharge, while the load sees the pack above the floor
+    lan_fail_s: 60             # supply or load silent this long: abort
+    cuvc_grace_s: 120          # SafetyStatus CUVC alone is tolerated in a charge and this long after
     supply_max_v: 16.95

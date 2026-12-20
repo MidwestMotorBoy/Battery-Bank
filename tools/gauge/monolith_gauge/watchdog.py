@@ -3,7 +3,15 @@
 The runner writes status.json on every sample. If that file says "running" but has
 not changed for `stale_s`, the runner has hung or the PC is in trouble: the watchdog
 ends the runner process (it holds the instrument sessions), opens the instruments
-itself and turns the load input and the supply output off.
+itself, turns the load input off and turns the supply down to a 0.1 A trickle.
+
+It never switches the supply off: the UDP6942B sinks about 280 mA from the pack when its
+output is off or set below the pack (board 1). It cannot reach the gauge (the EV2400 is
+the runner's), so the FETs stay as they were; the supply is set where it cannot pull
+current out of the pack and can push at most 0.1 A in:
+  after a charge     the last cell sum (or the terminal voltage if lower) + 0.2 V
+  otherwise          the higher of the two + 0.4 V (a pack climbs after a discharge)
+never above 16.8 V, with OCP 0.2 A.
 
 It writes watchdog.json every pass; a live run refuses to start without a fresh one.
 The supply's own OVP/OCP, the load's Von and the gauge's protections stay as the
@@ -29,25 +37,51 @@ def kill_process(pid: int) -> None:
         pass
 
 
+V_MAX, TRICKLE_A, OCP_A, OVP_V = 16.8, 0.1, 0.2, 17.2
+
+
+def supply_target(status: dict, measured_v: float) -> float | None:
+    """Where to leave the supply. None: no sane voltage known, leave it as it is."""
+    cells = status.get("cells_mv")
+    cell_sum = sum(cells) / 1000 if cells else None
+    seen = [v for v in (cell_sum, measured_v if measured_v and measured_v > 5 else None) if v]
+    if not seen:
+        return None
+    charging = (status.get("current_ma") or 0) > 50
+    v = min(seen) + 0.2 if charging else max(seen) + 0.4
+    return round(min(v, V_MAX), 3)
+
+
+def _supply_trickle(dev, status: dict) -> str:
+    v = supply_target(status, dev.measure()[0])
+    if v is None:
+        return "supply LEFT AS IT WAS: no pack voltage known"
+    old = dev.setpoint()
+    dev.set(old[0] if old else v, TRICKLE_A)          # limit down first, at the old voltage
+    dev.set(v, TRICKLE_A)
+    dev.output(True)
+    dev.protect(OVP_V, OCP_A)
+    return f"supply at {v:.3f} V / {TRICKLE_A * 1000:.0f} mA, OCP {OCP_A} A (not switched off: it would sink)"
+
+
 def act(status: dict, open_supply, open_load, kill=kill_process, pause=time.sleep) -> list[str]:
-    """Stop the runner and switch both instruments off. Returns what happened."""
+    """Stop the runner, switch the load off and turn the supply down to a trickle. Returns what happened."""
     did = []
     if status.get("pid"):
         kill(status["pid"])
         did.append(f"ended runner pid {status['pid']}")
         pause(2.0)
-    for name, opener, off in (("load", open_load, lambda d: d.input(False)),
-                              ("supply", open_supply, lambda d: d.output(False))):
+    for name, opener, do in (("load", open_load, lambda d: (d.input(False), "load off")[1]),
+                             ("supply", open_supply, lambda d: _supply_trickle(d, status))):
         for attempt in range(3):
             try:
                 dev = opener()
-                off(dev)
+                did.append(do(dev))
                 dev.close()
-                did.append(f"{name} off")
                 break
             except Exception as e:  # noqa: BLE001 - keep going whatever happens
                 if attempt == 2:
-                    did.append(f"{name} NOT switched off: {e}")
+                    did.append(f"{name} NOT made safe: {e}")
                 pause(1.0)
     return did
 

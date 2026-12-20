@@ -21,7 +21,7 @@ _OCV = [(-0.02, 2.00), (0.0, 2.60), (0.01, 2.90), (0.02, 3.05), (0.05, 3.25), (0
         (0.20, 3.50), (0.30, 3.57), (0.40, 3.62), (0.50, 3.68), (0.60, 3.77), (0.70, 3.87),
         (0.80, 3.97), (0.90, 4.07), (1.00, 4.19), (1.03, 4.40)]
 
-SAFETY = {"CUV": 0, "COV": 1, "OCC1": 2, "OCD1": 4, "OTC": 12, "OTD": 13}
+SAFETY = {"CUV": 0, "COV": 1, "OCC1": 2, "OCD1": 4, "OTC": 12, "OTD": 13, "CUVC": 14}
 DEFAULT_CHEM_ID = 0x1210
 
 
@@ -62,9 +62,16 @@ class SimClock:
 
 class SimBench:
     """Everything on the desk. `faults` lets a test break things:
-    comms_dead, supply_stuck_on, load_stuck_on, heater_w, leak_ma."""
+    comms_dead, supply_stuck (ignores every command), load_stuck_on, heater_w, leak_ma,
+    lan_drop_s (instruments refuse to answer for this long), gauge_hang_s (likewise the EV2400).
+
+    The UDP6942B sinks current from its terminals when its output is off (about 280 mA), when
+    its setpoint is below the terminal voltage (about 0.56 A per volt, up to 280 mA), and when
+    its current limit is 0 (about 146 mA), all measured on board 1, and its own meter shows 0.
+    `sink_mah` adds that up so a test can prove the runner never lets it happen."""
     R_LEAD = 0.03    # supply lead + ideal diode, ohm
     R_BOARD = 0.004  # FETs + shunt + copper
+    SINK_MAX_A, SINK_ZERO_LIMIT_A, SINK_S_PER_V = 0.28, 0.146, 0.56
 
     def __init__(self, soc: float = 0.30, capacities=(6380, 6400, 6350, 6420), ambient_c: float = 23.0,
                  seed: int = 1):
@@ -78,10 +85,15 @@ class SimBench:
         self.v_node = 0.0      # V at J113
         self.i_supply = 0.0
         self.i_load = 0.0
+        self.sink_mah = 0.0
+        self.max_sink_ma = 0.0
         self.supply = SimSupply(self)
         self.load = SimLoad(self)
         self.gauge = SimGauge(self)
         self.clock = SimClock(self)
+        # As the real bench is left between sessions: supply ON at the cell sum, 0.1 A limit
+        # (switched off it would sink from the pack, see above).
+        self.supply._v, self.supply._i, self.supply._on = sum(c.volts(0.0) for c in self.cells), 0.1, True
         self.solve()
 
     # ---- electrical state ----
@@ -93,22 +105,25 @@ class SimBench:
         want_load = self.load._i if self.load._on else 0.0
         i_load = want_load + self.faults.get("leak_ma", 0.0) / 1000
 
-        if sup_on:
+        v_free = v_oc - i_load * r_b                  # terminal voltage with the supply out of it
+        if sup_on and i_lim > 0.0005:
             v_p = (v_set / self.R_LEAD + v_oc / r_b - i_load) / (1 / self.R_LEAD + 1 / r_b)
             i_s = (v_set - v_p) / self.R_LEAD
             if i_s > i_lim:
                 i_s = i_lim
             elif i_s < 0:
-                i_s = 0.0
+                i_s = -min(self.SINK_MAX_A, (v_free - v_set) * self.SINK_S_PER_V)
+        elif sup_on:
+            i_s = -self.SINK_ZERO_LIMIT_A
         else:
-            i_s = 0.0
+            i_s = -self.SINK_MAX_A
         i_b = i_s - i_load
         v_p = v_oc + i_b * r_b
 
         blocked = (i_b > 0 and not g.chg_on) or (i_b < 0 and not g.dsg_on)
         if blocked:
             i_b = 0.0
-            if sup_on:
+            if sup_on and i_lim > 0.0005 and v_set > 0:
                 i_s = min(i_load, i_lim)
                 v_p = v_set - i_s * self.R_LEAD if i_s >= i_load else 0.0
                 i_load = i_s
@@ -130,6 +145,12 @@ class SimBench:
         if self.load._tripped:
             self.load._on = False
         self.solve()
+        if self.i_supply < -0.0005:
+            self.sink_mah += -self.i_supply * dt / 3.6
+            self.max_sink_ma = max(self.max_sink_ma, -self.i_supply * 1000)
+        for name in ("lan_drop_s", "gauge_hang_s"):
+            if self.faults.get(name, 0) > 0:
+                self.faults[name] = max(0.0, self.faults[name] - dt)
         for c in self.cells:
             c.step(self.i_batt, dt)
         heat = self.i_batt ** 2 * sum(c.r0 + c.r1 for c in self.cells) + self.faults.get("heater_w", 0.0)
@@ -154,28 +175,44 @@ class SimSupply(Supply):
     def idn(self):
         return "Sim,SUPPLY,0,0"
 
+    def _lan(self):
+        if self.b.faults.get("lan_drop_s", 0) > 0:
+            raise IOError("sim: supply not answering on the LAN")
+
     def protect(self, ovp_v, ocp_a):
-        self.ovp, self.ocp = ovp_v, ocp_a
+        self._lan()
+        if not self.b.faults.get("supply_stuck"):
+            self.ovp, self.ocp = ovp_v, ocp_a
 
     def set(self, volts, amps):
+        self._lan()
         if self.ovp is not None and volts > self.ovp:
             raise IOError("setpoint above the supply's OVP")
+        if self.b.faults.get("supply_stuck"):
+            return
         self._v, self._i = volts, amps
         self.b.solve()
 
     def output(self, on):
-        if not on and self.b.faults.get("supply_stuck_on"):
+        self._lan()
+        if self.b.faults.get("supply_stuck"):
             return
         self._on = on
         self.b.solve()
 
     def is_on(self):
+        self._lan()
         return self._on
 
+    def setpoint(self):
+        self._lan()
+        return self._v, self._i
+
     def measure(self):
+        self._lan()
         b = self.b
-        v = b.v_node + b.i_supply * b.R_LEAD if self._on else 0.0
-        return v, b.i_supply
+        v = b.v_node + max(b.i_supply, 0.0) * b.R_LEAD if self._on else b.v_node
+        return v, max(b.i_supply, 0.0)          # like the real one, it never shows the current it sinks
 
 
 class SimLoad(Load):
@@ -186,15 +223,22 @@ class SimLoad(Load):
     def idn(self):
         return "Sim,LOAD,0,0"
 
+    def _lan(self):
+        if self.b.faults.get("lan_drop_s", 0) > 0:
+            raise IOError("sim: load not answering on the LAN")
+
     def setup(self, von_v, i_max_a):
+        self._lan()
         self._von, self._on, self._i = von_v, False, 0.0
         self.b.solve()
 
     def set_current(self, amps):
+        self._lan()
         self._i = amps
         self.b.solve()
 
     def input(self, on):
+        self._lan()
         if not on and self.b.faults.get("load_stuck_on"):
             return
         self._on, self._tripped = on, False
@@ -204,6 +248,7 @@ class SimLoad(Load):
         return self._on
 
     def measure(self):
+        self._lan()
         return self.b.v_node, (self.b.i_load if self._on else 0.0)
 
 
@@ -324,6 +369,15 @@ class SimGauge(Transport):
 
         trip("CUV", min(cells) < self._dfv("Protections / CUV / Threshold"),
              min(cells) > self._dfv("Protections / CUV / Recovery"))
+        # CUVC: min cell - Current() x cell resistance, with the resistance from the Ra table at
+        # this depth of discharge. The sign is not limited to discharge, so a big charge current
+        # at low charge trips it (seen on board 1 at 2 A).
+        if self._dfv("Enabled Protections B") & 0x40:
+            grid = min(14, max(0, int((1.0 - b.soc()) * 15)))
+            r_ohm = self._dfv(f"Ra Table / R_a0 / Cell 0 R_a {grid}") / 1000
+            comp = min(cells) - ma * r_ohm
+            trip("CUVC", comp <= self._dfv("Protections / CUVC / Threshold"),
+                 comp > self._dfv("Protections / CUVC / Recovery"))
         trip("COV", max(cells) > self._dfv("Protections / COV / Threshold Standard Temp High"),
              max(cells) < self._dfv("Protections / COV / Recovery Standard Temp High"))
         trip("OCC1", ma > self._dfv("Protections / OCC1 / Threshold"), ma <= 0)
@@ -338,7 +392,7 @@ class SimGauge(Transport):
         s = lambda n: bool(self.safety >> SAFETY[n] & 1)
         if fet_en:
             self.chg_on = not (s("COV") or s("OCC1") or (s("OTC") and otfet))
-            self.dsg_on = not (s("CUV") or s("OCD1") or (s("OTD") and otfet))
+            self.dsg_on = not (s("CUV") or s("CUVC") or s("OCD1") or (s("OTD") and otfet))
         else:
             self.chg_on = bool(self.mfg >> bq.MFG_BITS["CHG_EN"] & 1)
             self.dsg_on = bool(self.mfg >> bq.MFG_BITS["DSG_EN"] & 1)
@@ -485,7 +539,7 @@ class SimGauge(Transport):
     # ---- Transport ----
     def _alive(self) -> None:
         self.transactions += 1
-        if self.shutdown or self.b.faults.get("comms_dead"):
+        if self.shutdown or self.b.faults.get("comms_dead") or self.b.faults.get("gauge_hang_s", 0) > 0:
             raise SMBusError("no answer from the gauge")
 
     def read_word(self, cmd):

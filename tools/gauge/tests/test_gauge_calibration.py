@@ -53,6 +53,7 @@ def test_offsets_then_current_gain(sim):
     g.set_mfg("FET_EN", True)
     assert calibrate.cc_offset(g)["written"]["CC Offset"] == pytest.approx(sim.gauge.true_cc_offset, abs=8)
     assert calibrate.board_offset(g)["written"]["Board Offset"] == pytest.approx(sim.gauge.true_board_offset, abs=8)
+    sim.supply.set(sum(sim.cell_mv()) / 1000 + 0.3, 0.001)   # the hold: no sink, 1 mA at most
     sim.load.setup(9.8, 2.5)
     sim.load.set_current(2.0)
     sim.load.input(True)
@@ -67,6 +68,7 @@ def test_offsets_then_current_gain(sim):
 def test_current_calibration_catches_reversed_sense(sim):
     g = make_gauge(sim)
     g.set_mfg("FET_EN", True)
+    sim.supply.set(sum(sim.cell_mv()) / 1000 + 0.3, 0.001)   # the hold: no sink, 1 mA at most
     sim.load.setup(9.8, 2.5)
     sim.load.set_current(2.0)
     sim.load.input(True)

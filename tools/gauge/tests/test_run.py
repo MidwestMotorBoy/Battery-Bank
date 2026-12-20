@@ -6,8 +6,11 @@ import zipfile
 import pytest
 
 from monolith_gauge import config as cfgmod, gpcchem
-from monolith_gauge.runner import (Bench, Charge, Discharge, Preflight, Rest, Run, WaitUser, pack1_plan)
+from monolith_gauge.runner import (Bench, Charge, Discharge, End, Preflight, Rest, Run, WaitUser, pack1_plan,
+                                   rehearsal_plan)
 from monolith_gauge.sim import SimBench, prepare
+
+from conftest import make_gauge
 
 HOOKS = lambda sim: {"chemid": lambda r: sim.gauge.program_chemistry(0x3142), "golden": lambda r: None}  # noqa: E731
 
@@ -18,7 +21,19 @@ def rows(run):
 
 
 def off(sim):
-    return not sim.supply.is_on() and not sim.load.is_on()
+    """The safe state: load off, supply ON at the cell sum with a 0.1 A limit, gauge FETs open,
+    and nothing flowing (in particular the supply is not sinking from the pack)."""
+    sim.advance(5)
+    sum_v = sum(sim.cell_mv()) / 1000
+    return (not sim.load.is_on() and sim.supply.is_on() and sim.supply._i == pytest.approx(0.1)
+            and abs(sim.supply._v - sum_v) < 0.3 and not sim.gauge.chg_on and not sim.gauge.dsg_on
+            and abs(sim.i_batt) < 0.002)
+
+
+def holding(sim):
+    """The hold: FETs on, load off, supply ON above the pack with a 1 mA limit."""
+    return (not sim.load.is_on() and sim.supply.is_on() and sim.supply._i == pytest.approx(0.001)
+            and sim.supply._v > sum(sim.cell_mv()) / 1000 and sim.gauge.chg_on and sim.gauge.dsg_on)
 
 
 @pytest.fixture(scope="module")
@@ -39,7 +54,7 @@ def test_full_run_completes_and_learns(full):
     true_cap = sum(c.capacity_mah for c in sim.cells) / 4
     assert g.df_get("Qmax Pack") == pytest.approx(true_cap, rel=0.015)
     assert g.df_get("Qmax Pack") != 6500                       # the learned value survived the last apply
-    assert off(sim) and not run.fets_opened
+    assert holding(sim) and not run.fets_opened
     assert 40 * 3600 < sim.t < 60 * 3600                       # about two days with the check cycle
 
 
@@ -87,7 +102,7 @@ def test_pauses_for_the_chemid_and_resumes(sim, cfg, tmp_path):
     plan = pack1_plan(cfg)
     run = Run(bench, cfg, tmp_path, clock=sim.clock, say=lambda *_: None)
     assert run.execute(plan) == "paused"
-    assert "GPCCHEM" in run.state["reason"] and off(sim)
+    assert "GPCCHEM" in run.state["reason"] and holding(sim)
     at = run.state["step"]
 
     # confirmed, but nobody programmed the ID: a stop, not a learning cycle on the wrong chemistry
@@ -104,6 +119,7 @@ def test_pauses_for_the_chemid_and_resumes(sim, cfg, tmp_path):
 
 def test_a_rest_resumes_where_it_was(ready):
     sim, g, run = ready
+    g.set_mfg("FET_EN", True)
     plan = [Rest("rest", 3600)]
     run.state.update(step=0, step_t0=sim.t - 3000)     # as if the script died 50 min into the hour
     t = sim.t
@@ -191,8 +207,10 @@ def test_dead_gauge_aborts_within_the_comm_limit(ready):
 
     t = sim.t
     assert run.execute([DieLater("charge")]) == "aborted"
-    assert "not answering" in run.state["reason"] and off(sim)
-    assert sim.t - t < 600 + 60 + 30
+    # The gauge is gone, so its FETs cannot be opened: the supply holds the pack at its cell sum.
+    assert "not answering" in run.state["reason"] and "could not open the gauge FETs" in run.state["reason"]
+    assert not sim.load.is_on() and sim.supply._i == pytest.approx(0.1) and sim.sink_mah < 1
+    assert sim.t - t < 600 + 60 + 60
 
 
 def test_stuck_supply_makes_the_runner_open_the_fets(ready):
@@ -200,9 +218,9 @@ def test_stuck_supply_makes_the_runner_open_the_fets(ready):
     assert run.execute([Preflight("preflight")]) == "done"
     run.state.update(state="new", step=0)
     sim.faults["heater_w"] = 6.0
-    sim.faults["supply_stuck_on"] = True
+    sim.faults["supply_stuck"] = True
     assert run.execute([Charge("charge")]) == "aborted"
-    assert run.fets_opened and "FETs opened" in run.state["reason"]
+    assert run.fets_opened and "supply did not take" in run.state["reason"]
     sim.advance(10)
     assert abs(sim.i_batt) < 0.001
 
@@ -216,7 +234,7 @@ def test_a_leading_cell_is_held_at_its_limit(ready):
     assert run.execute(charge_plan(run.cfg)) == "done"
     log = rows(run)
     assert max(int(r["cell3_mv"]) for r in log) <= 4212
-    assert int(log[-1]["pack_mv"]) < 16780 and off(sim)
+    assert int(log[-1]["pack_mv"]) < 16780 and holding(sim)
 
 
 def test_cells_far_apart_abort(ready):
@@ -263,7 +281,7 @@ def test_discharge_stops_at_the_cell_floor_not_the_pack_average(ready):
     assert run.execute([Preflight("preflight"), Discharge("dsg", 1300, pack_min_mv=10000)]) == "done"
     last = rows(run)[-1]
     assert 2450 <= int(last["cell1_mv"]) <= 2500 and int(last["pack_mv"]) > 10000
-    assert off(sim)
+    assert holding(sim)
 
 
 def test_discharge_stops_on_charge_taken_out(ready):
@@ -314,3 +332,149 @@ def test_wait_user_without_confirmation_pauses(ready):
     sim, g, run = ready
     assert run.execute([WaitUser("ask", "k", "please do the thing")]) == "paused"
     assert run.state["reason"] == "please do the thing"
+
+
+# ---------------------------------------------------------------- the supply never sinks
+
+def test_the_whole_run_never_lets_the_supply_sink(full):
+    """The UDP6942B sinks ~280 mA when off, below the pack or at 0 A. Not one mAh of that."""
+    sim = full[0]
+    assert sim.sink_mah == 0.0 and sim.max_sink_ma == 0.0
+
+
+def test_the_sim_does_sink_like_the_real_supply(sim):
+    """So the test above means something: the sim reproduces what board 1 showed."""
+    make_gauge(sim).set_mfg("FET_EN", True)
+    sim.supply.output(False)
+    sim.advance(10)
+    assert sim.max_sink_ma == pytest.approx(280, abs=5)
+    sim.max_sink_ma = 0
+    sim.supply.set(sum(sim.cell_mv()) / 1000 + 0.3, 0.0)
+    sim.supply.output(True)
+    sim.advance(10)
+    assert sim.max_sink_ma == pytest.approx(146, abs=5)
+    sim.max_sink_ma = 0
+    sim.supply.set(sum(sim.cell_mv()) / 1000 + 0.3, 0.001)
+    sim.advance(10)
+    assert sim.max_sink_ma == 0 and 0 < sim.i_batt * 1000 <= 1.01
+
+
+def test_rests_hold_the_supply_above_a_climbing_pack(ready):
+    sim, g, run = ready
+    assert run.execute([Preflight("preflight"), Discharge("dsg", 1300, pack_min_mv=10000),
+                        Rest("rest", 3 * 3600)]) == "done"
+    assert holding(sim) and sim.sink_mah == 0
+    rest = [r for r in rows(run) if r["mode"] == "rest"]
+    assert all(abs(int(r["current_ma"])) <= run.lim["rest_current_ma"] for r in rest[3:])
+
+
+def test_hold_refuses_a_1_ma_limit_with_the_fets_open(ready):
+    sim, g, run = ready
+    assert run.execute([Preflight("preflight")]) == "done"
+    g.set_mfg("FET_EN", False)
+    with pytest.raises(Exception, match="refusing"):
+        run.hold()
+    assert off(sim)
+
+
+def test_abort_leaves_the_supply_at_the_cell_sum_with_the_fets_open(ready):
+    sim, g, run = ready
+    sim.faults["heater_w"] = 15.0
+    assert run.execute([Preflight("preflight"), Charge("charge")]) == "aborted"
+    assert off(sim) and sim.supply.ocp == pytest.approx(run.p["safe_ocp_a"]) and sim.sink_mah == 0
+    assert not g.mfg_status()["FET_EN"]
+
+
+def test_a_stopped_run_resumes_and_closes_the_fets_the_safe_way(ready):
+    sim, g, run = ready
+    sim.faults["heater_w"] = 15.0
+    assert run.execute([Preflight("preflight"), Charge("charge")]) == "aborted"
+    sim.faults["heater_w"] = 0.0
+    sim.advance(3600)                            # cooled down
+    run.state.update(state="new", step=1)
+    assert run.execute([Preflight("preflight"), Rest("rest", 300)]) == "done"
+    assert holding(sim) and sim.sink_mah == 0
+
+
+# ---------------------------------------------------------------- CUVC
+
+def test_cuvc_trips_on_charge_and_is_tolerated(ready):
+    """Board 1: 2 A charge at ~3.45 V tripped CUVC (min cell - I x 658 mOhm < 2400 mV)."""
+    sim, g, run = ready
+    for c in sim.cells:
+        c.soc = 0.02
+    assert run.execute([Preflight("preflight"),
+                        Charge("charge", i_ma=2000, stop_after_s=300, max_s=900), Rest("rest", 300)]) == "done"
+    assert any(int(r["safety"], 16) == 0x4000 for r in rows(run) if r["mode"] == "charge")
+
+
+def test_cuvc_in_a_discharge_still_aborts(ready):
+    """In a discharge CUVC is the real protection: never tolerated there."""
+    sim, g, run = ready
+    assert run.execute([Preflight("preflight")]) == "done"
+    p = sim.gauge.map["Protections / CUVC / Threshold"]
+    sim.gauge.df[p.address - 0x4000: p.address - 0x4000 + p.size] = p.encode(4400)   # trips at once
+    run.state.update(state="new", step=0)
+    assert run.execute([Discharge("dsg", 650)]) == "aborted"
+    assert "0x00004000" in run.state["reason"] or "DSG FET still open" in run.state["reason"]
+    assert off(sim)
+
+
+# ---------------------------------------------------------------- rehearsal, LAN, EV2400
+
+def test_rehearsal_runs_every_step_kind_and_ends_safe(sim, cfg, tmp_path):
+    g = prepare(sim, cfg)
+    run = Run(Bench(g, sim.supply, sim.load), cfg, tmp_path, clock=sim.clock, say=lambda *_: None)
+    t0 = sim.t
+    assert run.execute(rehearsal_plan(cfg)) == "done"
+    assert off(sim) and sim.sink_mah == 0
+    assert {r["mode"] for r in rows(run)} >= {"charge", "rest", "discharge"}
+    assert sim.t - t0 < 30 * 60
+    assert "cal_current" not in run.report
+
+
+def test_no_current_calibration_in_the_real_plan(cfg):
+    assert not [s for s in pack1_plan(cfg) if type(s).__name__ == "CalCurrent"]
+
+
+def test_a_short_lan_drop_is_ridden_out(ready):
+    sim, g, run = ready
+    assert run.execute([Preflight("preflight")]) == "done"
+    run.state.update(state="new", step=0)
+
+    class DropLater(Discharge):
+        def run(self, r):
+            sim.faults["lan_drop_s"] = 20
+            super().run(r)
+
+    assert run.execute([DropLater("dsg", 650, stop_after_s=300)]) == "done"
+    assert holding(sim)
+
+
+def test_a_long_lan_drop_aborts(ready):
+    sim, g, run = ready
+    assert run.execute([Preflight("preflight")]) == "done"
+    run.state.update(state="new", step=0)
+
+    class DropLater(Rest):
+        def run(self, r):
+            sim.faults["lan_drop_s"] = 400
+            super().run(r)
+
+    assert run.execute([DropLater("rest", 600)]) == "aborted"
+    assert "instrument not answering" in run.state["reason"]
+    assert not sim.gauge.chg_on and not sim.gauge.dsg_on     # the gauge still answers: FETs opened
+
+
+def test_a_short_ev2400_hang_in_a_rest_is_ridden_out(ready):
+    sim, g, run = ready
+    assert run.execute([Preflight("preflight")]) == "done"
+    run.state.update(state="new", step=0)
+
+    class HangLater(Rest):
+        def run(self, r):
+            sim.faults["gauge_hang_s"] = 6
+            super().run(r)
+
+    assert run.execute([HangLater("rest", 300)]) == "done"
+    assert holding(sim)

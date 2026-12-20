@@ -11,7 +11,7 @@ import yaml
 from . import calibrate, config as cfgmod, gpcchem, watchdog
 from .bq40z50 import Gauge
 from .instruments import open_instrument
-from .runner import Bench, Run, pack1_plan
+from .runner import Bench, Run, pack1_plan, rehearsal_plan
 
 HERE = Path(__file__).resolve().parent.parent
 DEFAULT_BENCH = HERE / "config" / "bench.yaml"
@@ -151,7 +151,17 @@ def cmd_run(a):
         spec = load_bench_file(a.bench)
         bench = Bench(open_gauge(spec), open_instrument(spec["supply"]), open_instrument(spec["load"]))
         run = Run(bench, cfg, run_dir, confirmed=a.confirm or ())
-    state = run.execute(pack1_plan(cfg, check_cycle=a.check_cycle))
+    if a.rehearsal:
+        if (run_dir / "state.json").exists() and not (run_dir / "rehearsal.flag").exists():
+            sys.exit(f"{run_dir} holds a real run: give the rehearsal its own --run-dir")
+        run_dir.mkdir(parents=True, exist_ok=True)
+        (run_dir / "rehearsal.flag").write_text("run --rehearsal\n")
+        plan = rehearsal_plan(cfg)
+    else:
+        if (run_dir / "rehearsal.flag").exists():
+            sys.exit(f"{run_dir} is a rehearsal's run dir: give the real run its own --run-dir")
+        plan = pack1_plan(cfg, check_cycle=a.check_cycle)
+    state = run.execute(plan)
     sys.exit(0 if state in ("done", "paused") else 2)
 
 
@@ -166,8 +176,17 @@ def cmd_watchdog(a):
 
 
 def cmd_off(a):
+    """Load off; supply to a 0.1 A trickle above the pack (never off: it would sink). The pack
+    voltage comes from the run's last heartbeat if --run-dir is given, else the supply's meter."""
     spec = load_bench_file(a.bench)
-    print("; ".join(watchdog.act({}, lambda: open_instrument(spec["supply"]),
+    status = {}
+    if a.run_dir:
+        try:
+            status = json.loads((Path(a.run_dir) / "status.json").read_text())
+            status.pop("pid", None)
+        except (OSError, ValueError):
+            pass
+    print("; ".join(watchdog.act(status, lambda: open_instrument(spec["supply"]),
                                  lambda: open_instrument(spec["load"]))))
 
 
@@ -201,6 +220,8 @@ def main(argv=None):
     p.add_argument("--run-dir", required=True)
     p.add_argument("--sim", action="store_true", help="simulated bench, virtual clock")
     p.add_argument("--check-cycle", action="store_true", help="add the optional second learning cycle")
+    p.add_argument("--rehearsal", action="store_true",
+                   help="minutes-long charge/rest/discharge/rest with the real code, then the safe end state")
     p.add_argument("--confirm", action="append", help="a manual step is done: chemid, golden")
     p.add_argument("--no-watchdog", action="store_true")
     p.set_defaults(fn=cmd_run)
@@ -211,7 +232,9 @@ def main(argv=None):
     p.add_argument("--run-dir", required=True)
     p.add_argument("--stale", type=float, default=60.0)
     p.set_defaults(fn=cmd_watchdog)
-    sub.add_parser("off", help="load input and supply output off, now").set_defaults(fn=cmd_off)
+    p = sub.add_parser("off", help="load off and the supply down to a 0.1 A trickle above the pack, now")
+    p.add_argument("--run-dir")
+    p.set_defaults(fn=cmd_off)
     p = sub.add_parser("gpcchem", help="pack a run log for TI's GPCCHEM tool")
     p.add_argument("--log", required=True)
     p.add_argument("--out", required=True)
