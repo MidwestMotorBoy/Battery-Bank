@@ -1,0 +1,32 @@
+# P0 board 1: FET test and first current-calibration attempt, 2026-12-20 ~01:31-01:38Z
+# Logan's "fet test" (01:30Z); charge-direction current cal approved on the decision card (01:36Z)
+# and on the PC permission prompt. FET_EN 0 throughout (manual toggles 0x001F CHG, 0x0020 DSG).
+
+FET proof (supply moved over LAN, load input off):
+  supply 14.09 V, CHG off        PACK 14086  gauge    0 mA  supply  0.0 mA
+  CHG on                         PACK 13804  gauge +111 mA  supply 99.8 mA (CC)
+  CHG off / on again             PACK 14085 / 13805, gauge 0 / +110 mA
+  supply 13.29 V, both on        PACK 13718  gauge -276 mA (the supply sinks, see below)
+  DSG off                        PACK 13290  gauge    0 mA
+  DSG on again                   PACK 13713  gauge -276 mA
+  -> both FETs block and conduct as commanded. SafetyStatus/PFStatus 0 throughout.
+
+Supply sink: with both FETs on and the UDP6942B output OFF (or set below the pack) the gauge
+  reads about -280 mA (-283 mA one sample, then stopped). The supply's own meter shows 0.
+
+Current calibration attempt (supply as source, 14.6 V / CC 2.0 A, OCP 2.5 A, load off):
+  board draw from PACK (CHG off, supply 14.6 V): 0.0 mA on the supply's meter
+  2 A step: supply 1999.5 mA, uncalibrated gauge 2022 mA (+1.1 %, inside the 10 % pre-check)
+  cells at rest 3451/3449/3449/3450 mV -> at 2 A 3543/3565/3568/3560 mV
+    (rise 92/116/119/110 mV, i.e. about 46-60 mOhm per cell including holder contacts)
+  temperatures 20.5-21.5 C (no change)
+  SafetyStatus went to 0x00004000 = CUVC (cell undervoltage, compensated) within ~2 s of
+  2 A charge. The run stopped on its "SafetyStatus non-zero" rule before CAL mode: NOTHING
+  was written (CC Gain 3.58422, Capacity Gain 1069035.25 unchanged).
+  CUVC checks  min cell - Current() x Cell Resistance <= 2400 mV (Delay 2 s, Recovery 3000 mV).
+  A trip at +2.0 A with min cell 3543 mV means the gauge's Cell Resistance is >= ~0.57 Ohm,
+  i.e. the untrained default Ra table at this low state of charge. It cleared by itself once
+  the current stopped.
+
+End state: both FETs off (Mfg 0x0000, Op 0x6181), SafetyStatus 0, PFStatus 0, Current 0;
+  supply output ON 13.826 V (= cell sum) / 0.1 A, OCP 0.2 A, OVP 17.2 V; load input off.
