@@ -75,6 +75,11 @@ class _Scpi:
     """A VISA session. `resource` is any VISA string: USB0::..., TCPIP0::..., ASRL5::INSTR."""
 
     def __init__(self, resource, baud: int = 9600, timeout_ms: int = 3000):
+        self._args = (resource, baud, timeout_ms)
+        self._open()
+
+    def _open(self) -> None:
+        resource, baud, timeout_ms = self._args
         if isinstance(resource, str):
             import pyvisa  # imported here so the simulation needs no VISA
             self.res = pyvisa.ResourceManager().open_resource(resource)
@@ -85,6 +90,15 @@ class _Scpi:
         self.res.timeout = timeout_ms
         self.res.read_termination = "\n"
         self.res.write_termination = "\n"
+
+    def reopen(self) -> None:
+        """After a LAN drop a VISA socket session may stay dead: close it and open a new one."""
+        if isinstance(self._args[0], str):
+            try:
+                self.res.close()
+            except Exception:  # noqa: BLE001
+                pass
+            self._open()
 
     def write(self, cmd: str) -> None:
         self.res.write(cmd)
@@ -109,6 +123,10 @@ class UDP6900(Supply):
 
     def __init__(self, resource, baud: int = 9600):
         self.io = _Scpi(resource, baud)
+        self.io.write(":SYST:REM")
+
+    def reopen(self):
+        self.io.reopen()
         self.io.write(":SYST:REM")
 
     def idn(self) -> str:
@@ -157,6 +175,9 @@ class DL3000(Load):
 
     def __init__(self, resource):
         self.io = _Scpi(resource)
+
+    def reopen(self):
+        self.io.reopen()
 
     def idn(self) -> str:
         return self.io.ask("*IDN?")
