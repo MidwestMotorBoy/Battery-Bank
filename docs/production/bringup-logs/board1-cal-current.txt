@@ -1,0 +1,34 @@
+# P0 board 1: current calibration (charge direction), 2026-12-20 ~01:45Z
+# Logan's decision card 01:36Z (2.0 A ~30 s, 14.6 V max, OCP 2.5 A) and PC permission for this run.
+# CUVC alone (SafetyStatus 0x4000) tolerated during 2 A: untrained Ra table, grid 14 = 658 mOhm.
+# Raw run output:
+  start                          CHG 0 DSG 0 cells (3456, 3455, 3455, 3457) PACK 13825 | gauge     0 mA | supply 13.825 V     0.0 mA | T [21.4, 20.7, 20.5, 20.6, 21.0] | S 0x0 PF 0x0
+  before {'CC Gain': 3.5842199325561523, 'Capacity Gain': 1069035.25, 'CC Offset': 159, 'Board Offset': -133}
+  DSG on, CHG off, supply 14.6 V CHG 0 DSG 1 cells (3458, 3455, 3455, 3456) PACK 14594 | gauge     0 mA | supply 14.599 V     0.0 mA | T [21.4, 20.7, 20.4, 20.6, 20.9] | S 0x0 PF 0x0
+  board draw from PACK: 0.00 mA
+  supply set: 14.600 V 02.0000 A, OCP 02.5000 OVP 17.200
+  2 A, before cal                CHG 1 DSG 1 cells (3545, 3567, 3569, 3562) PACK 14300 | gauge  2022 mA | supply 14.453 V  1999.4 mA | T [21.5, 20.7, 20.4, 20.5, 21.0] | S 0x4000 PF 0x0
+  pre-check: reference 1999.2 mA, uncalibrated gauge 2020.7 mA (+1.07 %), 5.7 s at 2 A
+  cal current: {'written': {'CC Gain': 3.5608791322965714, 'Capacity Gain': 1062073.5707890356}, 'reference_ma': 1999.2333333333333, 'after_ma': 2008.75, 'error_pct': 0.4760158060589885}
+  2 A, after cal                 CHG 1 DSG 1 cells (3566, 3587, 3589, 3582) PACK 14378 | gauge  2007 mA | supply 14.530 V  1999.5 mA | T [21.6, 20.7, 20.4, 20.5, 21.0] | S 0x4000 PF 0x0
+  verify 2 A: reference 1999.5 mA (cal used 1999.2), gauge after cal 2008.8 mA (+0.48 %)
+  end: Mfg 0x0000 Op 0x00006181 Safety 0x0 PF 0x0 gauge 0 mA; supply output ON set 13.934 V 00.1000 A OCP 00.2000 OVP 17.200 meas (13.934, 0.0); load input 0
+  end state                      CHG 0 DSG 0 cells (3481, 3481, 3481, 3482) PACK 13931 | gauge     0 mA | supply 13.934 V     0.0 mA | T [21.5, 20.7, 20.4, 20.5, 21.0] | S 0x0 PF 0x0
+  dump saved; bytes differing from board1-cal-df.bin: 0x4006 0x4007 0x4008 0x400a 0x400b 0x400c
+  Traceback (most recent call last):
+    File "C:\Users\Logan\AppData\Local\Temp\claude\s\137296561434\scratchpad\calI2.py", line 65, in <module>
+      toggle("CHG", 0); t_end = time.time(); sup.set(14.6, 0.1); sup.protect(17.2, 0.2)
+                                                                 ^^^^^^^^^^^^^^^^^^^^^^
+    File "C:\Users\Logan\Documents\BatteryBank\tools\gauge\monolith_gauge\instruments.py", line 123, in protect
+      raise InstrumentError(f"supply protection did not read back: OVP {got_v} V "
+  monolith_gauge.instruments.InstrumentError: supply protection did not read back: OVP 17.2 V (on), OCP 2.5 A (on)
+Result: CC Gain 3.58422 -> 3.56088 (-0.65 %), Capacity Gain 1069035.25 -> 1062073.57.
+  Reference = supply's measured current minus board draw from PACK (0.0 mA): 1999.2 mA.
+  Gauge before 2020.7 mA (+1.07 %), right after the write 2008.8 mA (+0.48 %, an 8-sample
+  average that still includes readings from before the new gain settled).
+  Dump vs board1-cal-df.bin: only 0x4006-0x4008 (CC Gain) and 0x400A-0x400C (Capacity Gain) changed.
+The script then stopped on a supply readback (OCP read 2.5 A right after it was set to 0.2 A;
+  the end-state set read back 0.2 A), so the CUVC clear timing, the 0 A / 100 mA checks and the
+  supply-sink test did not run. CUVC was clear (SafetyStatus 0) at the end-state read, about 6 s
+  after the current stopped. End: FETs off, Mfg 0x0000, PF 0, gauge 0 mA, supply ON 13.934 V /
+  0.1 A, OCP 0.2 A, OVP 17.2 V, load input off.
