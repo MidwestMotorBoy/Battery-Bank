@@ -78,3 +78,23 @@ Final: both FETs off, Mfg 0x0000, Safety 0, PF 0, gauge 0 mA; supply ON 13.877 V
   after: CHG 0 DSG 0 Safety 0x0 PF 0x0 Current 0 mA
   -> the UDP6942B meter reads 2.5-3.9 mA below the DL3021A at 0.1-2 A, so the cal reference (1999.2 mA) was about
      2001.7 mA true: CC Gain is about 0.13 % low from that, negligible. The gauge's ~+6-7 mA excess at 100 mA is not explained by it.
+
+# Discharge check (Logan's card 01:51Z), ~01:55Z: FETs on, supply 14.3 V / 1 mA trickle, load CC. Raw output:
+  start                            CHG 0 DSG 0 cells (3470, 3470, 3469, 3470) PACK 13879 | gauge      0 mA | T [21.2, 20.6, 20.2, 20.4, 20.9] | S 0x0 PF 0x0
+  Board Offset -133 CC Offset 159 CC Gain 3.5608792304992676
+  supply now 14.300 V 00.0010 A
+  rest, 1 mA trickle               CHG 1 DSG 1 cells (3470, 3470, 3469, 3470) PACK 13873 | gauge      3 mA | T [21.4, 20.6, 20.2, 20.2, 20.9] | S 0x0 PF 0x0
+  rest reading 1.61 mA (range (0, 4))
+  100 mA discharge                 CHG 1 DSG 1 cells (3465, 3464, 3464, 3465) PACK 13847 | gauge    -97 mA | T [21.2, 20.6, 20.2, 20.2, 20.9] | S 0x0 PF 0x0
+    100 mA discharge: load 99.6 mA -> true -97.9 mA, gauge -94.2 mA (range (-97, -92)), gauge - true +3.7 mA; 2 A total 0 s
+  2 A discharge                    CHG 1 DSG 1 cells (3375, 3352, 3350, 3359) PACK 13364 | gauge  -1985 mA | T [21.4, 20.6, 20.2, 20.2, 20.9] | S 0x0 PF 0x0
+    2 A discharge: load 1999.6 mA -> true -1998.0 mA, gauge -1985.3 mA (range (-1986, -1984)), gauge - true +12.7 mA; 2 A total 11 s
+  offset NOT a simple 4-11 mA offset: +3.7 mA at 100 mA, +12.7 mA at 2 A
+  STOPPED: not a consistent offset: nothing written
+  end: Mfg 0x0000 Op 0x00006181 Safety 0x0 PF 0x0 gauge 0 mA; Board Offset -133; supply out ON set 13.829 V 00.1000 A OCP 00.2000 OVP 17.200 meas (13.829, 0.0); load input 0; reset False
+  end state                        CHG 0 DSG 0 cells (3456, 3456, 3456, 3457) PACK 13829 | gauge      0 mA | T [21.2, 20.6, 20.2, 20.2, 20.9] | S 0x0 PF 0x0
+  -> discharge error +3.7 mA at 100 mA and +12.7 mA at 2 A: fits gauge = 0.9953 x true + 3.2 mA, i.e. the
+     discharge direction reads 0.47 % low, which is the -0.65 % CC Gain change from the charge-direction
+     cal. With the old CC Gain (3.58422) discharge would read within ~0.2 %. Not a simple offset; Board
+     Offset left at -133, nothing written. Suspect: the supply's true CC-mode current at "2.000 A" was
+     ~1 % high (its meter reads ~setpoint in CC), so the charge-direction reference was off.
