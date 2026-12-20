@@ -138,3 +138,28 @@ Final: both FETs off, Mfg 0x0000, Safety 0, PF 0, gauge 0 mA; supply ON 13.877 V
      After the write the CAL-mode path matches the load, but normal-mode Current() still reads +9.6 mA
      (0.48 %) less negative at 2 A, +2.6 mA at 100 mA. All runs together fit: gain now right, plus an
      offset of about +9.7 mA at 2 A in both directions (smaller at 100 mA). See tools/gauge/README.md.
+
+# Factory current gain restored and verified (Logan's card 02:01Z), ~02:04Z. Raw output:
+  start                            CHG 0 DSG 0 cells (3443, 3441, 3441, 3442) PACK 13741 | gauge      0 mA | T [21.2, 20.5, 20.2, 20.4, 20.8] | S 0x0 PF 0x0
+  read back CC Gain 3.5842199325561523 Capacity Gain 1069035.25 | bytes 0x4006-0x400D dc6365405a7f8249 factory dc6365405a7f8249 | differ from current2 dump: 0x4006 0x4007 0x4008 0x400a 0x400b 0x400c
+  supply now 14.300 V 00.0010 A
+  rest, 1 mA trickle               CHG 1 DSG 1 cells (3443, 3441, 3441, 3442) PACK 13760 | gauge      0 mA | T [21.2, 20.5, 20.2, 20.4, 20.8] | S 0x0 PF 0x0
+  rest reading 2.07 mA (range (0, 4))
+  2 A discharge, factory gain      CHG 1 DSG 1 cells (3346, 3323, 3321, 3329) PACK 13248 | gauge  -1999 mA | T [21.2, 20.5, 20.2, 20.4, 20.9] | S 0x0 PF 0x0
+    2 A discharge, factory gain: load 1999.7 mA -> true -1997.6 mA, gauge -1998.6 mA (range (-2000, -1997)), gauge - true -1.0 mA; 2 A total 11 s
+  100 mA discharge, factory gain   CHG 1 DSG 1 cells (3424, 3423, 3423, 3424) PACK 13686 | gauge    -97 mA | T [21.4, 20.6, 20.2, 20.4, 20.9] | S 0x0 PF 0x0
+    100 mA discharge, factory gain: load 99.5 mA -> true -97.4 mA, gauge -95.0 mA (range (-98, -91)), gauge - true +2.4 mA; 2 A total 11 s
+  end: Mfg 0x0000 Op 0x00006181 Safety 0x0 PF 0x0 gauge 0 mA; supply out ON set 13.726 V 00.1000 A OCP 00.2000 OVP 17.200 meas (13.725, 0.0); load input 0
+  end state                        CHG 0 DSG 0 cells (3430, 3429, 3429, 3430) PACK 13726 | gauge      0 mA | T [21.4, 20.6, 20.2, 20.4, 20.9] | S 0x0 PF 0x0
+  calibration values differing from the factory dump:
+    Calibration / Voltage / Cell Gain: 12101 -> 12152
+    Calibration / Voltage / Pack Gain: 49669 -> 49491
+    Calibration / Voltage / BAT Gain: 48936 -> 49147
+    Calibration / Current Offset / CC Offset: 0 -> 159
+    Calibration / Current Offset / Board Offset: 0 -> -133
+    Calibration / Current Offset / CC Auto Config: 3 -> 7
+    Calibration / Current Offset / CC Auto Offset: 0 -> 161
+  -> CC Gain 3.58422 / Capacity Gain 1069035.25 back, bit-identical to board1-fresh-df.bin.
+     Discharge: -1.0 mA at 2 A (0.05 %), +2.4 mA at 100 mA. Final dump: board1-cal-final-df.bin.
+     CC Auto Config 3 -> 7 and CC Auto Offset 0 -> 161 were changed by the gauge itself (already in the
+     training dump; not in the training profile).
