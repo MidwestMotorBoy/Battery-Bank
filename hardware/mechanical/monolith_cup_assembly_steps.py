@@ -228,6 +228,7 @@ def step5(P):
              arrows=[((5, -30, -60), (5, -30, -14))],
              notes=[((22.1, 0, -22 - 2), 'TPU pad: ~1.2 mm proud,\npreloads the core'),
                     ((30.6, 0, -40 + 1), 'O-ring in the skirt groove,\nsilicone-safe grease'),
+                    ((K.BCOL_X - 1.0, -sum(K.BCOL_Y)/2, -22 + 6), 'Pad columns (2): push the board\'s\ncorners up onto the top wall'),
                     ((34.2, -20, -40 - 5), 'Push until the plate lands on\nthe rim')])
     st.panel('5.4  Two M2 screws through the cup wall', built + L(P, 'pad', 'oring', 'cap'),
              [(V, c, (0, -12 if cen(V)[:, 1].mean() < 0 else 12, 0)) for V, c in [(pick(V, cen(V)[:, 1] < 0), c) for V, c in P['screw']]

@@ -34,7 +34,7 @@ wanted.
 |---|---|---|---|
 | `monolith_cup_bumpb.stl` | Bottom bumper with the vent grille (16) | 1 | One print, face down: 5 walls, 4 top and 4 bottom layers, 30 % gyroid. |
 | `monolith_cup_bumpt.stl` | Top bumper with the port numbers (17) | 1 | Same as the bottom bumper. |
-| `monolith_cup_pad.stl` | Cap pad (12) | 1 | 15 % gyroid. Printed height 9.8 mm: the file is 1.2 mm taller than the installed pad (`PAD_PROUD`, since 2026-11-07), and that is the core's preload. Don't scale it. |
+| `monolith_cup_pad.stl` | Cap pad (12) | 1 | 15 % gyroid. Printed height 9.8 mm for the pad body: the file is 1.2 mm taller than the installed pad (`PAD_PROUD`, since 2026-11-07), and that is the core's preload. Since 2026-12-20 two straight board posts (3.5 × 2.9 mm) on arms stand at the board-side corners, 14.15 mm tall from the bed, 0.6 mm longer than installed (`board_columns()`): print with 3+ walls so they come out solid. Don't scale it. |
 
 ## `not_printed/`: bought, cut or dispensed (for fit checks and CAD only)
 
