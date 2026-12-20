@@ -91,3 +91,54 @@ Starting from cells at about 3.54 V resting:
 | B6 pause | | about 20 h, at the latest about 21 h after the start |
 
 If started at 9:00 AM, the pause comes about 5:00 to 6:00 AM the next day. Started at 9:00 PM, it comes about 5:00 to 6:00 PM the next day.
+
+## The whole job in parts (added 2026-12-20 12:35Z, at Logan's request)
+
+Clock times assume the run is launched at about 7:00 AM CT, Sunday 2026-12-20.
+
+| Part | Who | How long | Clock (CT) |
+|---|---|---|---|
+| **0. Bench prep and pre-check** | Logan + Claude | about 15 min | 6:45 to 7:00 AM Sun |
+| **1. ChemID data** (B0 to B5, automatic) | the script | about 20 h | 7:00 AM Sun to about 3 AM Mon |
+| **2. ChemID from TI** | Logan | about 30 min of his time, plus TI's reply | Mon morning |
+| **3. Learning cycle** (B6 to B13, automatic) | the script | about 16 to 17 h | for example 9 AM Mon to about 2 AM Tue |
+| **4. Wrap-up** | Logan + Claude | about 30 min | Tue |
+
+**Part 0: bench prep and pre-check, about 15 min**
+- EV2400 USB into the PC and its cable onto J302. Windows Update paused. TS2 and TS3 taped to the cells.
+- Claude's read-only gauge check: 2 min.
+- Logan starts the watchdog, then the run.
+
+**Part 1: ChemID data, about 20 h, nobody needed**
+
+| Step | Duration | Ends about |
+|---|---|---|
+| B0 preflight | 5 min | 7:05 AM |
+| B1 charge, 3.175 A to 16.8 V, ending at 100 mA | 2.5 to 3 h | 9:35 to 10:05 AM |
+| B2 rest | 2 h 5 min | 11:40 AM to 12:10 PM |
+| B3 discharge 650 mA to 2.50 V | 9.5 to 10 h | 9:10 to 10:10 PM |
+| B4 rest | 5 h 5 min | 2:15 to 3:15 AM Mon |
+| B5 pack the zip, then pause in the safe state | seconds | |
+
+**Part 2: ChemID from TI, Logan**
+1. Upload the zip to TI's GPCCHEM tool and wait for TI's reply.
+2. Program the reported ChemID in the BQStudio Chemistry plugin. That is a gauge write, and it is Logan's.
+3. Run the command with `--confirm chemid`. That resume is his go for the learning cycle, including GAUGE_EN.
+
+**Part 3: learning cycle, about 16 to 17 h, nobody needed**
+
+| Step | Duration |
+|---|---|
+| B6 data flash re-check, B7 enable gauging (GAUGE_EN, LF_EN) | 1 min |
+| B8 charge to full | 3 to 3.5 h |
+| B9 rest, Qmax update expected | 2 h 5 min |
+| B10 discharge 1.3 A to 2.50 V | about 5 h |
+| B11 rest, resistance update expected | 5 h 5 min |
+| B13 charge to storage (3,000 mAh), write production values back, bench at rest | about 1 h |
+
+**Part 4: wrap-up, about 30 min**
+- Export the golden image in BQStudio.
+- Fix the current offset: put CC Offset and Board Offset back to factory, then re-measure. These are gauge writes and need Logan's go.
+- Commit the logs.
+
+The only times Logan has to be at the bench are Part 0, Part 2 and Part 4. Parts 1 and 3 run on their own, and an abort leaves the bench in the safe state.
