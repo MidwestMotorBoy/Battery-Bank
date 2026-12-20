@@ -166,7 +166,11 @@ class Run:
             "pack_mv": s.pack_mv if s else None, "current_ma": s.current_ma if s else None,
             "cells_mv": s.cells_mv if s else None,
             "temps_c": [round(t, 1) for t in s.temps_c] if s else None,
-            "rsoc": s.rsoc if s else None})
+            "rsoc": s.rsoc if s else None,
+            # EV2400 bus health: transactions and failed attempts by DLL status (772, 8, ...)
+            "smbus_calls": getattr(getattr(self.raw.gauge, "t", None), "calls", None),
+            "smbus_failures": {str(k): v for k, v in
+                               (getattr(getattr(self.raw.gauge, "t", None), "failures", None) or {}).items()}})
 
     def _log(self, mode: str, s: Sample, sup, ld) -> None:
         if self._csv is None:

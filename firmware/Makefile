@@ -6,6 +6,8 @@
 #   make flash            flash over the XDS110 with DSLite (add BOARD=... too)
 #   make BOARD=p0 PD_LOAD=check   TPS25751A loader, read-only check of 0x20 / 0x21
 #   make BOARD=p0 PD_LOAD=write   TPS25751A loader: patch, write and verify both EEPROMs
+#   make BOARD=p0 NO_I2C=1        gauge-work build: never opens I2C, SDA/SCL stay inputs
+#   make BOARD=p0 I2C_SCAN=1      adds the once-a-second I2C scan (bench without a host adapter)
 #   make gui              open the pin/peripheral config in the SysConfig GUI
 #   make clean
 #
@@ -56,6 +58,24 @@ ifneq ($(PD_LOAD),)
     NAME     := batterybank_$(BOARD)_pd$(PD_LOAD)
     APP_SRCS += $(wildcard $(PD_DIR)/config_*_fullFlash.c) $(wildcard $(PD_DIR)/config_*_lowRegion.c)
     EXTRA_CFLAGS += -DPD_LOAD $(if $(filter write,$(PD_LOAD)),-DPD_LOAD_WRITE)
+endif
+
+# Gauge-work build: the CC2340 never touches the I2C/SMBus wires, so an EV2400 on
+# J302 is the only master (2026-12-20: the polling build hung the EV2400 at 2 A).
+ifneq ($(NO_I2C),)
+    ifneq ($(PD_LOAD)$(I2C_SCAN),)
+        $(error NO_I2C cannot be combined with PD_LOAD or I2C_SCAN)
+    endif
+    BUILD    := build/$(BOARD)-noi2c
+    NAME     := batterybank_$(BOARD)_noi2c
+    EXTRA_CFLAGS += -DBRINGUP_NO_I2C
+endif
+# The once-a-second scan of every address is opt-in: firmware that shares the bus
+# with a host adapter (EV2400, BQStudio) must not poll it.
+ifneq ($(I2C_SCAN),)
+    BUILD    := $(BUILD)-scan
+    NAME     := $(NAME)_scan
+    EXTRA_CFLAGS += -DBRINGUP_I2C_SCAN
 endif
 
 OBJS := $(addprefix $(BUILD)/,$(notdir $(APP_SRCS:.c=.obj))) \

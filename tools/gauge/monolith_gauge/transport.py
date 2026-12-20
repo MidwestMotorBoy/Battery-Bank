@@ -139,6 +139,8 @@ class EV2400(Transport):
                  dll: str | None = None, retries: int = 3, backend=None, sleep=time.sleep):
         self.retries = retries
         self.sleep = sleep
+        self.calls = 0           # transactions asked for
+        self.failures = {}       # failed attempts by DLL status (each retry counts), for bus-health checks
         if backend is not None:
             self.b = backend
         else:
@@ -153,11 +155,13 @@ class EV2400(Transport):
     def _retry(self, op, *args):
         from .ev2400 import EV2400Error
         last = None
+        self.calls += 1
         for _ in range(self.retries):
             try:
                 return getattr(self.b, op)(*args)
             except EV2400Error as exc:
                 last = SMBusError(str(exc))
+                self.failures[exc.status] = self.failures.get(exc.status, 0) + 1
                 self.sleep(0.02)
         raise last
 

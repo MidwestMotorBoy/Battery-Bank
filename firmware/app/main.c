@@ -9,9 +9,13 @@
  *   rule 7)
  * - prints a banner and the reset reason on the log UART (115200 8N1)
  * - blinks the heartbeat LED at 1 Hz (boards that have one; P0 has none)
- * - where the board has the I2C bus (dev board, P0), scans it once a second
- *   and, if the gauge answers at 0x0B, reads SBS Voltage() and Temperature().
- *   Read only: the one byte written is the SBS command code of a read.
+ * - where the board has the I2C bus (dev board, P0) and the build asks for it
+ *   (I2C_SCAN=1, -DBRINGUP_I2C_SCAN), scans it once a second and, if the gauge
+ *   answers at 0x0B, reads SBS Voltage() and Temperature(). Read only: the one
+ *   byte written is the SBS command code of a read. Off by default: a second
+ *   master on the bus collides with an EV2400 or BQStudio (2026-12-20, board 1).
+ *   NO_I2C=1 (-DBRINGUP_NO_I2C) never opens I2C at all: SDA/SCL stay inputs
+ *   with the pull-up SysConfig gives them, for gauge work with an adapter on J302.
  * - logs each falling edge on IRQ_N (BTN-1 on the LaunchPad) and, on the
  *   dev board, the level of IRQ_N every second so a stuck-low source shows
  * Plan-test builds (EXTRA_CFLAGS=...): -DBRINGUP_WDT_STALL=0/1 (T3),
@@ -35,7 +39,12 @@
 
 #include "ti_drivers_config.h"
 
-#ifdef CONFIG_I2C_BUS
+/* The I2C code exists only where the board has the bus and the build uses it. */
+#if defined(CONFIG_I2C_BUS) && !defined(BRINGUP_NO_I2C)
+#define USE_I2C 1
+#endif
+
+#ifdef USE_I2C
 #include <ti/drivers/I2C.h>
 #ifdef PD_LOAD
 #include "tps25751_load.h"
@@ -108,7 +117,7 @@ static const char *resetReasonName(uint32_t reason)
     }
 }
 
-#ifdef CONFIG_I2C_BUS
+#ifdef USE_I2C
 /*
  * I2C bus check, read only. The scan does a one-byte read at each address
  * (no write phase), as i2cdetect -r does. The gauge reads are SMBus Read
@@ -116,6 +125,7 @@ static const char *resetReasonName(uint32_t reason)
  */
 static I2C_Handle i2cBus;
 
+#ifdef BRINGUP_I2C_SCAN
 static void logHex2(uint32_t v)
 {
     static const char hex[] = "0123456789ABCDEF";
@@ -207,6 +217,7 @@ static void i2cCheck(void)
         logStr("\r\n");
     }
 }
+#endif /* BRINGUP_I2C_SCAN */
 #endif
 
 #ifdef BRINGUP_T5
@@ -293,6 +304,11 @@ static void mainThread(uint32_t resetReason)
 
     logStr("\r\n\r\nMonolith firmware, bring-up skeleton\r\n");
     logStr("Board: " BOARD_NAME "\r\n");
+#if defined(BRINGUP_NO_I2C)
+    logStr("Build: NO_I2C (gauge work): I2C never opened, SDA/SCL inputs\r\n");
+#elif defined(BRINGUP_I2C_SCAN)
+    logStr("Build: I2C_SCAN: scans the bus once a second (not with an adapter on it)\r\n");
+#endif
     logStr("Built " __DATE__ " " __TIME__ ", git " GIT_HASH "\r\n");
     logStr("Reset reason: ");
     logStr(resetReasonName(resetReason));
@@ -315,7 +331,7 @@ static void mainThread(uint32_t resetReason)
     GPIO_setCallback(CONFIG_GPIO_IRQ_N, irqCallback);
     GPIO_enableInt(CONFIG_GPIO_IRQ_N);
 
-#ifdef CONFIG_I2C_BUS
+#ifdef USE_I2C
     {
         I2C_Params i2cParams;
         I2C_Params_init(&i2cParams);
@@ -375,7 +391,7 @@ static void mainThread(uint32_t resetReason)
             logStr(" rst=");
             logStr(resetReasonName(resetReason));
             logStr("\r\n");
-#ifdef CONFIG_I2C_BUS
+#if defined(USE_I2C) && defined(BRINGUP_I2C_SCAN)
             if (i2cBus)
             {
                 i2cCheck();
