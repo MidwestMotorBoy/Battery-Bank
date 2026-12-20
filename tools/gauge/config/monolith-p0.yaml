@@ -143,6 +143,8 @@ run:
   discharge_pack_min_mv: 10000
   rest_after_charge_s: 7500       # TI asks for at least 2 h; 5 min of margin
   rest_after_discharge_s: 18300   # at least 5 h
+  rest_min_s: 1800             # learning-cycle rests (B9, B11) end early once the gauge reports its
+  rest_check_s: 300            #   update (Update Status + GaugingStatus REST), never before this; checked this often
   storage_charge_mah: 3000     # leave the pack near half full when the run ends
   cal_current_ma: 2000
 
