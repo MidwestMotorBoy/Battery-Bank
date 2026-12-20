@@ -66,3 +66,15 @@ Notes:
   within the UDP6942B's own current accuracy, so the load should cross-check the gain later.
 Final: both FETs off, Mfg 0x0000, Safety 0, PF 0, gauge 0 mA; supply ON 13.877 V (cell sum) / 0.1 A,
   OCP 0.2 A, OVP 17.2 V; load input off.
+
+# Instruments-only cross-check, 2026-12-20 ~01:50Z: gauge FETs off, supply CV at the cell sum feeds the load (CC).
+  {'CC Offset': 159, 'Board Offset': -133, 'Coulomb Counter Offset Samples': 64, 'CC Auto Offset': 161, 'Deadband': 3, 'Coulomb Counter Deadband': 9, 'CC Gain': 3.5608792304992676, 'Capacity Gain': 1062073.625}
+  before: CHG 0 DSG 0 Safety 0x0 PF 0x0 Current 0 mA
+  supply set 13.881 V 02.3000 A, OCP 02.5000 | idle meas (13.88, 0.0)
+  load CC 100 mA: supply meter 97.0 mA, load meter 99.5 mA, supply-load -2.5 mA; load V 13.867, supply V 13.880; gauge Current [0, 0, 0, 0, 0]
+  load CC 500 mA: supply meter 496.1 mA, load meter 499.9 mA, supply-load -3.9 mA; load V 13.859, supply V 13.880; gauge Current [0, 0, 0, 0, 0]
+  load CC 2000 mA: supply meter 1997.1 mA, load meter 1999.6 mA, supply-load -2.5 mA; load V 13.830, supply V 13.880; gauge Current [0, 0, 0, 0, 0]
+  end: supply out ON set 13.881 V 00.1000 A, OCP 00.2000 OVP 17.200 meas (13.88, 0.0) | load input 0
+  after: CHG 0 DSG 0 Safety 0x0 PF 0x0 Current 0 mA
+  -> the UDP6942B meter reads 2.5-3.9 mA below the DL3021A at 0.1-2 A, so the cal reference (1999.2 mA) was about
+     2001.7 mA true: CC Gain is about 0.13 % low from that, negligible. The gauge's ~+6-7 mA excess at 100 mA is not explained by it.
