@@ -50,7 +50,7 @@ Each region holds up to 0x3C00 = 15 KB. The layout uses exactly 32 KB (256 Kbit)
 ## EEPROM commands (TPS25751 must be in APP mode), SLVAFL1
 | 4CC | Input | Output | Purpose |
 |---|---|---|---|
-| FLrd | 4 B address | 16 B (TRM: data only; SLVAFL1's example reads a status byte first, so the P0 loader checks which) | Read EEPROM at address |
+| FLrd | 4 B address | 16 B of data, no status byte (TRM; confirmed on P0 board 1, 2026-12-20) | Read EEPROM at address |
 | FLad | 4 B address | 1 B status | Set write start address |
 | FLwd | up to 32 B (TRM SPMU379A 6.5.7) | 1 B status (0xFF = flash busy) | Write at current address, auto-increments |
 | FLvy | 4 B region start address | 1 B status | Verify the patch bundle at that address |
@@ -82,7 +82,8 @@ For each TPS25751 at every MCU boot:
 Checked against TI's TPS25751A TRM (SPMU379A, July 2026) on 2026-12-19. Two builds, flashed over J301 with the P0 `.ccxml`:
 - `gmake BOARD=p0 PD_LOAD=check`: reads MODE and Boot Flags (0x2D) of 0x20 and 0x21 and writes nothing.
 - `gmake BOARD=p0 PD_LOAD=write`: the same check, and it stops there if either controller is missing. Then port by port (port 2 only if port 1 passed): 'PTCH' → PBMs / 256-byte bursts to 0x30 / PBMc → 'APP '. Then the EEPROM: both region pointers to 0, the Full Flash image written from 0x0000 with its pointers held at 0, FLvy on 0x0800 and 0x4400, the whole image read back with FLrd, then the pointers written and read back. Then GAID, and the controller must return 'APP ' with Boot Flags Patch Config Source = 5 (EEPROM). A controller already in 'APP ' from an EEPROM that matches the image is left alone, so a second run writes nothing.
-- Results: UART log, and `g_pdLoad` in RAM (address in the map file) for the debugger. No GPIO is touched: CHG_INH stays high and EN_5V1 / EN_5V2 low.
+- Results: UART log, and `g_pdLoad` in RAM (address in the map file) for the debugger: `DSLite memory -c targets/p0_cc2340r53_xds110_target_power.ccxml -r 0x200026D0,29 -o out.bin` (length in 32-bit words).
+- **P0 board 1, 2026-12-20:** both ports went 'PTCH' → 'APP ' from the EEPROM. 23,632 B written per port (image plus the pointer writes), full read-back matched, about 20.5 s per port. Boot Flags after GAID 0xC3_A2F0_0018 (EEPROM present, Region 0 tried and valid, Patch Config Source 5). IO Config read back: output enable 0x0040 (GPIO6 only) and interrupt enable 0x0008 (GPIO3), as section 3a asks. The CC2340 was then put back on the plain bring-up image. No GPIO is touched: CHG_INH stays high and EN_5V1 / EN_5V2 low.
 
 ## Known limits
 - SafeMode can't charge from USB until a configuration runs. On a fresh board, power the first boot from a bench supply on the J113 / J114 load pads (PACK_P / GND). The cell holes don't work: a factory gauge keeps Q101 / Q102 off, so they never reach PACK_P.
