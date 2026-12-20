@@ -8,6 +8,7 @@ been run on the instruments. `python -m monolith_gauge probe` is the first test.
 """
 from __future__ import annotations
 
+import time
 from abc import ABC, abstractmethod
 
 
@@ -137,11 +138,15 @@ class UDP6900(Supply):
         self.io.write(":SOUR:VOLT:PROT:STAT ON")
         self.io.write(f":SOUR:CURR:PROT {ocp_a:.3f}")
         self.io.write(":SOUR:CURR:PROT:STAT ON")
-        got_v = self.io.ask_float(":SOUR:VOLT:PROT?")
-        got_i = self.io.ask_float(":SOUR:CURR:PROT?")
-        on_v = _is_on(self.io.ask(":SOUR:VOLT:PROT:STAT?"))
-        on_i = _is_on(self.io.ask(":SOUR:CURR:PROT:STAT?"))
-        if abs(got_v - ovp_v) > 0.01 or abs(got_i - ocp_a) > 0.01 or not (on_v and on_i):
+        for settle in (0.5, 1.0):        # board 1: read at once, OCP still showed the old value
+            time.sleep(settle)
+            got_v = self.io.ask_float(":SOUR:VOLT:PROT?")
+            got_i = self.io.ask_float(":SOUR:CURR:PROT?")
+            on_v = _is_on(self.io.ask(":SOUR:VOLT:PROT:STAT?"))
+            on_i = _is_on(self.io.ask(":SOUR:CURR:PROT:STAT?"))
+            if abs(got_v - ovp_v) <= 0.01 and abs(got_i - ocp_a) <= 0.01 and on_v and on_i:
+                return
+        if True:
             raise InstrumentError(f"supply protection did not read back: OVP {got_v} V "
                                   f"({'on' if on_v else 'off'}), OCP {got_i} A ({'on' if on_i else 'off'})")
 

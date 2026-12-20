@@ -398,13 +398,29 @@ def test_a_stopped_run_resumes_and_closes_the_fets_the_safe_way(ready):
 
 # ---------------------------------------------------------------- CUVC
 
+def cuvc_on(sim):
+    """Enabled Protections B back to the default 0x7F (the training profile has CUVC off)."""
+    sim.gauge._poke(sim.gauge.map["Settings / Protection / Enabled Protections B"], 0x7F)
+
+
+def test_training_profile_has_cuvc_off_so_a_charge_does_not_trip_it(ready):
+    sim, g, run = ready
+    for c in sim.cells:
+        c.soc = 0.02
+    assert g.df_get("Settings / Protection / Enabled Protections B") == 0x3F
+    assert run.execute([Preflight("preflight"), Charge("charge", i_ma=2000, stop_after_s=300, max_s=900)]) == "done"
+    assert not any(int(r["safety"], 16) for r in rows(run))
+
+
 def test_cuvc_trips_on_charge_and_is_tolerated(ready):
     """Board 1: 2 A charge at ~3.45 V tripped CUVC (min cell - I x 658 mOhm < 2400 mV)."""
     sim, g, run = ready
     for c in sim.cells:
         c.soc = 0.02
-    assert run.execute([Preflight("preflight"),
-                        Charge("charge", i_ma=2000, stop_after_s=300, max_s=900), Rest("rest", 300)]) == "done"
+    assert run.execute([Preflight("preflight")]) == "done"
+    cuvc_on(sim)
+    run.state.update(state="new", step=0)
+    assert run.execute([Charge("charge", i_ma=2000, stop_after_s=300, max_s=900), Rest("rest", 300)]) == "done"
     assert any(int(r["safety"], 16) == 0x4000 for r in rows(run) if r["mode"] == "charge")
 
 
@@ -412,6 +428,7 @@ def test_cuvc_in_a_discharge_still_aborts(ready):
     """In a discharge CUVC is the real protection: never tolerated there."""
     sim, g, run = ready
     assert run.execute([Preflight("preflight")]) == "done"
+    cuvc_on(sim)
     p = sim.gauge.map["Protections / CUVC / Threshold"]
     sim.gauge.df[p.address - 0x4000: p.address - 0x4000 + p.size] = p.encode(4400)   # trips at once
     run.state.update(state="new", step=0)

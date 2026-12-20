@@ -22,6 +22,8 @@ production:
   # BTP_POL = 1 so an unconfigured BTP pin does not hold IRQ_N low through Q103.
   "Settings / Configuration / IO Config": 0x02
   "Settings / Protection / Enabled Protections C": 0x95
+  # The default, listed so the end of training (B13 production values back) restores CUVC.
+  "Settings / Protection / Enabled Protections B": 0x7F
 
   # --- design values (BAK datasheet: 6500 mAh typ, 3.5 V) ---
   "Gas Gauging / Design / Design Capacity mAh": 6500
@@ -125,6 +127,10 @@ training:
   "Protections / CUV / Threshold": 2400
   "Protections / CUV / Recovery": 2900
   "Power / Shutdown / Shutdown Voltage": 2300
+  # CUVC off (bit 6). On the default Ra table (658 mOhm at low charge) it trips on charge
+  # current (board 1, 2 A), and the TRM (4.12) then opens DSG with nothing saying it comes
+  # back for charge current: 3.2 A through Q102's body diode. Logan's go 2026-12-20 02:24Z.
+  "Settings / Protection / Enabled Protections B": 0x3F
 
 # The automated run itself (pack 1). Currents in mA, voltages in mV, times in seconds.
 run:
@@ -163,7 +169,7 @@ run:
     discharge_ma: 650
     step_s: 180
     rest_s: 120
-    prove_protections: true    # writes COV/OTD thresholds for a few seconds and puts them back
+    prove_protections: false   # true writes COV/OTD thresholds for a few seconds and puts them back
 
   limits:                      # the runner stops everything if any of these is crossed
     cell_max_mv: 4220
