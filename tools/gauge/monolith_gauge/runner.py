@@ -103,10 +103,19 @@ class _Patient:
         return call
 
 
-def write_json(path: Path, data: dict) -> None:
+def write_json(path: Path, data: dict, tries: int = 40) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(data, indent=1, default=str))
-    os.replace(tmp, path)
+    # On Windows the replace fails (Access is denied) while another program has the file open,
+    # for example a watcher reading status.json. That lasts milliseconds: wait and try again.
+    for k in range(tries):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if k == tries - 1:
+                raise
+            time.sleep(0.05)
 
 
 class Run:
@@ -151,7 +160,11 @@ class Run:
 
     def _save(self, state: str, reason: str = "") -> None:
         self.state.update(state=state, reason=reason)
-        write_json(self.dir / "state.json", self.state)
+        try:
+            write_json(self.dir / "state.json", self.state, tries=200)
+        except OSError as e:
+            # Keep running: a stale state.json only matters for a resume, an abort would lose the step.
+            self.say(f"state.json not written ({e})")
         self._heartbeat()
 
     def _heartbeat(self, force: bool = True) -> None:
@@ -159,6 +172,15 @@ class Run:
             return
         self._beat = time.time()
         s = self.last
+        try:
+            self._write_status(s)
+        except OSError as e:
+            # The heartbeat is for watchers: a write that keeps failing must never stop the run.
+            # The watchdog sees the old heartbeat go stale if this goes on.
+            self.heartbeat_failures = getattr(self, "heartbeat_failures", 0) + 1
+            self.say(f"status.json not written ({e})")
+
+    def _write_status(self, s) -> None:
         write_json(self.dir / "status.json", {
             "state": self.state["state"], "reason": self.state["reason"],
             "step_index": self.state["step"], "step": self.step_name,
@@ -450,6 +472,12 @@ class Run:
                 self.step_name, self.tag = step.name, getattr(step, "tag", "")
                 if self.state["step_t0"] is None:
                     self.state["step_t0"] = self.clock.now()
+                    fresh = self.state.pop("fresh_rest_s", None)
+                    if fresh is not None and isinstance(step, Rest):
+                        # restart-rest: a rest that is cut short to `fresh` seconds of new, unbroken logging
+                        self.state["step_t0"] -= max(0.0, step.seconds - fresh)
+                        self.report.setdefault("rests_restarted", []).append(
+                            {"step": step.name, "fresh_s": fresh, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
                 self._save("running")
                 self.say(f"[{self.state['step'] + 1}/{len(plan)}] {step.name}")
                 step.run(self)

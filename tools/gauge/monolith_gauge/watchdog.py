@@ -105,7 +105,7 @@ def watch(run_dir: Path | str, open_supply, open_load, stale_s: float = 60.0, pe
     run_dir.mkdir(parents=True, exist_ok=True)
     while True:
         try:
-            status = json.loads((run_dir / "status.json").read_text())
+            status = json.loads((run_dir / "status.json").read_text())   # the runner retries a replace this blocks
         except (OSError, ValueError):
             status = {}
         if is_stale(status, time.time(), stale_s):
