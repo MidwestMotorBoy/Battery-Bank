@@ -1,0 +1,7 @@
+before: cells [3509, 3508, 3508, 3509] BAT 14007 PACK 14060 | I 0 mA | Tint 20.9 TS1-4 [20.1, 20.0, 20.0, 20.4] | CHG 0 DSG 0 Op 0x00006181 Safety 0x0 PF 0x0 Mfg 0x0000
+before: supply out ON set 14.061 V 00.1000 A OCP 00.2000 OVP 17.200 meas (14.061, 0.0) | load input False mode CC meas (14.049215, 0.0)
+Settings / Protection / Enabled Protections B before: 0x3F
+Settings / Protection / Enabled Protections B after:  0x3F  (OK)
+training profile diff: none
+after: cells [3509, 3509, 3509, 3510] BAT 14009 PACK 14061 | I 0 mA | Tint 21.0 TS1-4 [20.1, 19.9, 20.0, 20.4] | CHG 0 DSG 0 Op 0x00006181 Safety 0x0 PF 0x0 Mfg 0x0000
+after: supply out ON set 14.061 V 00.1000 A OCP 00.2000 OVP 17.200 meas (14.061, 0.0) | load input False mode CC meas (14.049215, 0.0)

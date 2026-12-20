@@ -1,0 +1,15 @@
+# Rehearsal 2 per phase (rh2_an.py over log.csv)
+R0 preflight                 rest      n=  3   137s gauge mean    10.7 (min 0 max 32) supply mean     9.8 load mean    0.0 | mAh gauge    0.1 supply    0.0 load    0.0 | cells 3510-3506..3511 | TS max 20.25 Tint max 20.8 | safety {'0x0'} pf {'0x0'} op {'0x187'}
+R0 preflight                 charge    n= 24    58s gauge mean   513.8 (min 512 max 515) supply mean   499.9 load mean    0.0 | mAh gauge    8.2 supply    8.0 load    0.0 | cells 3529-3543..3548 | TS max 20.25 Tint max 20.8 | safety {'0x0'} pf {'0x0'} op {'0x187'}
+R0 preflight                 discharge n= 25    60s gauge mean  -489.9 (min -492 max -489) supply mean     0.0 load mean  500.0 | mAh gauge   -8.2 supply    0.0 load    8.3 | cells 3503-3485..3503 | TS max 20.25 Tint max 21.0 | safety {'0x0'} pf {'0x0'} op {'0x187'}
+R1 charge                    rest      n=  1     0s gauge mean     0.0 (min 0 max 0) supply mean     0.0 load mean    0.0 | mAh gauge    0.0 supply    0.0 load    0.0 | cells 3505-3505..3505 | TS max 20.25 Tint max 20.8 | safety {'0x0'} pf {'0x0'} op {'0x187'}
+R1 charge                    charge    n= 72   178s gauge mean  2021.4 (min 2020 max 2023) supply mean  1999.5 load mean    0.0 | mAh gauge   99.7 supply   98.6 load    0.0 | cells 3588-3660..3680 | TS max 20.75 Tint max 21.4 | safety {'0x0'} pf {'0x0'} op {'0x187'}
+R2 rest after charge         rest      n= 12   109s gauge mean     0.2 (min 0 max 3) supply mean     0.0 load mean    0.0 | mAh gauge    0.0 supply    0.0 load    0.0 | cells 3572-3559..3572 | TS max 20.75 Tint max 21.4 | safety {'0x0'} pf {'0x0'} op {'0x187'}
+R3 discharge                 discharge n= 73   180s gauge mean  -640.3 (min -642 max -639) supply mean     0.0 load mean  650.2 | mAh gauge  -32.0 supply    0.0 load   32.5 | cells 3534-3509..3534 | TS max 20.45 Tint max 21.2 | safety {'0x0'} pf {'0x0'} op {'0x187'}
+R4 rest after discharge      rest      n= 12   109s gauge mean     0.0 (min 0 max 0) supply mean     0.0 load mean    0.0 | mAh gauge    0.0 supply    0.0 load    0.0 | cells 3537-3541..3541 | TS max 20.35 Tint max 20.9 | safety {'0x0'} pf {'0x0'} op {'0x187'}
+first 2026-12-20T02:52:01+00:00 last 2026-12-20T03:04:26+00:00 rows 222
+rest/hold gauge current range: 0 32
+
+# My own read after the runner exited
+supply out ON set 14.164 V 00.1000 A OCP 00.2000 OVP 17.200 meas (14.162, 0.0) | load in False (14.150784, 0.0)
+gauge: cells [3541, 3541, 3541, 3542] sum 14165 PACK 14157 I 0 mA | Tint 20.7 TS [20.0, 19.9, 19.9, 20.2] | CHG 0 DSG 0 SafetyAlert 0x0 Safety 0x0 PF 0x0 Mfg 0x0000 | EnProtB 0x3F | smbus calls 17 failures {}

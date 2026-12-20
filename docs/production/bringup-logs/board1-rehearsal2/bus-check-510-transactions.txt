@@ -1,0 +1,2 @@
+transactions asked: 510 in 13.8 s; failed attempts by status: none; failed after retries: 0
+gauge: cells [3509, 3509, 3509, 3509] PACK 14059 I 0 mA CHG 0 DSG 0 Safety 0x0 PF 0x0 Mfg 0x0000
