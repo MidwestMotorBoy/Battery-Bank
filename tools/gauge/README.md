@@ -21,6 +21,7 @@ The plan this implements, with the bench wiring: [Automated gauge setup and cali
 | `monolith_gauge/runner.py` | The run: steps, the supervisor that checks every sample, saved state, resume |
 | `monolith_gauge/watchdog.py` | A second process that turns the load off and the supply down to a 0.1 A trickle if the runner goes quiet |
 | `monolith_gauge/gpcchem.py` | Packs the ChemID log as the zip TI's GPCCHEM tool takes |
+| `monolith_gauge/predict.py` | Predicts a running discharge's full Ah and Wh from a fit of the cell's voltage curve (read-only) |
 | `monolith_gauge/sim.py` | A simulated pack, gauge, supply and load on a virtual clock |
 | `tests/` | 50 tests: the full run and every interlock, on the simulation |
 
@@ -117,6 +118,18 @@ The charge voltage is trimmed from the gauge's cell readings, so the cells sit a
   - **The UDP6942B sinks about 280 mA from the pack** when its output is off or set below the pack (its own meter shows 0). The run script, the watchdog and `off` now keep it on (see "The supply is never switched off"); proven in the simulator only.
   - **CUVC trips on charge** at low state of charge with the default Ra table (grid 14 = 658 mOhm): at 2 A it needs min cell - 2 A x 0.66 Ohm <= 2.4 V. It clears within seconds of the current stopping.
 - **The simulated gauge's learning rules** are a simplification of SLUA903. The real gauge decides when Update Status moves; the run waits for it, rests up to 2 h longer if it has not moved, and stops if it still has not.
+
+## Predicting a discharge before it ends
+
+```
+.\.venv\Scripts\python.exe -m monolith_gauge predict --run-dir runs/board1-chem1 --anchor 0.096:3.438 --svg runs/board1-chem1/predict.svg
+```
+
+It reads `log.csv` only, so it is safe beside a live run, and takes about 10 s. It prints the Ah and Wh out so far, the predicted totals at the cells and at the load, a range, the clock time the step should end, and the time the measured curve should tell the fits apart (run it again then).
+
+The prediction is not a linear stretch of the mAh so far. It fits a model of the cell's open-circuit voltage built from the two electrodes' published curves (NMC811 against graphite-SiOx, Chen et al. 2020, plus extra silicon at three shares) to the discharge so far, the constant-current part of the charge before it, and the rested voltages before and after that charge. Then it runs the model down to the step's cut-off with the resistance it measured, rising near empty. The docstring in `predict.py` has the detail.
+
+The bottom of the curve is still ahead while a discharge runs, and the electrode curves alone cannot place it. A rested voltage measured below the start of the charge pins it: `--anchor AH:V` gives one, AH below the rest before the charge. For board 1 that is 3.438 V at 0.096 Ah below (the start of rehearsal 1, 2026-12-20 02:27Z; rehearsals 1 and 2 then put 96 mAh in before the 3.537 V rest that started the ChemID charge).
 
 ## Not automated
 

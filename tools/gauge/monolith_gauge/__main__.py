@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from . import calibrate, config as cfgmod, gpcchem, watchdog
+from . import calibrate, config as cfgmod, gpcchem, predict, watchdog
 from .bq40z50 import Gauge
 from .instruments import open_instrument
 from .runner import Bench, Run, pack1_plan, rehearsal_plan
@@ -194,6 +194,18 @@ def cmd_gpcchem(a):
     print(json.dumps(gpcchem.pack(a.log, a.out), indent=1))
 
 
+def cmd_predict(a):
+    extra = []
+    for s in a.anchor or []:
+        ah, v = s.split(":")
+        extra.append((float(ah), float(v)))
+    p = predict.predict(Path(a.run_dir) / "log.csv", v_cut=a.cut, extra=extra)
+    print(predict.report(p))
+    if a.svg:
+        Path(a.svg).write_text(predict.svg(p, f"{Path(a.run_dir).name}: {p.step}"))
+        print(f"  chart: {a.svg}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="monolith_gauge", description=__doc__)
     ap.add_argument("--bench", default=DEFAULT_BENCH, help="bench description (instrument addresses)")
@@ -239,6 +251,13 @@ def main(argv=None):
     p.add_argument("--log", required=True)
     p.add_argument("--out", required=True)
     p.set_defaults(fn=cmd_gpcchem)
+    p = sub.add_parser("predict", help="predict the running discharge's full Ah and Wh from a cell-curve fit (read-only)")
+    p.add_argument("--run-dir", required=True)
+    p.add_argument("--cut", type=float, default=2.5, help="the step's lowest-cell cut-off, V")
+    p.add_argument("--anchor", action="append", metavar="AH:V",
+                   help="a rested mean cell voltage measured AH below the rest before the charge (repeatable)")
+    p.add_argument("--svg", help="also draw the curves to this SVG file")
+    p.set_defaults(fn=cmd_predict)
 
     a = ap.parse_args(argv)
     if a.cmd == "cal" and ((a.what == "voltage" and not a.cells) or (a.what == "current" and a.ma is None)
