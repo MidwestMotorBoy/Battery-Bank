@@ -1,0 +1,16 @@
+{
+ "step": 1,
+ "step_t0": 1797733804.5594995,
+ "state": "aborted",
+ "reason": "gauge not answering for 10 s in a charge (EV2400 WriteSMBusBlock(0x44) failed, status 8) | could not open the gauge FETs (EV2400 WriteSMBusBlock(0x44) failed, status 8)",
+ "report": {
+  "preflight": {
+   "fet_en_before": false,
+   "idle_ma": 3,
+   "charge_reads_ma": 514,
+   "supply_reads_ma": 500,
+   "discharge_reads_ma": -490,
+   "load_reads_ma": -500
+  }
+ }
+}
