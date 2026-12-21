@@ -68,7 +68,18 @@ void MonoPack_init(MonoPack *p)
     p->gauge_status    = 0x80;      /* IMPEDANCE_TRACK_NOT_LEARNED: true for a new pack */
     p->cell_delta_mv   = 0;
 
+    MonoLife_init(&p->life);
     MonoSettings_defaults(&p->settings);
+}
+
+void MonoLife_init(MonoLife *l)
+{
+    memset(l, 0, sizeof(*l));
+    l->cell_min_mv       = 0x7FFF;
+    l->max_temp_cell_c   = -128;
+    l->min_temp_cell_c   = 127;
+    l->max_temp_fet_c    = -128;
+    l->last_safety_cycle = MONO_U16_NA;
 }
 
 /* ---- Derived values (as FakePack's PackModel derives them) --------------- */
@@ -228,40 +239,40 @@ uint16_t Mono_encodeGaugeHealth(const MonoPack *p, uint8_t *buf)
 }
 
 /*
- * Pack Life (spec 4.9). Until the gauge's lifetime blocks are read (stage 3)
- * this says "not recorded": life_flags bit 0 clear, every field at the
- * gauge's own "never measured" default, so the app shows no made-up history.
+ * Pack Life (spec 4.9) from p->life. MonoLife_init leaves it saying "not
+ * recorded" (life_flags bit 0 clear, the gauge's "never measured" values)
+ * until the gauge's lifetime blocks have been read.
  */
 uint16_t Mono_encodePackLife(const MonoPack *p, uint8_t *buf)
 {
     static const int8_t tRanges[6] = MONO_GAUGE_T_RANGES;
-    (void)p;
+    const MonoLife *l = &p->life;
     Writer w = { buf, 0 };
-    wU16(&w, 0);                    /* manufacture_date: not set */
-    wU16(&w, 0);                    /* runtime_2h */
+    wU16(&w, l->manufacture_date);
+    wU16(&w, l->runtime_2h);
     for (int i = 0; i < 7; i++)
     {
-        wU16(&w, 0);                /* band times */
+        wU16(&w, l->band_2h[i]);
     }
     for (int i = 0; i < 6; i++)
     {
         wS8(&w, tRanges[i]);
     }
-    wU16(&w, 0);                    /* cell_max_mv: never measured */
-    wU16(&w, 0x7FFF);               /* cell_min_mv: never measured */
-    wU16(&w, 0);                    /* max_delta_cell_mv */
-    wS16(&w, 0);                    /* max_charge_ma */
-    wS16(&w, 0);                    /* max_discharge_ma */
-    wS8(&w, -128);                  /* max_temp_cell_c: never measured */
-    wS8(&w, 127);                   /* min_temp_cell_c: never measured */
-    wS8(&w, -128);                  /* max_temp_fet_c */
-    wU8(&w, 0);                     /* shutdowns */
-    wU16(&w, 0);                    /* full_charges */
-    wU16(&w, 0);                    /* safety_events */
-    wU16(&w, MONO_U16_NA);          /* last_safety_cycle: none */
-    wU16(&w, 0);                    /* qmax_updates */
-    wU8(&w, 0);                     /* max_balance_time_2h */
-    wU8(&w, 0);                     /* life_flags: COLLECTING clear */
+    wU16(&w, l->cell_max_mv);
+    wU16(&w, l->cell_min_mv);
+    wU16(&w, l->max_delta_cell_mv);
+    wS16(&w, l->max_charge_ma);
+    wS16(&w, l->max_discharge_ma);
+    wS8(&w, l->max_temp_cell_c);
+    wS8(&w, l->min_temp_cell_c);
+    wS8(&w, l->max_temp_fet_c);
+    wU8(&w, l->shutdowns);
+    wU16(&w, l->full_charges);
+    wU16(&w, l->safety_events);
+    wU16(&w, l->last_safety_cycle);
+    wU16(&w, l->qmax_updates);
+    wU8(&w, l->max_balance_time_2h);
+    wU8(&w, l->life_flags);
     return w.n;
 }
 

@@ -20,12 +20,20 @@ ifeq ($(VERBOSE), 1)
   V :=
 endif
 
-OBJECTS = app_Profiles_app_dev_info.obj common_Services_dev_info_dev_info_service.obj common_BLEAppUtil_bleapputil_task.obj common_BLEAppUtil_bleapputil_init.obj common_BLEAppUtil_bleapputil_process.obj common_BLEAppUtil_bleapputil_stack_callbacks.obj common_BLEAppUtil_bleapputil_timers.obj common_Startup_osal_icall_ble.obj common_Startup_rom_init.obj common_lib_opt_ctrl_opt_rssi_monitor.obj common_lib_opt_ctrl_opt_connection_handover.obj common_lib_opt_ctrl_opt_dmm.obj common_lib_opt_ctrl_opt_dmm_dynamic_priority.obj common_lib_opt_ctrl_opt_ts_periodic.obj common_lib_opt_ctrl_opt_cm.obj common_lib_opt_ctrl_opt_health_check.obj common_lib_opt_ctrl_opt_ble_health.obj common_lib_opt_ctrl_opt_padv.obj common_lib_opt_ctrl_opt_pscan.obj common_lib_opt_ctrl_opt_pawr_scan.obj common_lib_opt_ctrl_opt_pawr_advertiser.obj common_lib_opt_ctrl_opt_cs.obj common_lib_opt_ctrl_opt_cs_test.obj common_lib_opt_ctrl_opt_initiator.obj common_lib_opt_ctrl_opt_connectable.obj common_lib_opt_ctrl_opt_scanner.obj common_lib_opt_ctrl_opt_power_control.obj common_lib_opt_ctrl_opt_adv_conn.obj common_lib_opt_ctrl_opt_adv_nconn.obj common_lib_opt_ctrl_opt_ae.obj common_lib_opt_ctrl_opt_adaptivity.obj common_lib_opt_ctrl_opt_past_sender.obj common_lib_opt_ctrl_opt_past_receiver.obj common_lib_opt_ctrl_opt_vendor_specific_cmd.obj common_lib_opt_ctrl_opt_ext_vendor_specific_cmd.obj common_lib_opt_ctrl_opt_coex.obj common_lib_opt_ctrl_opt_legacy_cmd.obj common_lib_opt_host_opt_gap_bond_mgr.obj common_lib_opt_host_opt_gap_pawr_scan.obj common_lib_opt_host_opt_gap_pawr_adv.obj common_lib_opt_host_opt_gap_past_receiver.obj common_lib_opt_host_opt_gap_past_sender.obj common_Drivers_NV_crc.obj common_Drivers_NV_nvocmp.obj common_iCall_icall.obj common_iCall_icall_user_config.obj common_config_ble_user_config.obj common_config_hci_supported_cmd.obj app_app_main.obj app_monolith_pack_model.obj app_monolith_monolith_gatt.obj app_monolith_app_monolith.obj app_app_peripheral.obj app_app_connection.obj app_app_pairing.obj app_app_data.obj common_MenuModule_menu_module.obj HealthToolkit_debugInfo.obj HealthToolkit_ble_sys_stat.obj common_iCall_icall_POSIX.obj common_Startup_main_freertos.obj $(patsubst %.c,%.obj,$(notdir $(SYSCFG_C_FILES)))
+OBJECTS = app_Profiles_app_dev_info.obj common_Services_dev_info_dev_info_service.obj common_BLEAppUtil_bleapputil_task.obj common_BLEAppUtil_bleapputil_init.obj common_BLEAppUtil_bleapputil_process.obj common_BLEAppUtil_bleapputil_stack_callbacks.obj common_BLEAppUtil_bleapputil_timers.obj common_Startup_osal_icall_ble.obj common_Startup_rom_init.obj common_lib_opt_ctrl_opt_rssi_monitor.obj common_lib_opt_ctrl_opt_connection_handover.obj common_lib_opt_ctrl_opt_dmm.obj common_lib_opt_ctrl_opt_dmm_dynamic_priority.obj common_lib_opt_ctrl_opt_ts_periodic.obj common_lib_opt_ctrl_opt_cm.obj common_lib_opt_ctrl_opt_health_check.obj common_lib_opt_ctrl_opt_ble_health.obj common_lib_opt_ctrl_opt_padv.obj common_lib_opt_ctrl_opt_pscan.obj common_lib_opt_ctrl_opt_pawr_scan.obj common_lib_opt_ctrl_opt_pawr_advertiser.obj common_lib_opt_ctrl_opt_cs.obj common_lib_opt_ctrl_opt_cs_test.obj common_lib_opt_ctrl_opt_initiator.obj common_lib_opt_ctrl_opt_connectable.obj common_lib_opt_ctrl_opt_scanner.obj common_lib_opt_ctrl_opt_power_control.obj common_lib_opt_ctrl_opt_adv_conn.obj common_lib_opt_ctrl_opt_adv_nconn.obj common_lib_opt_ctrl_opt_ae.obj common_lib_opt_ctrl_opt_adaptivity.obj common_lib_opt_ctrl_opt_past_sender.obj common_lib_opt_ctrl_opt_past_receiver.obj common_lib_opt_ctrl_opt_vendor_specific_cmd.obj common_lib_opt_ctrl_opt_ext_vendor_specific_cmd.obj common_lib_opt_ctrl_opt_coex.obj common_lib_opt_ctrl_opt_legacy_cmd.obj common_lib_opt_host_opt_gap_bond_mgr.obj common_lib_opt_host_opt_gap_pawr_scan.obj common_lib_opt_host_opt_gap_pawr_adv.obj common_lib_opt_host_opt_gap_past_receiver.obj common_lib_opt_host_opt_gap_past_sender.obj common_Drivers_NV_crc.obj common_Drivers_NV_nvocmp.obj common_iCall_icall.obj common_iCall_icall_user_config.obj common_config_ble_user_config.obj common_config_hci_supported_cmd.obj app_app_main.obj app_monolith_pack_model.obj app_monolith_monolith_gatt.obj app_monolith_app_monolith.obj app_monolith_pack_bus.obj app_app_peripheral.obj app_app_connection.obj app_app_pairing.obj app_app_data.obj common_MenuModule_menu_module.obj HealthToolkit_debugInfo.obj HealthToolkit_ble_sys_stat.obj common_iCall_icall_POSIX.obj common_Startup_main_freertos.obj $(patsubst %.c,%.obj,$(notdir $(SYSCFG_C_FILES)))
 
 NAME = monolith_ble
 
 # Firmware build number in Protocol Version (spec 4.1); the wrapper passes the git commit count.
 MONO_FW_BUILD ?= 0
+# 1: read the gauge over I2C. 0: stand-in data, I2C never opened (any board with an EV2400 on J302).
+MONO_GAUGE ?= 1
+# Objects that use these flags depend on this file, which changes only when they do,
+# so switching MONO_GAUGE (or a new build number) rebuilds them.
+MONO_FLAGS := $(MONO_FW_BUILD) $(MONO_GAUGE)
+ifneq ($(file <mono_flags.stamp),$(MONO_FLAGS))
+$(file >mono_flags.stamp,$(MONO_FLAGS))
+endif
 
 
 DFLAGS += -gdwarf-3
@@ -36,6 +44,7 @@ CFLAGS += -I../.. \
     -I../../app \
     -I../../app/monolith \
     -DMONO_FW_BUILD=$(MONO_FW_BUILD) \
+    -DMONO_GAUGE=$(MONO_GAUGE) \
     -DICALL_NO_APP_EVENTS \
     -mthumb \
     -mlittle-endian \
@@ -123,7 +132,7 @@ endef
 
 $(foreach c_file,$(SYSCFG_C_FILES),$(eval $(call C_RULE,$(c_file))))
 
-app_Profiles_app_dev_info.obj: ../../app/Profiles/app_dev_info.c $(SYSCFG_H_FILES)
+app_Profiles_app_dev_info.obj: ../../app/Profiles/app_dev_info.c mono_flags.stamp $(SYSCFG_H_FILES)
 	@ echo Building $@
 	$(V) $(CC) $(CFLAGS) -c $< -o $@
 
@@ -315,7 +324,7 @@ common_config_hci_supported_cmd.obj: $(SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR)/s
 	@ echo Building $@
 	$(V) $(CC) $(CFLAGS) -c $< -o $@
 
-app_monolith_pack_model.obj: ../../app/monolith/pack_model.c ../../app/monolith/pack_model.h ../../app/monolith/monolith_gatt.h $(SYSCFG_H_FILES)
+app_monolith_pack_model.obj: ../../app/monolith/pack_model.c mono_flags.stamp ../../app/monolith/pack_model.h ../../app/monolith/monolith_gatt.h $(SYSCFG_H_FILES)
 	@ echo Building $@
 	$(V) $(CC) $(CFLAGS) -c $< -o $@
 
@@ -323,7 +332,11 @@ app_monolith_monolith_gatt.obj: ../../app/monolith/monolith_gatt.c ../../app/mon
 	@ echo Building $@
 	$(V) $(CC) $(CFLAGS) -c $< -o $@
 
-app_monolith_app_monolith.obj: ../../app/monolith/app_monolith.c ../../app/monolith/pack_model.h ../../app/monolith/monolith_gatt.h $(SYSCFG_H_FILES)
+app_monolith_app_monolith.obj: ../../app/monolith/app_monolith.c mono_flags.stamp ../../app/monolith/pack_bus.h ../../app/monolith/pack_model.h ../../app/monolith/monolith_gatt.h $(SYSCFG_H_FILES)
+	@ echo Building $@
+	$(V) $(CC) $(CFLAGS) -c $< -o $@
+
+app_monolith_pack_bus.obj: ../../app/monolith/pack_bus.c ../../app/monolith/pack_bus.h ../../app/monolith/pack_model.h $(SYSCFG_H_FILES)
 	@ echo Building $@
 	$(V) $(CC) $(CFLAGS) -c $< -o $@
 

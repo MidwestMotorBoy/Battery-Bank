@@ -119,6 +119,32 @@ typedef struct
     uint8_t  auto_full_charge_days;
 } MonoSettings;
 
+/* Pack Life (spec 4.9), already condensed from the gauge's lifetime blocks. */
+typedef struct
+{
+    uint16_t manufacture_date;
+    uint16_t runtime_2h;
+    uint16_t band_2h[7];        /* UT, LT, STL, RT, STH, HT, OT */
+    uint16_t cell_max_mv;
+    uint16_t cell_min_mv;
+    uint16_t max_delta_cell_mv;
+    int16_t  max_charge_ma;
+    int16_t  max_discharge_ma;
+    int8_t   max_temp_cell_c;
+    int8_t   min_temp_cell_c;
+    int8_t   max_temp_fet_c;
+    uint8_t  shutdowns;
+    uint16_t full_charges;
+    uint16_t safety_events;
+    uint16_t last_safety_cycle;
+    uint16_t qmax_updates;
+    uint8_t  max_balance_time_2h;
+    uint8_t  life_flags;        /* bit 0 COLLECTING */
+} MonoLife;
+
+/* The gauge's own "never measured" values: what the app shows as not recorded. */
+void MonoLife_init(MonoLife *l);
+
 typedef struct
 {
     /* Status */
@@ -148,6 +174,8 @@ typedef struct
     uint8_t  soh_pct;
     uint8_t  gauge_status;
     uint16_t cell_delta_mv;
+
+    MonoLife life;
 
     MonoSettings settings;
 

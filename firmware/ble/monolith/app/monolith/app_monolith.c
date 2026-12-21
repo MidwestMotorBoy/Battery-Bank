@@ -24,6 +24,9 @@
 
 #include "monolith_gatt.h"
 #include "pack_model.h"
+#if MONO_GAUGE
+#include "pack_bus.h"
+#endif
 
 /* ---- Tunables ------------------------------------------------------------ */
 #define TICK_MS                     1000
@@ -34,6 +37,11 @@
 #define PAIRING_WINDOW_S            120     /* spec 6 */
 #define RESET_DELAY_MS              300     /* lets the Command Result go out first */
 #define DROP_DELAY_MS               300
+#define GAUGE_FAULT_AFTER_S         5       /* no good gauge read for this long sets GAUGE_FAULT */
+
+#ifndef MONO_GAUGE
+#define MONO_GAUGE 0
+#endif
 
 /* Dev builds also open the pairing window for 2 minutes after every reset,
  * so a phone that lost its bond can pair again without a cable (stage 3
@@ -260,6 +268,247 @@ static void dropLink(void)
     }
 }
 
+/* ---- Gauge (MONO_GAUGE builds) -------------------------------------------- */
+#if MONO_GAUGE
+static uint32_t gaugeSeqSeen;
+static uint32_t gaugeLastOkS;
+static bool     gaugeEverOk;
+static uint32_t gaugeOkSeen, gaugeFailSeen;
+
+/* Cell temperature from DAStatus2 TS1..TS4. A reading outside -40..+125 degC
+ * is an open or shorted thermistor (board 2 has none fitted): BROKEN plus the
+ * fault-mask bit, which the app shows as a sensor fault. */
+static void applyCellTemp(int slot, int16_t dc)
+{
+    if (dc < -400 || dc > 1250)
+    {
+        pack.temp_dc[slot] = MONO_S16_BROKEN;
+        pack.temp_fault_mask |= (uint16_t)(1u << slot);
+    }
+    else if (!(pack.temp_fault_mask & (1u << slot)))
+    {
+        pack.temp_dc[slot] = dc;
+    }
+}
+
+static uint8_t gaugeStatusBits(const BusSnapshot *g)
+{
+    uint8_t b = 0;
+    uint32_t s = g->safety_status;
+    if (!(g->operation_status & GS_OP_CHG))                         b |= 1u << 0;   /* FET_CHG_OFF */
+    if (!(g->operation_status & GS_OP_DSG))                         b |= 1u << 1;   /* FET_DSG_OFF */
+    if (s & (GS_SAFE_OTC | GS_SAFE_OTD | GS_SAFE_OTF))              b |= 1u << 2;   /* OVERTEMP */
+    if (s & (GS_SAFE_UTC | GS_SAFE_UTD))                            b |= 1u << 3;   /* UNDERTEMP */
+    if (s & (GS_SAFE_COV | GS_SAFE_COVL))                           b |= 1u << 4;   /* CELL_OV */
+    if (s & (GS_SAFE_CUV | GS_SAFE_CUVC))                           b |= 1u << 5;   /* CELL_UV */
+    if (s & (GS_SAFE_OCC1 | GS_SAFE_OCC2 | GS_SAFE_OCD1 | GS_SAFE_OCD2 |
+             GS_SAFE_AOLD | GS_SAFE_AOLDL | GS_SAFE_ASCC | GS_SAFE_ASCCL |
+             GS_SAFE_ASCD | GS_SAFE_ASCDL | GS_SAFE_OCDL))          b |= 1u << 6;   /* OVERCURRENT */
+    /* IMPEDANCE_TRACK_NOT_LEARNED: the sealed gauge has no direct "learned"
+     * flag, so: IT updates off (GaugingStatus QEN = 0), or the lifetime
+     * counters say QMax has never been updated. */
+    if (!(g->gauging_status & GS_GAUGE_QEN) || (g->lifeValid && g->life.qmax_updates == 0))
+    {
+        b |= 1u << 7;
+    }
+    return b;
+}
+
+/* USB-C port state from the TPS25751 registers. power_dw stays 0: nothing on
+ * this board measures port power yet (the BQ25756's ADC, behind the TPS25751's
+ * I2Cc, is the next step). */
+static void applyPort(int i, const BusPort *bp)
+{
+    MonoPort *mp = &pack.port[i];
+    uint8_t before = mp->state;
+    uint8_t keep = mp->flags & PF_PRIORITY;
+
+    mp->flags = keep;
+    mp->contract_mv = 0;
+    mp->contract_ma = 0;
+    mp->power_dw = 0;
+
+    if (!bp->online)
+    {
+        mp->state = PORT_FAULT;     /* not answering, or not in 'APP ' mode (no configuration loaded) */
+    }
+    else if (!(bp->status & PD_ST_PLUG_PRESENT))
+    {
+        mp->state = PORT_DETACHED;
+    }
+    else
+    {
+        bool source = (bp->status & PD_ST_PORT_SOURCE) != 0;
+        bool vbus   = PD_ST_VBUS(bp->status) != 0;
+        mp->state = !vbus ? PORT_ATTACHED_NO_POWER : (source ? PORT_SOURCING : PORT_SINKING);
+
+        if (vbus && PD_PS_TYPEC_CURRENT(bp->power_status) == 3)
+        {
+            uint32_t pdo = source ? bp->src_pdo : bp->active_pdo;
+            uint32_t rdo = source ? bp->partner_rdo : bp->active_rdo;
+            mp->flags |= PF_PD_CONTRACT;
+            if ((pdo >> 30) == 0)       /* fixed supply PDO; fixed RDO */
+            {
+                mp->contract_mv = (uint16_t)(((pdo >> 10) & 0x3FF) * 50u);
+                mp->contract_ma = (uint16_t)(((rdo >> 10) & 0x3FF) * 10u);
+            }
+            else if ((pdo >> 30) == 3)  /* augmented (PPS) PDO; PPS RDO */
+            {
+                mp->contract_mv = (uint16_t)(((rdo >> 9) & 0xFFF) * 20u);
+                mp->contract_ma = (uint16_t)((rdo & 0x7F) * 50u);
+            }
+        }
+        else if (vbus)
+        {
+            static const uint16_t typecMa[3] = { 500, 1500, 3000 };
+            mp->contract_mv = 5000;
+            mp->contract_ma = typecMa[PD_PS_TYPEC_CURRENT(bp->power_status)];
+        }
+    }
+
+    bool wasOff = (before == PORT_DETACHED || before == PORT_FAULT);
+    bool isOn   = (mp->state != PORT_DETACHED && mp->state != PORT_FAULT);
+    if (wasOff && isOn && pack.uptime_s > 2)
+    {
+        /* Spec 6: a cable plugged into either port opens the pairing window. */
+        pairingUntilS = pack.uptime_s + PAIRING_WINDOW_S;
+        monoLog("Port %d attached: pairing window open", i + 1);
+    }
+    if (mp->state != before && (mp->state == PORT_FAULT))
+    {
+        monoLog("Port %d PD controller: mode %08lx, I2C %d", i + 1,
+                (unsigned long)bp->mode, bp->lastError);
+    }
+}
+
+static void applyPorts(const BusSnapshot *g)
+{
+    for (int i = 0; i < 2; i++)
+    {
+        applyPort(i, &g->port[i]);
+    }
+    bool sink = pack.port[0].state == PORT_SINKING || pack.port[1].state == PORT_SINKING;
+    bool src  = pack.port[0].state == PORT_SOURCING || pack.port[1].state == PORT_SOURCING;
+    pack.power_state = (sink && src) ? PS_S4_PASS_THROUGH :
+                       sink ? PS_S0_CHARGING : src ? PS_S1_SOURCING : PS_S2_IDLE;
+}
+
+static void applyGauge(void)
+{
+    BusSnapshot g;
+    Bus_get(&g);
+    if (g.seq == gaugeSeqSeen)
+    {
+        return;
+    }
+    gaugeSeqSeen = g.seq;
+    applyPorts(&g);
+
+    if (g.online)
+    {
+        if (!gaugeEverOk)
+        {
+            if (!(g.statusValid && g.slowValid))
+            {
+                return;     /* first pass only partly read: wait for a full one */
+            }
+            monoLog("Gauge online: %u mV, %u %%", g.voltage_mv, g.rsoc_pct);
+        }
+        gaugeEverOk  = true;
+        gaugeLastOkS = pack.uptime_s;
+
+        pack.soc_pct       = (uint8_t)(g.rsoc_pct > 100 ? 100 : g.rsoc_pct);
+        pack.pack_mv       = g.voltage_mv;
+        pack.pack_ma       = g.current_ma;
+        for (int i = 0; i < 4; i++)
+        {
+            pack.cell_mv[i] = g.cell_mv[i];
+        }
+        /* RemainingCapacity is mAh (BatteryMode CAPM = 0); energy uses the
+         * present pack voltage: mAh x mV / 1e5 = 0.1 Wh. */
+        uint32_t dwh = ((uint32_t)g.remaining_mah * g.voltage_mv) / 100000u;
+        pack.remaining_dwh     = dwh > 0xFFFE ? 0xFFFE : (uint16_t)dwh;
+        pack.time_to_empty_min = g.avg_tte_min;
+        pack.full_charge_mah   = g.full_charge_mah;
+
+        /* Time to the active charge limit, not the gauge's time to 100 %. */
+        pack.time_to_full_min = MONO_U16_NA;
+        if (g.current_ma > 50 && g.full_charge_mah > 0)
+        {
+            uint8_t limit = pack.full_once_pending ? 100 : pack.settings.max_soc_pct;
+            uint32_t target = (uint32_t)g.full_charge_mah * limit / 100u;
+            if (target > g.remaining_mah)
+            {
+                uint32_t mins = (target - g.remaining_mah) * 60u / (uint32_t)g.current_ma;
+                pack.time_to_full_min = mins > 0xFFFE ? 0xFFFE : (uint16_t)mins;
+            }
+            else
+            {
+                pack.time_to_full_min = 0;
+            }
+        }
+
+        if (g.statusValid)
+        {
+            for (int c = 0; c < 4; c++)
+            {
+                applyCellTemp(T_CELL1 + c, g.temp_dc[1 + c]);
+            }
+            pack.temp_dc[T_GAUGE_DIE] = g.temp_dc[0];
+            pack.gauge_status = gaugeStatusBits(&g);
+            if (g.operation_status & GS_OP_CB)
+            {
+                pack.flags |= SF_BALANCING;
+            }
+            else
+            {
+                pack.flags &= (uint16_t)~SF_BALANCING;
+            }
+        }
+        if (g.slowValid)
+        {
+            pack.cycle_count = g.cycle_count;
+            pack.design_mah  = g.design_mah;
+            /* SBS 0x4F: low byte is SOH in % of design capacity (TRM 14.41;
+             * check the layout on hardware, as firmware-interface.md says). */
+            uint8_t soh = (uint8_t)(g.soh_raw & 0xFF);
+            pack.soh_pct = soh > 100 ? 100 : soh;
+        }
+        if (g.lifeValid)
+        {
+            pack.life = g.life;
+        }
+        pack.flags &= (uint16_t)~SF_GAUGE_FAULT;
+    }
+
+    if (!g.online && !gaugeEverOk && g.failedReads == 1)
+    {
+        monoLog("Gauge not answering (I2C status %d)", g.lastError);
+    }
+    if (!g.online && gaugeEverOk && pack.uptime_s - gaugeLastOkS >= GAUGE_FAULT_AFTER_S)
+    {
+        if (!(pack.flags & SF_GAUGE_FAULT))
+        {
+            monoLog("Gauge stopped answering (I2C status %d)", g.lastError);
+        }
+        pack.flags |= SF_GAUGE_FAULT;
+    }
+
+    /* Gauge Health and Pack Life are read-only characteristics: keep their
+     * values current for the next read. */
+    if (g.okReads != gaugeOkSeen || g.failedReads != gaugeFailSeen)
+    {
+        uint8_t buf[MONO_LEN_PACK_LIFE];
+        uint16_t n = Mono_encodeGaugeHealth(&pack, buf);
+        MonoGatt_setValue(MONO_CHAR_GAUGE_HEALTH, buf, n);
+        n = Mono_encodePackLife(&pack, buf);
+        MonoGatt_setValue(MONO_CHAR_PACK_LIFE, buf, n);
+        gaugeOkSeen   = g.okReads;
+        gaugeFailSeen = g.failedReads;
+    }
+}
+#endif /* MONO_GAUGE */
+
 static void monoTick(char *pData)
 {
     (void)pData;
@@ -271,6 +520,9 @@ static void monoTick(char *pData)
     }
 
     pairingUpdate();
+#if MONO_GAUGE
+    applyGauge();
+#endif
 
     if (connHandle != LINKDB_CONNHANDLE_INVALID)
     {
@@ -533,6 +785,15 @@ bStatus_t Monolith_start(void)
 
     MonoPack_init(&pack);
     settingsLoad();
+#if MONO_GAUGE
+    /* GAUGE_FAULT stays set until the first good read, so the app never
+     * takes the stand-in values from MonoPack_init for real ones. */
+    pack.flags |= SF_GAUGE_FAULT;
+    if (!Bus_start())
+    {
+        monoLog("Gauge task failed to start");
+    }
+#endif
 
     status = MonoGatt_addServices();
     if (status != SUCCESS)
