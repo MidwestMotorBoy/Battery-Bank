@@ -4,14 +4,14 @@ The pack's Bluetooth firmware: the Monolith GATT from [`docs/app/ble-gatt-spec.m
 
 Started from TI's `data_stream` example (LPF3 SDK 9.23, peripheral only). The TI files under `app/` and `common/` are kept close to the SDK's so SDK updates stay easy to merge. Our code is in `app/monolith/`.
 
-## Status: bring-up stage 3 (real gauge and port data, not yet run on hardware)
+## Status: bring-up stage 3, running on board 2
 
 | Stage | What | State |
 |---|---|---|
-| 1 | BLE stack on P0's pins, advertising as `Monolith` | built, not yet flashed |
-| 2 | Full Monolith GATT table, pairing window, Settings in flash, Commands | built, not yet flashed |
-| 3a | Gauge over I2C: SBS readings, status registers, DAStatus2 temperatures, capacity/cycles/SOH, lifetime data (Pack Life) | built, not yet run |
-| 3b | TPS25751 port state, role and contract; cable-attach pairing window | built, not yet run |
+| 1 | BLE stack on P0's pins, advertising as `Monolith` | runs on board 2 (2026-12-20) |
+| 2 | Full Monolith GATT table, pairing window, Settings in flash, Commands | runs; read/notify checked from a PC, writes and pairing not yet |
+| 3a | Gauge over I2C: SBS readings, status registers, DAStatus2 temperatures, capacity/cycles/SOH, lifetime data (Pack Life) | runs on board 2 (unconfigured gauge, no cells) |
+| 3b | TPS25751 port state, role and contract; cable-attach pairing window | runs; board 2's controllers aren't configured yet, so both ports read FAULT |
 | next | Port power (`power_dw`, from the BQ25756 ADC behind the TPS25751s), charge control, ship mode, OTA | not started |
 
 **Two builds.** `MONO_GAUGE=1` (the default) reads the bus; `MONO_GAUGE=0` never opens I2C and shows the stand-in values from `MonoPack_init()` (50 %, 14.8 V, idle, ports detached).
@@ -42,6 +42,21 @@ The flash target always uses `targets/p0_cc2340r53_xds110_target_power.ccxml` an
 
 On this PC, Windows Smart App Control has blocked DSLite from loading TI's probe driver (`tixds510cs_dap.dvr`, "An Application Control policy has blocked this file"), on and off since October and every time on 2026-12-20. If you see that, it's the PC, not the board.
 
+### Board 2 check, 2026-12-20
+
+Flashed over J301 (first time with `firmware/tools/cc23_first_flash.ps1 -Image ble/monolith/freertos/ticlang/monolith_ble.out`, since a blank module boots with debug closed; `gmake -C ble monolith-flash` after that). Read from a Windows PC with Python `bleak`: advertises as `Monolith`; services GAP, GATT with Service Changed `0x2A05`, DIS, Battery, Monolith (all ten characteristics); MTU 65; Status notified 5 times in 12 s.
+
+| Record | Read | Meaning |
+|---|---|---|
+| Protocol Version | `01 01 00 01 00 02 cd 01` | protocol 1.1, fw 0.1.0, hw 2, build 461 |
+| Status | 57 mV, cells 57/0/0/0 mV, SOC 0, flags `0x2208` | no cells on the gauge's BAT side; SENSORS_DEGRADED, PAIRING_WINDOW (no bonds), LOW_SOC; GAUGE_FAULT clear |
+| Temperatures | cells 1–4 `0x7FFF`, gauge die 18.6 °C, fault mask `0x000F` | no thermistors fitted, as expected |
+| Ports | both `FAULT` | port 1 controller in `PTCH` mode (no configuration loaded); port 2 doesn't answer at 0x21 |
+| Gauge Health | FCC 145, design 4400 mAh, SOH 91 %, status `0xAB` | factory gauge data flash; FETs off, UNDERTEMP, CELL_UV, not learned |
+| Pack Life | not recorded (LF_EN off) | factory gauge |
+
+The first image crashed one second after boot: `applyGauge()` put a 212-byte snapshot on the BLEAppUtil task's 1 KB stack and the stack-overflow hook fired (found by halting the core: PC in `AssertHandler`, LR in `vApplicationStackOverflowHook`). Fixed by making the snapshot static and giving that task 1.5 KB.
+
 ## What it does
 
 - **Advertising** (spec §2): flags + Battery Service `0x180F`; scan response with the complete name `Monolith` and the Monolith service UUID. TI's default advertising interval for now (spec's idle 1–1.25 s is a later power task).
@@ -55,7 +70,7 @@ On this PC, Windows Smart App Control has blocked DSLite from loading TI's probe
 - **Pins**: the same safe states as `boards/p0.syscfg` (CHG_INH high, EN_5V1/2 low, 3V3_SLEEP high, IRQ_N input); log on UART0 TX DIO18 → J301 pin 6, 115200 8N1.
 - **Board init**: SysConfig's LaunchPad external-flash shutdown is turned off. With the MHA package it bit-bangs DIO21 (3V3_SLEEP), DIO18, DIO16 and DIO15 at boot and then leaves DIO21 unconfigured. The NoRTOS P0 builds still have it.
 
-Memory: about 195 KB flash of 500 KB, 55 KB RAM of 64 KB (40 KB of it the FreeRTOS heap).
+Memory: about 195 KB flash of 500 KB, 55 KB RAM of 64 KB (40 KB of it the FreeRTOS heap). Task stacks: BLEAppUtil 1.5 KB (TI default 1 KB was too small), I2C bus task 1.5 KB.
 
 ## Checking it
 

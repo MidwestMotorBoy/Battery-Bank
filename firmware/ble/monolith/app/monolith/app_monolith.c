@@ -395,7 +395,9 @@ static void applyPorts(const BusSnapshot *g)
 
 static void applyGauge(void)
 {
-    BusSnapshot g;
+    /* Static: 212 bytes is too much for the BLEAppUtil task's stack (it
+     * overflowed there on board 2). Only this task calls applyGauge. */
+    static BusSnapshot g;
     Bus_get(&g);
     if (g.seq == gaugeSeqSeen)
     {
@@ -732,7 +734,8 @@ void MonoApp_onCcc(char *pMsg)
             sendTemps(buf);
             break;
         case MONO_CHAR_DEBUG_LOG:
-            monoLog("Monolith fw %d.%d.%d, stand-in data", MONO_FW_MAJOR, MONO_FW_MINOR, MONO_FW_PATCH);
+            monoLog("Monolith fw %d.%d.%d, %s", MONO_FW_MAJOR, MONO_FW_MINOR, MONO_FW_PATCH,
+                    MONO_GAUGE ? "gauge on I2C" : "stand-in data");
             break;
         default:
             break;
