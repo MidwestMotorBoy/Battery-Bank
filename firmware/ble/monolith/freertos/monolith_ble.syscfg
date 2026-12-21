@@ -1,0 +1,152 @@
+/**
+ * Monolith pack firmware, BLE build, production P0 (U301 CC2340R5MODA).
+ *
+ * Started from TI's data_stream example (LPF3 SDK 9.23, peripheral only) and
+ * moved from the LaunchPad onto P0's pins. Pins are the same as
+ * boards/p0.syscfg: every output comes up in its safe state, the log UART is
+ * TX only on DIO18 (J301 pin 6), I2C0 on DIO6/DIO8.
+ *
+ * @cliArgs --device "CC2340R5MODA" --package "MHA" --part "Default" --rtos "freertos" --product "simplelink_lowpower_f3_sdk@9.23.00.27"
+ * @versions {"tool":"1.26.4+4796"}
+ */
+
+const FreeRTOS = scripting.addModule("/freertos/FreeRTOS");
+const Settings = scripting.addModule("/ti/posix/freertos/Settings");
+const ble      = scripting.addModule("/ti/ble/ble");
+const CCFG     = scripting.addModule("/ti/devices/CCFG");
+const rfdesign = scripting.addModule("/ti/devices/radioconfig/rfdesign");
+const RCL      = scripting.addModule("/ti/drivers/RCL");
+const Power    = scripting.addModule("/ti/drivers/Power");
+const RNG      = scripting.addModule("/ti/drivers/RNG");
+const NVS      = scripting.addModule("/ti/drivers/NVS");
+const GPIO     = scripting.addModule("/ti/drivers/GPIO");
+const I2C      = scripting.addModule("/ti/drivers/I2C");
+const Display  = scripting.addModule("/ti/display/Display");
+
+/* ---- FreeRTOS: the R53 memory (64 KB RAM), same heap as TI's R53 examples */
+FreeRTOS.heapSize       = 0x0000A000;
+FreeRTOS.maxPriorities  = 10;
+FreeRTOS.timerStackSize = 0x00000190;
+FreeRTOS.idleStackSize  = 0x00000130;
+system.getScript("/ti/ble/.meta/ble_common.js").configureTimerTaskPriority(FreeRTOS);
+
+/* ---- BLE: one connection, peripheral only ------------------------------- */
+ble.deviceRole          = "PERIPHERAL_CFG";
+ble.basicBLE            = true;
+ble.disDevBySerUuid     = true;
+ble.maxConnNum          = 1;
+ble.deviceName          = "Monolith";
+ble.numOfAdvSets        = 1;
+ble.maxNumPrepareWrites = 10;
+
+/* Pairing (ble-gatt-spec.md section 6): LE Secure Connections, Just Works,
+ * bonding, up to 4 bonds. The pairing window is enforced in app code. */
+ble.bondPairing        = "GAPBOND_PAIRING_MODE_WAIT_FOR_REQ";
+ble.bondIOCaps         = "GAPBOND_IO_CAP_NO_INPUT_NO_OUTPUT";
+ble.bondMITMProtection = false;
+ble.bonding            = true;
+ble.secureConn         = "GAPBOND_SECURE_CONNECTION_ONLY";
+ble.maxBonds           = 4;
+ble.maxCharCfg         = 4;   /* SDK maximum; the app re-subscribes on every connect anyway */
+
+/* Advertising (spec section 2): flags + Battery Service 0x180F; the scan
+ * response carries the complete name and the Monolith service UUID
+ * DDE70001-422D-4970-B281-8D5F2C2119C3 (written here byte-reversed). */
+ble.advSet1.advData1.GAP_ADTYPE_FLAGS            = true;
+ble.advSet1.advData1.advertisingFlags            = ["GAP_ADTYPE_FLAGS_BREDR_NOT_SUPPORTED","GAP_ADTYPE_FLAGS_GENERAL"];
+ble.advSet1.advData1.GAP_ADTYPE_16BIT_COMPLETE   = true;
+ble.advSet1.advData1.numOfUUIDs16Complete        = 1;
+ble.advSet1.advData1.UUID016Complete             = 0x180F;
+ble.advSet1.scanRes1.GAP_ADTYPE_LOCAL_NAME_COMPLETE = true;
+ble.advSet1.scanRes1.GAP_ADTYPE_128BIT_COMPLETE  = true;
+ble.advSet1.scanRes1.numOfUUIDs128Complete       = 1;
+ble.advSet1.scanRes1.UUID0128Complete            = system.utils.bigInt("C319212C5F8D81B270492D420100E7DD", 16);
+
+/* ---- RF design: defaults for the CC2340R5MODA module ------------------- */
+
+/* ---- Bonds in internal flash (TI's default place for the R53 map) ------- */
+const nvs = NVS.addInstance();
+nvs.$name                     = "CONFIG_NVSINTERNAL";
+nvs.internalFlash.regionBase  = system.getScript("/ti/ble/ble_common.js").getBondNVBaseAddress();
+nvs.internalFlash.regionSize  = 0x3000;
+
+RNG.rngReturnBehavior = "RNG_RETURN_BEHAVIOR_BLOCKING";
+
+/* ---- Log: TX only on DIO18 -> J301 pin 6, 115200 8N1 -------------------- */
+const log = Display.addInstance();
+log.$name                                = "CONFIG_Display_0";
+log.enableANSI                           = false;
+log.uartBufferSize                       = 128;
+log.uart.$name                           = "CONFIG_UART2_0";
+log.uart.dataDirection                   = "Send Only";
+log.uart.uart.$assign                    = "UART0";
+log.uart.uart.txPin.$assign              = "DIO18";
+log.uart.txPinInstance.initialOutputState = "High";
+log.uart.txPinInstance.$name             = "CONFIG_PIN_UART_TX";
+
+/* ---- Outputs: same safe states as boards/p0.syscfg ---------------------- */
+
+/* DIO24 CHG_INH: high = both chargers inhibited. Never driven low here. */
+const chgInh = GPIO.addInstance();
+chgInh.$name              = "CONFIG_GPIO_CHG_INH";
+chgInh.mode               = "Output";
+chgInh.initialOutputState = "High";
+chgInh.outputStrength     = "High";
+chgInh.gpioPin.$assign    = "DIO24_A7";
+
+/* DIO3 EN_5V1, DIO4 EN_5V2: TPS62933 enables. Low = PP5V off. */
+const en5v1 = GPIO.addInstance();
+en5v1.$name              = "CONFIG_GPIO_EN_5V1";
+en5v1.mode               = "Output";
+en5v1.initialOutputState = "Low";
+en5v1.gpioPin.$assign    = "DIO3_X32P";
+
+const en5v2 = GPIO.addInstance();
+en5v2.$name              = "CONFIG_GPIO_EN_5V2";
+en5v2.mode               = "Output";
+en5v2.initialOutputState = "Low";
+en5v2.gpioPin.$assign    = "DIO4_X32N";
+
+/* DIO21 3V3_SLEEP: TPS62177 SLEEP. High = normal mode. */
+const sleep3v3 = GPIO.addInstance();
+sleep3v3.$name              = "CONFIG_GPIO_3V3_SLEEP";
+sleep3v3.mode               = "Output";
+sleep3v3.initialOutputState = "High";
+sleep3v3.gpioPin.$assign    = "DIO21_A10";
+
+/* DIO11 IRQ_N: wire-OR of both TPS25751 IRQs and the gauge BTP, external pull-up. */
+const irqN = GPIO.addInstance();
+irqN.$name            = "CONFIG_GPIO_IRQ_N";
+irqN.mode             = "Input";
+irqN.pull             = "None";
+irqN.interruptTrigger = "Falling Edge";
+irqN.gpioPin.$assign  = "DIO11";
+
+/* ---- I2C0: gauge 0x0B, TPS25751A 0x20 / 0x21; external pull-ups --------- */
+const i2cBus = I2C.addInstance();
+i2cBus.$name              = "CONFIG_I2C_BUS";
+i2cBus.i2c.$assign        = "I2C0";
+i2cBus.i2c.sclPin.$assign = "DIO6_A1_AR+";
+i2cBus.i2c.sdaPin.$assign = "DIO8";
+
+/* ---- CCFG: as boards/p0.syscfg ------------------------------------------ */
+CCFG.srcClkLF          = "LF RCOSC";
+CCFG.ccfgTemplate.$name = "ti_devices_CCFG_CCFGCC23X0Template0";
+CCFG.bldrSetting       = "Default FCFG bootloader, with CCFG settings";
+CCFG.bldrEnabled       = true;
+CCFG.pinTriggerEnabled = false;
+CCFG.allowDebugPort      = true;
+CCFG.allowChipErase      = true;
+CCFG.debugAuthorization  = "Debug always allowed";
+CCFG.debugAllowBldr      = true;
+CCFG.writeEraseProt_mainSectors0_31   = 0xFFFFFFFF;
+CCFG.writeEraseProt_mainSectors32_255 = 0xFFFFFFFF;
+
+/* ---- Board init: no LaunchPad external-flash shutdown ------------------- */
+/* With a device (not a board) selected, SysConfig still generates
+ * Board_shutDownExtFlash(), which bit-bangs a SPI byte on the LaunchPad's
+ * flash pins. For the MHA package those are DIO21 (3V3_SLEEP on P0, pulsed
+ * low and then left unconfigured), DIO18 (UART_TX), DIO16 and DIO15. P0 has
+ * no external flash, so turn the board init functions off. */
+const Board = scripting.addModule("/ti/drivers/Board");
+Board.generateInitializationFunctions = false;
