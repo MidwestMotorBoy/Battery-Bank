@@ -450,6 +450,12 @@ class Run:
                 self.step_name, self.tag = step.name, getattr(step, "tag", "")
                 if self.state["step_t0"] is None:
                     self.state["step_t0"] = self.clock.now()
+                    fresh = self.state.pop("fresh_rest_s", None)
+                    if fresh is not None and isinstance(step, Rest):
+                        # restart-rest: a rest that is cut short to `fresh` seconds of new, unbroken logging
+                        self.state["step_t0"] -= max(0.0, step.seconds - fresh)
+                        self.report.setdefault("rests_restarted", []).append(
+                            {"step": step.name, "fresh_s": fresh, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
                 self._save("running")
                 self.say(f"[{self.state['step'] + 1}/{len(plan)}] {step.name}")
                 step.run(self)
@@ -881,8 +887,16 @@ class Gpcchem:
 
     def run(self, r: Run) -> None:
         from . import gpcchem
-        out = gpcchem.pack(r.dir / "log.csv", r.dir / "gpcchem")
+        p = r.p
+        kw = dict(min_rest_in_file_min=p.get("gpcchem_min_rest_in_file_min", 115),
+                  min_rest_since_charge_h=p.get("gpcchem_min_rest_since_charge_h"))
+        out = gpcchem.pack(r.dir / "log.csv", r.dir / "gpcchem", **kw)
         r.report["gpcchem"] = out
+        if out.get("rest_since_charge_h") is not None and out["hours"] and \
+                gpcchem.rows_from_log(r.dir / "log.csv", True, ctx := {}) and ctx.get("filled"):
+            # a gap was cut out of the rest: also the variant with the gap filled, for if TI objects to (a)
+            r.report["gpcchem_filled"] = gpcchem.pack(r.dir / "log.csv", r.dir / "gpcchem",
+                                                      "monolith-p0-gpcchem-filled", fill_gaps=True, **kw)
 
 
 @dataclass

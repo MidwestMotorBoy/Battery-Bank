@@ -191,7 +191,29 @@ def cmd_off(a):
 
 
 def cmd_gpcchem(a):
-    print(json.dumps(gpcchem.pack(a.log, a.out), indent=1))
+    print(json.dumps(gpcchem.pack(a.log, a.out, fill_gaps=a.fill, min_rest_in_file_min=a.min_rest_min,
+                                  min_rest_since_charge_h=a.min_rest_since_charge_h,
+                                  cut_pauses=a.cut_pauses, name=a.name), indent=1))
+
+
+def cmd_restart_rest(a):
+    """Before a resume: the rest the run stopped in starts again with `minutes` of fresh logging."""
+    import shutil
+    from datetime import datetime
+    run_dir = Path(a.run_dir)
+    path = run_dir / "state.json"
+    state = json.loads(path.read_text())
+    plan = pack1_plan(cfgmod.Config(a.file))
+    step = plan[state["step"]]
+    if state["state"] == "running":
+        sys.exit("the run is marked running: stop it first")
+    if type(step).__name__ != "Rest":
+        sys.exit(f"step {state['step']} ({step.name}) is not a rest")
+    backup = run_dir / f"state.json.bak-{datetime.now():%Y%m%d-%H%M%S}"
+    shutil.copy2(path, backup)
+    state.update(step_t0=None, fresh_rest_s=a.minutes * 60)
+    path.write_text(json.dumps(state, indent=1))
+    print(f"{step.name}: restarts with {a.minutes:g} min of fresh rest at the next resume; old state in {backup.name}")
 
 
 def main(argv=None):
@@ -238,7 +260,17 @@ def main(argv=None):
     p = sub.add_parser("gpcchem", help="pack a run log for TI's GPCCHEM tool")
     p.add_argument("--log", required=True)
     p.add_argument("--out", required=True)
+    p.add_argument("--fill", action="store_true", help="fill a gap in the rest with a straight line (listed in a side file)")
+    p.add_argument("--min-rest-min", type=float, default=25)
+    p.add_argument("--min-rest-since-charge-h", type=float, default=2.0)
+    p.add_argument("--cut-pauses", action="store_true",
+                   help="cut a pause (load off) out of the discharge and close the time axis (listed in a side file)")
+    p.add_argument("--name", default="monolith-p0-gpcchem")
     p.set_defaults(fn=cmd_gpcchem)
+    p = sub.add_parser("restart-rest", help="before a resume: restart the rest the run stopped in, for --minutes")
+    p.add_argument("--run-dir", required=True)
+    p.add_argument("--minutes", type=float, required=True)
+    p.set_defaults(fn=cmd_restart_rest)
 
     a = ap.parse_args(argv)
     if a.cmd == "cal" and ((a.what == "voltage" and not a.cells) or (a.what == "current" and a.ma is None)

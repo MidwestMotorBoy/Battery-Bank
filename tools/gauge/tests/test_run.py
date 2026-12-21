@@ -565,3 +565,23 @@ def test_learning_rest_that_never_reports_stops_the_run(sim, cfg, tmp_path):
     run, state = learn(sim, cfg, tmp_path, 10 ** 7, 10 ** 7)      # the gauge never calls it relaxed
     assert state == "stopped" and "Update Status is 0x04" in run.state["reason"]
     assert not run.report.get("rests_ended_early")
+
+
+def test_a_restarted_rest_runs_only_its_fresh_minutes(ready):
+    sim, g, run = ready
+    g.set_mfg("FET_EN", True)
+    run.state.update(step=0, step_t0=None, state="aborted", fresh_rest_s=1800)
+    t = sim.t
+    assert run.execute([Rest("B2 rest after charge", 7500, tag="chem")]) == "done"
+    assert 1790 <= sim.t - t <= 1850
+    assert "fresh_rest_s" not in run.state and run.report["rests_restarted"][0]["fresh_s"] == 1800
+    assert holding(sim)
+
+
+def test_a_fresh_rest_flag_is_used_once(ready):
+    sim, g, run = ready
+    g.set_mfg("FET_EN", True)
+    run.state.update(step=0, step_t0=None, fresh_rest_s=60)
+    t = sim.t
+    assert run.execute([Rest("first", 300), Rest("second", 300)]) == "done"
+    assert 350 <= sim.t - t <= 400
