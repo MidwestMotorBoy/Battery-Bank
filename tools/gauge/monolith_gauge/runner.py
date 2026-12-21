@@ -738,17 +738,38 @@ class Charge:
 
 @dataclass
 class Rest:
+    """Load off, supply in the hold, the bench watched. `seconds` is the length, or with
+    `until_status` the ceiling: the rest then ends as soon as the gauge's own evidence says it has
+    taken the reading the rest is for (Update Status reached one of `until_status` while
+    GaugingStatus[REST] is set), but never before `min_s`. Read-only on the gauge."""
     name: str
     seconds: float
     tag: str = ""
+    until_status: tuple = ()
+    min_s: float = 1800
+    check_s: float = 300
 
     def run(self, r: Run) -> None:
         r.load.input(False)
         r.ensure_fets()
         r.hold()
+        next_check = r.step_t0 + self.min_s
         while r.clock.now() - r.step_t0 < self.seconds:   # step_t0 survives a restart
             r.wait(min(r.p["rest_poll_s"], max(1.0, self.seconds - (r.clock.now() - r.step_t0))))
             r.tick("rest")
+            if self.until_status and r.clock.now() >= next_check:
+                next_check = r.clock.now() + self.check_s
+                status = r.gauge.df_get("Update Status")
+                gs = r.gauge.gauging_status()
+                if status in self.until_status and gs["REST"]:
+                    rested = r.clock.now() - r.step_t0
+                    early = {"step": self.name, "update_status": f"{status:#04x}",
+                             "rested_min": round(rested / 60), "saved_min": round((self.seconds - rested) / 60),
+                             "gauging": {k: bool(gs[k]) for k in ("REST", "VOK", "QMAX", "OCVFR")}}
+                    r.report.setdefault("rests_ended_early", []).append(early)
+                    r.say(f"{self.name}: gauge reports Update Status {status:#04x} with REST set after "
+                          f"{early['rested_min']} min; rest ended {early['saved_min']} min before its ceiling")
+                    return
 
 
 @dataclass
@@ -888,8 +909,16 @@ class Gpcchem:
 
     def run(self, r: Run) -> None:
         from . import gpcchem
-        out = gpcchem.pack(r.dir / "log.csv", r.dir / "gpcchem")
+        p = r.p
+        kw = dict(min_rest_in_file_min=p.get("gpcchem_min_rest_in_file_min", 115),
+                  min_rest_since_charge_h=p.get("gpcchem_min_rest_since_charge_h"))
+        out = gpcchem.pack(r.dir / "log.csv", r.dir / "gpcchem", **kw)
         r.report["gpcchem"] = out
+        if out.get("rest_since_charge_h") is not None and out["hours"] and \
+                gpcchem.rows_from_log(r.dir / "log.csv", True, ctx := {}) and ctx.get("filled"):
+            # a gap was cut out of the rest: also the variant with the gap filled, for if TI objects to (a)
+            r.report["gpcchem_filled"] = gpcchem.pack(r.dir / "log.csv", r.dir / "gpcchem",
+                                                      "monolith-p0-gpcchem-filled", fill_gaps=True, **kw)
 
 
 @dataclass
@@ -965,10 +994,10 @@ def pack1_plan(cfg: cfgmod.Config, check_cycle: bool = False) -> list:
         ApplyConfig("B6 re-check data flash after the ChemID", "training"),
         EnableGauging("B7 enable gauging"),
         Charge("B8 charge to full", expect_fc=True, **chg),
-        Rest("B9 rest after charge", rest_c),
+        Rest("B9 rest after charge", rest_c, until_status=(0x05,), min_s=p["rest_min_s"], check_s=p["rest_check_s"]),
         ExpectStatus("B9 Qmax learned", (0x05,)),
         Discharge("B10 C/5 learning discharge", **learn),
-        Rest("B11 rest after discharge", rest_d),
+        Rest("B11 rest after discharge", rest_d, until_status=(0x06,), min_s=p["rest_min_s"], check_s=p["rest_check_s"]),
         ExpectStatus("B11 resistance learned", (0x06,)),
     ]
     if check_cycle:

@@ -289,6 +289,8 @@ class SimGauge(Transport):
         # learning
         self.rest_s = 0.0
         self.ocv_fresh = False
+        self.ocv_after_charge_s = 2 * 3600       # how long the simulated gauge needs to call a rest relaxed
+        self.ocv_after_discharge_s = 5 * 3600
         self.ocv_soc = None
         self.passed_mah = 0.0
         self.ra_done = False
@@ -436,7 +438,7 @@ class SimGauge(Transport):
             self._dsg_start_soc = None
         if not gauging:
             return
-        need = 2 * 3600 if soc > 0.9 else 5 * 3600
+        need = self.ocv_after_charge_s if soc > 0.9 else self.ocv_after_discharge_s
         if self.rest_s >= need and not self.ocv_fresh:
             self._take_ocv(soc)
 

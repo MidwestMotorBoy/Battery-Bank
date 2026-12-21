@@ -515,6 +515,58 @@ def test_a_short_ev2400_hang_in_a_rest_is_ridden_out(ready):
     assert holding(sim)
 
 
+# ---------------------------------------------------------------- learning-cycle rests end on the gauge's word
+
+def learn(sim, cfg, tmp_path, after_charge_s, after_discharge_s):
+    sim.gauge.ocv_after_charge_s, sim.gauge.ocv_after_discharge_s = after_charge_s, after_discharge_s
+    g = prepare(sim, cfg)
+    run = Run(Bench(g, sim.supply, sim.load), cfg, tmp_path, clock=sim.clock, hooks=HOOKS(sim), say=lambda *_: None)
+    return run, run.execute(pack1_plan(cfg))
+
+
+def rest_minutes(run, name):
+    ts = [float(r["t"]) for r in rows(run) if r["step"] == name]
+    return (max(ts) - min(ts)) / 60
+
+
+def test_learning_rests_end_when_the_gauge_reports_early(sim, cfg, tmp_path):
+    run, state = learn(sim, cfg, tmp_path, 2700, 2700)            # gauge relaxed after 45 min
+    assert state == "done" and run.report["update_status"][-1] == "0x06"
+    early = {e["step"]: e for e in run.report["rests_ended_early"]}
+    assert set(early) == {"B9 rest after charge", "B11 rest after discharge"}
+    assert early["B9 rest after charge"]["update_status"] == "0x05"
+    assert early["B11 rest after discharge"]["update_status"] == "0x06"
+    for e in early.values():
+        assert e["gauging"]["REST"] and 45 <= e["rested_min"] <= 51       # first check after the reading
+    assert rest_minutes(run, "B9 rest after charge") < 52
+    assert rest_minutes(run, "B11 rest after discharge") < 52
+    assert early["B11 rest after discharge"]["saved_min"] >= 250
+    # the ChemID-stage rests (B2, B4) are TI's fixed times, never shortened
+    assert rest_minutes(run, "B2 rest after charge") >= cfg.run["rest_after_charge_s"] / 60 - 1
+    assert rest_minutes(run, "B4 rest after discharge") >= cfg.run["rest_after_discharge_s"] / 60 - 1
+
+
+def test_learning_rests_never_end_before_the_minimum(sim, cfg, tmp_path):
+    run, state = learn(sim, cfg, tmp_path, 600, 600)              # gauge ready after only 10 min
+    assert state == "done"
+    for e in run.report["rests_ended_early"]:
+        assert 30 <= e["rested_min"] <= 31
+
+
+def test_learning_rests_run_to_the_ceiling_when_the_gauge_is_late(sim, cfg, tmp_path):
+    run, state = learn(sim, cfg, tmp_path, 8000, 19000)           # later than both ceilings
+    assert state == "done" and run.report["update_status"][-1] == "0x06"
+    assert not run.report.get("rests_ended_early")
+    assert rest_minutes(run, "B9 rest after charge") >= cfg.run["rest_after_charge_s"] / 60 - 1
+    assert rest_minutes(run, "B11 rest after discharge") >= cfg.run["rest_after_discharge_s"] / 60 - 1
+
+
+def test_learning_rest_that_never_reports_stops_the_run(sim, cfg, tmp_path):
+    run, state = learn(sim, cfg, tmp_path, 10 ** 7, 10 ** 7)      # the gauge never calls it relaxed
+    assert state == "stopped" and "Update Status is 0x04" in run.state["reason"]
+    assert not run.report.get("rests_ended_early")
+
+
 def test_a_restarted_rest_runs_only_its_fresh_minutes(ready):
     sim, g, run = ready
     g.set_mfg("FET_EN", True)
