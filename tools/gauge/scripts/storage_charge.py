@@ -168,11 +168,13 @@ def main(argv=None) -> int:
     ap.add_argument("--ovp-v", type=float, default=13.0)
     ap.add_argument("--ocp-a", type=float, default=1.0)
     ap.add_argument("--rest-min", type=float, default=10)
+    ap.add_argument("--finish", action="store_true",
+                    help="after an abort the safe state did not complete: only the end state and the logged rest")
     a = ap.parse_args(argv)
 
     cfg = job_config(cfgmod.Config(a.file), a)
     run_dir = Path(a.run_dir)
-    if (run_dir / "state.json").exists() and \
+    if not a.finish and (run_dir / "state.json").exists() and \
             json.loads((run_dir / "state.json").read_text())["state"] in ("done", "aborted", "stopped"):
         sys.exit(f"{run_dir} already holds a finished job: give a new one its own --run-dir")
     if a.sim:
@@ -201,6 +203,10 @@ def main(argv=None) -> int:
         End("S2 safe state: FETs off, supply at the cell sum", fets_off=True),
         RestRead(f"S3 {a.rest_min:.0f} min rest, FETs off", a.rest_min * 60),
     ]
+    if a.finish:
+        run.report.setdefault("finish", []).append({"before": run.state["state"], "reason": run.state["reason"]})
+        run.state.update(step=0, step_t0=None, state="new")
+        plan = [End("S2 safe state: FETs off, supply at the cell sum (finish)", fets_off=True), plan[-1]]
     state = run.execute(plan)
     if (run_dir / "log.csv").exists():
         run.report["energy"] = energy_in(run_dir / "log.csv", charge.name)
