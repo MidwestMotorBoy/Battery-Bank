@@ -83,4 +83,5 @@ What went wrong: the two bumpers stick out the same but aren't equally stiff. Th
 - `concepts/tilt.py`: rigid pack on two bumpers. It gives 0.72 and 3.26 mm for ede752e, against 0.75 and 3.5 mm in the 3D run. For the next version it gives about 1.7 and 2.2 mm, and roughly 80 % less tipping.
 - Board-edge lands moved back to 1.6 mm behind and 1.2 mm in front, so they only act as a last stop.
 - The wall in front of the board steps out 0.5 mm between the cushions. Overall size is unchanged.
+- 2026-12-23: the five lid screw posts now lean back until they are fully inside the wall (they ended in a flat 1.7 mm stub) and have a 2 mm fillet where they meet it. +0.2 g; holes, screws and seal unchanged.
 - Trade-off: with the honeycomb, an edge drop on the back corner, tilted 20 deg toward the port end, soaks up less before the hard part lands (about 50 % by eardrop.py, 58 % with a narrower honeycomb).

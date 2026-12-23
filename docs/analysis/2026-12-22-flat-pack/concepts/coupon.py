@@ -9,7 +9,7 @@ ccav=rnd(cav^rrect(cav.bounds()[0],cav.bounds()[2],-HALF,HALF,8.),1.9); cout=cca
 Z0=H0-FLOOR
 TSCR=FSCR
 def t_cup():
-    m=U(pz(cout,Z0,ZR),rim(ZR,cv=ccav,wb=WALL),ears(ZL,scr=TSCR)-pz(ccav.offset(LAND+.05,R_),ZR,ZL+1))-pz(ccav,H0,ZR+2)
+    m=U(pz(cout,Z0,ZR),rim(ZR,cv=ccav,wb=WALL),ears(ZL,scr=TSCR,cv=ccav,wb=WALL)-pz(ccav.offset(LAND+.05,R_),ZR,ZL+1))-pz(ccav,H0,ZR+2)
     return m-liproot(ccav)-fpil(ZL-PIL,ZL+1,.85,TSCR)
 def t_rim(bent): return rimlip(bent,cv=ccav)
 def t_lid(): return lid2(cv=ccav,scr=TSCR,wires=False)

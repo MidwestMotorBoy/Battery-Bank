@@ -136,11 +136,42 @@ fpil=lambda z0,z1,r,scr=None:U(*[pz(circ(x,y,r),z0,z1) for x,y in scr or FSCR])
 def inward(x,y,d):               # point d closer to the cavity
     c=np.array([(PR,np.clip(y,-1.5*PI,1.5*PI)) if x<10 else (PR+6,.75*y)][0]); v=c-(x,y); return np.array([x,y])+v/np.hypot(*v)*d
 def ears2(g=0.,scr=None): return csU(*[hull(circ(x,y,ER+g),circ(*inward(x,y,3.2),ER+g)) for x,y in scr or FSCR])
-def ears(z1,g=0.,scr=None):
-    o=[]
-    for x,y in scr or FSCR:
-        q=inward(x,y,3.2); f=inward(x,y,EOFF-.6); top=hull(circ(x,y,ER+g),circ(*q,ER+g)); o+=[pz(top,ZL-EH-g,z1),MF.batch_hull([pz(top,ZL-EH-g,ZL-EH-g+.1),pz(circ(*f,ER+g),ZL-EH-7-g,ZL-EH-6.9-g)])]
-    return U(*o)
+EAR_D,EAR_F=7.3,2.0      # the ear leans back at 37 deg until it is wholly inside the wall (no flat stub under it); radius of the fillet between ear and wall
+import functools, manifold3d as _m3
+@functools.lru_cache(None)
+def _ears(z1,g,scr,test,wb):
+    c0=TESTCAV[0] if test else cav; o=[]; zb=ZL-EH; L=EAR_D*7/(EOFF-.6); h=LAND-wb; zf=ZR-RIMT-h
+    U_=np.unique(np.round(np.r_[np.linspace(0,ER-.25,6),ER-np.array([.12,.05,.01]),ER+np.array([.01,.04,.1,.2,.35,.55,.8,1.1,1.5,1.9,2.4,2.9,3.4,3.9])],3)); U_=np.r_[-U_[:0:-1],U_]; Z_=np.unique(np.round(np.r_[np.arange(zb-L,ZR-.01,.35),zf,ZR-RIMT,zb,ZR],3))
+    for x,y in scr:
+        (ix,iy)=inward(x,y,1.)-np.array([x,y]); near=circ(*inward(x,y,3.6),11.); base=(fsh if not test else c0.offset(wb,R_))^near
+        o+=[pz(hull(circ(x,y,ER+g),circ(*inward(x,y,3.2),ER+g)),zb-g,z1)]; o.append(MF.batch_hull([pz(hull(circ(x,y,ER+g),circ(*inward(x,y,3.2),ER+g)),zb-g,zb-g+.1),pz(circ(*inward(x,y,EAR_D),ER+g),zb-L-g,zb-L-g+.1)]))
+        def top(cs):          # how far out the outline reaches at each U_, measured from the screw
+            r=np.full(len(U_),-9.)
+            for p in cs.to_polygons():
+                P=np.asarray(p)-(x,y); u=-P[:,0]*iy+P[:,1]*ix; v=-(P[:,0]*ix+P[:,1]*iy); u2,v2=np.roll(u,-1),np.roll(v,-1)
+                for k,q in enumerate(U_):
+                    m=((u-q)*(u2-q)<=0)&(np.abs(u2-u)>1e-9)
+                    if m.any(): r[k]=max(r[k],float((v+(q-u)/np.where(m,u2-u,1)*(v2-v))[m].max()))
+            return r
+        H=[]
+        for z in Z_:          # fillet between ear and wall as a height map over (u, z), so it is smooth and easy to mesh
+            d=max(0.,(zb-z)/L); e=hull(circ(*inward(x,y,EAR_D*d),ER),circ(*inward(x,y,3.2+(EAR_D-3.2)*d),ER)); k=min(1.,(z-zf)/h); w=base if k<=0 else csU(base,c0.offset(wb+h*k,R_)^near)
+            m=csU(w,e); f=m.offset(EAR_F,R_).offset(-EAR_F,R_); t1=top(f.offset(g,R_) if g else f); H.append(t1-(0 if g else .03))
+        H=np.array(H); DBG.append((U_,Z_,H)); nz,nu=H.shape; B=-9.5; pt=lambda u,v,z:(x-u*iy-v*ix,y+u*ix-v*iy,z)
+        V=[pt(U_[j],H[i,j],Z_[i]) for i in range(nz) for j in range(nu)]+[pt(U_[j],B,Z_[i]) for i in range(nz) for j in range(nu)]; n=nz*nu; T=[]
+        q=lambda a,b,c,d:T.extend([(a,b,c),(a,c,d)]); I=lambda i,j,k=0:i*nu+j+k*n
+        for i in range(nz-1):
+            for j in range(nu-1): q(I(i,j),I(i,j+1),I(i+1,j+1),I(i+1,j)); q(I(i,j,1),I(i+1,j,1),I(i+1,j+1,1),I(i,j+1,1))
+            q(I(i,0,1),I(i,0),I(i+1,0),I(i+1,0,1)); q(I(i,nu-1),I(i,nu-1,1),I(i+1,nu-1,1),I(i+1,nu-1))
+        for j in range(nu-1): q(I(0,j,1),I(0,j+1,1),I(0,j+1),I(0,j)); q(I(nz-1,j),I(nz-1,j+1),I(nz-1,j+1,1),I(nz-1,j,1))
+        mk=lambda t:MF(_m3.Mesh(np.asarray(V,np.float32),np.asarray(t,np.uint32))); m=mk(T)
+        if m.volume()<0: m=mk([(a,c,b) for a,b,c in T])
+        assert not m.is_empty(),m.status(); o.append(m)
+    o=U(*o); o.num_tri(); return o      # evaluated here: manifold crashed on the unevaluated tree
+TESTCAV=[None]; DBG=[]
+def ears(z1,g=0.,scr=None,cv=None,wb=WB):
+    if cv is not None: TESTCAV[0]=cv
+    return _ears(z1,g,tuple(map(tuple,scr or FSCR)),cv is not None,wb)
 def rim(z1,g=0.,cv=None,wb=WB):
     cv=cav if cv is None else cv; n=14; h=LAND-wb; return U(pz(cv.offset(LAND+g,R_),ZR-RIMT-g,z1),*[pz(cv.offset(wb+h*(i+1)/n+g,R_),ZR-RIMT-h*(n-i)/n-g,ZR-RIMT) for i in range(n)])
 VENT=(22.,0.); VENTR=1.5; VPR=6.35      # pressure vent, as on today's cap: 3 mm hole in the floor between cells and board, 12 mm ePTFE patch outside, grille in the bumper over it
@@ -211,7 +242,8 @@ def bump2(top):
     sl,bd=bump2_(top); return sl,bd-FC_(top)-backz
 def back(top): return (bump2_(top)[1]-FC_(top))^backz      # honeycomb cushion on the flat of the back; walls stand along x, like the board-face ones
           # the cushions replace the solid band on the board face
-cupo=lambda g:U(pz(fsh,FL0-1,ZR),rim(ZL,g),ears(ZL,g))                       # everything of the cup a band must clear
+@functools.lru_cache(None)
+def cupo(g): o=U(pz(fsh,FL0-1,ZR),rim(ZL,g),ears(ZL,g)); o.num_tri(); return o      # everything of the cup a band must clear
 def bump2_(top):
     if top:
         zt=ZL+LIDT; lo=csU(mouth,ears2()).offset(.05,R_); o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))); so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW))
