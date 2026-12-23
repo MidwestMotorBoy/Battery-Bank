@@ -37,4 +37,6 @@ A 24 mm box with the real double rim lip and a flat lid. It has no electronics i
 4. If it's wet, look at where. A wet line at one corner points to the seam. Damp walls point to gaps in the print, so raise the flow or the nozzle temperature.
 
 ## 3. Dry run
-Four light dummy cells with + and - marks, both holders and two pins. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.
+Four light dummy cells with + and - marks, both holders and two pins. Before a holder goes on, drop a thin M2 nut (4 x 4 x 1.2 mm, DIN 562) into each of its two pockets. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.
+
+To screw the board on, use M2 x 4 screws with a small washer (DIN 433, 4.5 mm wide, 0.3 mm thick) and tighten them with two fingers only. Never use a normal 1.6 mm nut or a longer screw: with real cells it would press on the cell.

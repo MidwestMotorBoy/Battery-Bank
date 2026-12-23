@@ -149,3 +149,12 @@ With the same copper values but 70 to 117 GPa for the copper and 21 to 24 GPa fo
 In three of the five flat pack runs, 57 to 95 % of the worst 1 % of strain sat within 2.5 mm of a glued screw. From now on the strain is also reported without the 4 mm around each screw, and under each ceramic capacitor.
 
 New run order on the corrected model: 6b549bf board side, 6b549bf back, today's pack back, then narrow side, port end and corner for both packs, then today's pack board side.
+
+### Small screw test (2026-12-23, simulated)
+One holder and the board, 100 N per screw: preload holds (80 to 131 N before impact), the board slides at about 80 to 100 N and stops at the real play, and 1,000 N of pull lifts it less than 0.01 mm. The 0.95 mm of PA12 under each nut gives way early: 0.01 to 0.02 mm at 100 N, up to 0.12 mm at 200 N and still growing, so 300 N could not be run. That model has no stiff nut, so it is a little pessimistic.
+
+Looking at that joint in CAD showed a worse problem: a standard 1.6 mm M2 nut in the old pocket overlaps the cell behind it by up to 0.4 mm. The nuts were never drawn, so the clash check missed it. The fix (`nuts()`, `screws()`, `nutlands()` in flat2.py):
+- Thin nut, 4 x 4 x 1.2 mm (DIN 562), M2 x 4 screw, 0.3 mm washer (DIN 433). Nut to the largest cell: 0.17 mm.
+- 0.8 mm of plastic under the nut (two 0.4 mm lines), and a square nut, which bears on about 30 % more area than a hex one.
+- Lands above and below each nut that the middle cells reach after 0.05 mm, so the holder takes the cell's load and not the nut.
+- Tighten lightly: about 0.05 N m, which is roughly 100 N.

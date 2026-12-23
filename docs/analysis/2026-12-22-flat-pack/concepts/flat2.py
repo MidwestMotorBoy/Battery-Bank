@@ -115,6 +115,21 @@ def posts_b():      # the bottom holder's own posts: they reach the front wall t
         o.append(pz(b,2.0,8.5))
     return U(*o)
 thick=lambda c,t=.8:c.offset(-t/2,R_).offset(t/2,R_)^c      # drop every sliver thinner than t: the cell holes (22.45) overlap at the 22.35 pitch, so the wall between them runs out to nothing
+NUTP=.8        # holder plastic under each board nut. The nut must be a THIN M2 (4 mm wide, 1.2 mm high, DIN 562 square or DIN 439 hex): a standard 1.6 mm nut would press on the cell behind it
+def nuts(): return U(*[px_(rect(y-2,y+2,z-2,z+2)-circ(y,z,.95),XB-NUTP-1.2,XB-NUTP) for y,z in S.CUP_PEGS])
+def screws():   # M2 x 4 with a small 0.3 mm washer (DIN 433, 4.5 mm wide) under the head: the tip ends level with the back of the nut. Anything longer reaches the cell
+    return U(*[U(M.cylx(y,z,1.0,XF+.3-4,XF+.31),M.cylx(y,z,2.25,XF,XF+.3),M.cylx(y,z,1.9,XF+.3,XF+1.7)) for y,z in S.CUP_PEGS])
+LANDC=.05       # the middle cells rest on these lands above and below each nut after 0.05 mm, so a can never reaches the nut (0.17 mm away). The back of the hole keeps the full clearance, so the cells still slide in
+def nutlands(top):
+    o=[]
+    for sy in(-1,1):
+        y0=sy*.5*PI
+        for z0,z1 in(((57.0,64.6),(71.4,76.6)) if top else ((7.6,10.4),(17.6,24.0))):
+            cut=MF.cylinder(z1-z0,CR+LANDC,CR+LANDC,256).translate((PR,y0,z0))
+            if top and z0<60: cut=U(cut,MF.cylinder(1.2,CR+CLR+.05,CR+LANDC,256).translate((PR,y0,z0)))
+            if not top and z1>20: cut=U(cut,MF.cylinder(1.2,CR+LANDC,CR+CLR+.05,256).translate((PR,y0,z1-1.2)))
+            o.append(pz(circ(PR,y0,CR+CLR+.1)^rect(18,23.2,*sorted((sy*7.6,sy*11.28))),z0,z1)-cut)
+    return o
 def fholder(top):
     zc,s=(Zc1,1) if top else (Zc0,-1); zz=lambda a,b:tuple(sorted((zc+s*a,zc+s*b)))
     win=csU(*[circ(x,y,7.6) for x,y in FC])
@@ -133,10 +148,11 @@ def fholder(top):
     h=U(*m)
     for y,z in S.CUP_PEGS:
         f=0. if top else .5
-        if (z>40)==top: h=h-px_(hull(circ(y,z-f,1.15),circ(y,z+f,1.15)),15,XB+1)-px_(hull(*[CS.circle(2.35,6).rotate(90).translate((y,z+q)) for q in(-f-.001,f)]),15,XB-.95)
-        if (z>40)==top: h=h-box(15,XB-.95,*sorted((np.sign(y)*6.3,np.sign(y)*7.0)),z-1.5-f,z+1.5)      # open the nut pocket where only a sliver would be left
+        if (z>40)==top: h=h-px_(hull(circ(y,z-f,1.15),circ(y,z+f,1.15)),15,XB+1)-px_(rect(y-2.06,y+2.06,z-f-2.35,z+f+2.35),15,XB-NUTP)
+        if (z>40)==top: h=h-box(15,XB-NUTP,*sorted((np.sign(y)*6.3,np.sign(y)*7.0)),z-2.35-f,z+2.35+f)      # open the nut pocket where only a sliver would be left
     h=h-U(*[pz(circ(x,y,CR+.1),Zc0,Zc1) for x,y in FC])
     h=U(*[b for b in h.decompose() if b.volume()>60])
+    h=U(h,*nutlands(top))
     if top:
         h=U(h,*[pz(circ(x,y,3.)-cansC(.15),ZT-7,ZT) for x,y in PINS],shoulders(),posts())-pinbore()
         for q in(-1,1): h=h-box(16.5,30,q*YW-.5,q*YW+.5,Zc1+.42,99)
@@ -295,7 +311,7 @@ if __name__=='__main__':
     print('min part-cell',min((round(gap(v,CA),2),k) for k,v in hu.items() if v.bounding_box()[0]<XB-.1))
     st_,bt_=bump2(True); sb_,bb_=bump2(False)
     X=dict(cup=cup2(),lid=lid2(),rimlip=rimlip(),portlip=lips2_bent(),guard=guard(),gpad=gpad(),pad=pad2(),slab_t=st_,band_t=bt_,slab_b=sb_,band_b=bb_,sides=strips_side(),back_t=back(True),back_b=back(False),face_t=face(True),face_b=face(False),pins=pins(.1).translate((0,0,-.1)),vent=vpatch())
-    others=U(hb,ht,CA,st,pcb,screws(),fbeads,*wm.values(),*[v for k,v in hu.items() if k not in('J401','J501')]);usb=U(hu['J401'],hu['J501'])
+    others=U(hb,ht,CA,st,pcb,screws(),nuts(),fbeads,*wm.values(),*[v for k,v in hu.items() if k not in('J401','J501')]);usb=U(hu['J401'],hu['J501'])
     for k,m in X.items(): print(f'  {k:7} bodies {len(m.decompose())} clash core {ov(m,others):.2f} usb {ov(m,usb):.2f} | cells {gap(m,CA):.2f} holders {min(gap(m,hb),gap(m,ht)):.2f} pcb {gap(m,pcb):.2f} wires {min(gap(m,v) for v in wm.values()):.2f} parts {min((round(gap(m,v),2),q) for q,v in hu.items() if q not in("J401","J501"))}')
     kk=list(X);print('  part-part',{(a,b):round(ov(X[a],X[b]),2) for i,a in enumerate(kk) for b in kk[i+1:] if ov(X[a],X[b])>.05})
     sl=[round(ov(U(X['cup'],X['rimlip']),others.translate((0,0,float(d)))),3) for d in(1,2,3,5,8,12,16,20,25,30,35,40,45,50,54,57,60,62,64,66,68,70,72,75,78,80)]; print('  slide-in',max(sl),sl)
@@ -305,6 +321,6 @@ if __name__=='__main__':
     up=(0,0,ZL-ZT); print('seated (core up against the lid): holder/lid',round(ov(ht.translate(up),X['lid']),3),'pins/lid rigid',round(ov(pins().translate(up),X['lid']),3),'pins squeeze in soft sockets',round(ov(pins().translate(up),X['portlip']),2),'crush ribs into board edge',round(ov(ht,pcb),3),'lid roof over pin %.2f'%(ZL+LIDT-ZL-SOCK))
     print('rib volume g',round(ribs().volume()*1.01e-3,2),'rib web area per side mm2',round(2.2*(RIB_Z[1]-RIB_Z[0])))
 
-    P_=dict(hb=hb,ht=ht,pcb=pcb,sc=screws(),beads=fbeads,cells=CA,st=st,**wm,**hu); cr=U(X['cup'],X['rimlip'])
+    P_=dict(hb=hb,ht=ht,pcb=pcb,sc=U(screws(),nuts()),beads=fbeads,cells=CA,st=st,**wm,**hu); cr=U(X['cup'],X['rimlip'])
     print([np.round(b.bounding_box(),1).tolist() for b in hb.decompose()])
     for d in(30,35,45,60,68,72): print(d,{k:round(ov(cr,v.translate((0,0,float(d)))),2) for k,v in P_.items() if ov(cr,v.translate((0,0,float(d))))>1e-2})
