@@ -59,10 +59,17 @@ def ribs2(g=0.):
     m=csU(*o); return (csU(m,(m.offset(FIL,R_).offset(-FIL,R_))-cansC(.4-g)))      # rounded inside corners
 def ribs(): return pz(ribs2()^fsh,*RIB_Z)
 # locating pins: two loose 4 mm pins in the top holder, right behind the ports. The lid's soft sockets sit on them, so the lid lines up
-# with the board and not with the cup. The board is set against the same pins in a jig before its screws are tightened.
+# with the board and not with the cup. Two shoulders on the same holder take the board's long edges, so the ports sit central to the pins.
 PINS=[(20.4,s*PI) for s in(-1,1)]; PINR=2.0; PINH=1.0; ZT=78.65      # ZT: top of the holder and of the board, both rest flat on the lid
 def pins(up=0.): return U(*[U(pz(circ(x,y,PINR),ZT-5,ZT+up+PINH-.4),MF.batch_hull([pz(circ(x,y,PINR),ZT+up+PINH-.41,ZT+up+PINH-.4),pz(circ(x,y,PINR-.4),ZT+up+PINH-.01,ZT+up+PINH)])) for x,y in PINS])
 pinbore=lambda:U(*[pz(circ(x,y,PINR+.03),ZT-5.1,ZT+1) for x,y in PINS])
+BHW=21.6                 # half the board's width
+def shoulders(x0=20.):   # one beside each long edge of the board, 8 mm tall; two crush ribs each, 0.05 mm tight, that shave to fit the real board
+    o=[]
+    for s in(-1,1):
+        o.append(pz(rect(x0,XF+.2,*sorted((s*(BHW+.15),s*23.2))),70.65,ZT)-MF.batch_hull([pz(rect(XF-.5,XF+.21,*sorted((s*(BHW+.14),s*(BHW+.15)))),70,ZT+1),pz(rect(XF+.2,XF+.21,*sorted((s*(BHW+.1),s*(BHW+.65)))),70,ZT+1)]))
+        o+=[pz(circ(XB+.7,s*(BHW-.05+.4),.4),z,z+1.2) for z in(71.6,76.2)]
+    return U(*o)
 def fholder(top):
     zc,s=(Zc1,1) if top else (Zc0,-1); zz=lambda a,b:tuple(sorted((zc+s*a,zc+s*b)))
     win=csU(*[circ(x,y,7.6) for x,y in FC])
@@ -85,7 +92,7 @@ def fholder(top):
     h=h-U(*[pz(circ(x,y,CR+.1),Zc0,Zc1) for x,y in FC])
     h=U(*[b for b in h.decompose() if b.volume()>60])
     if top:
-        h=U(h,*[pz(circ(x,y,3.)-cansC(CLR),ZT-7,ZT) for x,y in PINS])-pinbore()
+        h=U(h,*[pz(circ(x,y,3.)-cansC(CLR),ZT-7,ZT) for x,y in PINS],shoulders())-pinbore()
         for q in(-1,1): h=h-box(16.5,30,q*15.0-.5,q*15.0+.5,Zc1+.42,99)
         for py in(-6.5,6.5): h=h-box(XB-.95,XB+1,py-5.6,py+5.6,71.5,90)
     else:
@@ -113,15 +120,13 @@ def cup2():
     return U(m,ribs())-liproot(cav)-fpil(ZL-PIL,ZL+1,.85)
 PADP=.8                  # print the pad under the cells this much taller than drawn, so it always holds the core (and the ports) up against the lid
 # ---- lid: rigid plate with a stiff edge, soft port lip flush with its inner face, seat for the port guard
-LAP=1.2; LIPT,PORT_I,OPX=.6,.60,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
+LAP=1.2; LIPT,PORT_I,OPX=.6,.55,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
 opening_all=rrect(PX-OPX[1],PX+OPX[1],-6.5-OPX[0],6.5+OPX[0],2.6); opening2=opening_all-rect(PX-9,PX+9,-.5,.5)
 keyring=lambda z,g=0.:pz(opening_all.offset(.95+g,R_)-opening_all.offset(.25-g,R_),ZL+LIPT-.01,ZL+z)      # rib of the soft lip that runs up into the lid: water has to go up, over and down, not straight along the bond
 SOCK=1.2                 # soft sockets for the pins, printed with the port lips in the same layers; 0.05 mm tight, so nothing is loose
 sockets=lambda g=0.:U(*[U(pz(circ(x,y,2.9+g),ZL,ZL+.61),pz(circ(x,y,3.2+g),ZL+.6,ZL+SOCK)) for x,y in PINS])
 def socklips(): return sockets()-U(*[U(pz(circ(x,y,PINR-.05),ZL-1,ZL+9),MF.batch_hull([pz(circ(x,y,PINR+.35),ZL-.01,ZL),pz(circ(x,y,PINR-.05),ZL+.4,ZL+.41)])) for x,y in PINS])
 LFLOAT=1.45              # lid and cover screw holes, 0.45 mm larger than the screw all round, so the lid can follow the pins before it is tightened
-def jig():               # sits flat on the holder and the board's top edge, over the pins and both metal port shells; then the board screws are tightened
-    m=pz(rrect(16.4,31.5,-27.,27.,2.),ZT,ZT+3.4); return m-U(*[pz(circ(x,y,PINR+.05),ZT-1,99) for x,y in PINS])-pz(port_holes(.45),ZT-1,80.35)-pz(shellp(.08),ZT,99)-box(23,30,-.8,.8,ZT-1,80.35)-U(*[box(XB-1.2,40,*sorted((q*14.2,q*15.9)),ZT-1,ZL+1.1) for q in(-1,1)])      # last cut: room for the CELL1 and CELL3 wires
 ZC=80.35; GW,GH=.6,2.0; GA=.35      # port guard: underside, web thickness round the ports, frame height, clearance round the metal shell
 GX0,GX1=PX-5.3,PX+5.3; GY=14.7; HK=1.1
 def gplan(g=0.):    # guard outline: frame round both ports + two arms that run out to the two front lid screws
@@ -204,7 +209,7 @@ if __name__=='__main__':
     rho=dict(cup=1.01,lid=1.01,rimlip=1.2,portlip=1.2,guard=1.01,gpad=.36,pad=.3,slab_t=.36,band_t=1.2,slab_b=.36,band_b=1.2,sides=.36,face_t=1.2*HC,face_b=1.2*HC,pins=1.27)
     hm=(hb.volume()+ht.volume())*1.01e-3;base=300+19.9+st.volume()*8.9e-3+1.6+g.volume()*3.1e-3+hm+.6;ms={k:round(m.volume()*rho[k]/1000,2) for k,m in X.items()}
     bb=np.array([m.bounding_box() for m in X.values()]);print('mass',ms,'holders',round(hm,1),'gel',round(g.volume()*3.1e-3,1),'core',round(base,1),'TOTAL',round(base+sum(ms.values())+4.0,1),'size x y z',np.round(bb[:,3:].max(0)-bb[:,:3].min(0),1))
-    up=(0,0,ZL-ZT); print('seated (core up against the lid): holder/lid',round(ov(ht.translate(up),X['lid']),3),'pins/lid rigid',round(ov(pins().translate(up),X['lid']),3),'pins squeeze in soft sockets',round(ov(pins().translate(up),X['portlip']),2),'jig on core: board',round(ov(jig(),pcb),3),'holder',round(ov(jig(),ht),3),'pins',round(ov(jig(),pins()),3),'lid roof over pin %.2f'%(ZL+LIDT-ZL-SOCK))
+    up=(0,0,ZL-ZT); print('seated (core up against the lid): holder/lid',round(ov(ht.translate(up),X['lid']),3),'pins/lid rigid',round(ov(pins().translate(up),X['lid']),3),'pins squeeze in soft sockets',round(ov(pins().translate(up),X['portlip']),2),'crush ribs into board edge',round(ov(ht,pcb),3),'lid roof over pin %.2f'%(ZL+LIDT-ZL-SOCK))
     print('rib volume g',round(ribs().volume()*1.01e-3,2),'rib web area per side mm2',round(2.2*(RIB_Z[1]-RIB_Z[0])))
 
     P_=dict(hb=hb,ht=ht,pcb=pcb,sc=screws(),beads=fbeads,cells=CA,st=st,**wm,**hu); cr=U(X['cup'],X['rimlip'])

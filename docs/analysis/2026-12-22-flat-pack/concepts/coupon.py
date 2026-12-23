@@ -25,6 +25,7 @@ def carrier():      # stands on the floor, follows the end walls, trapped under 
     win=MF.batch_hull([box(PL[0]-1,PL[1]+1,-9,9,20,40),box(PL[0]-1,PL[1]+1,-1,1,40,48.5)]); b=b-win      # lighter; roofs at ~45 deg, no support
     for y,z in HOLES: b=U(b,MF.batch_hull([M.cylx(y,z,2.3,PL[1]-.1,XB),box(PL[0],PL[1],y-2.3,y+2.3,max(H0+FT,z-9.5),z+2.3)]))
     b=max(b.decompose(),key=lambda m:m.volume())
+    b=U(b,shoulders(PL[0]),*[MF.batch_hull([pz(rect(PL[0],XF+.2,*sorted((t*(BHW+.15),t*23.2))),70.6,70.7),pz(rect(PL[0],PL[1],*sorted((t*(BHW-1.5),t*23.2))),61.5,61.6)])-box(PL[1]+.1,60,-BHW-.15,BHW+.15,50,72) for t in(-1,1)])      # shoulders for the board's edges, on 45 deg brackets
     return b-U(*[M.cylx(y,z,.85,PL[0]-1,XB+1) for y,z in HOLES])-pinbore()
 def feet_soft(free=.4):     # four soft pads on a thin sheet; drawn free, 0.4 mm taller than the gap (about 20 N)
     inn=ccav.offset(-.6,R_); ring=(ccav.offset(-.6,R_)-ccav.offset(-2.6,R_)); y=lambda s,x:0
@@ -61,10 +62,9 @@ if __name__=='__main__':
     flo=[round(float(z),1) for z in np.arange(H0+.3,ZL-.3,.2) if len(ca.slice(float(z)).decompose())!=1]; print('carrier slices in more than one piece (window z 20-48 only)',flo[:1],flo[-1:])
     B0=lambda m:m.translate((0,0,-Z0)); L0=lambda m:m.translate((0,0,-ZL)); C0=lambda m:m.translate((0,0,-(H0+FT)))
     stl(f'{out}/1_cup_rigid.stl',B0(cup));stl(f'{out}/1_cup_soft.stl',B0(rp));stl(f'{out}/2_lid_rigid.stl',L0(lid));stl(f'{out}/2_lid_soft.stl',L0(lp));stl(f'{out}/3_carrier.stl',C0(ca));stl(f'{out}/5_feet_soft.stl',B0(ft).translate((0,0,-FLOOR)));stl(f'{out}/4_port_guard.stl',gd.translate((0,0,-ZC)))
-    mf3(f'{out}/seal_test_box.3mf',[('Test cup',[('Cup, rigid',B0(cup),0),('Rim lip, soft',B0(rp),1)],(40,60)),('Test lid',[('Lid, rigid',L0(lid),0),('Port lips, soft',L0(lp),1)],(90,60)),('Board carrier',[('Board carrier',C0(ca),0)],(140,60)),('Port guard',[('Port guard',gd.translate((0,0,-ZC)),0)],(190,60)),('Soft feet',[('Soft feet',B0(ft).translate((0,0,-FLOOR)),1)],(140,150))])
-    jg=jig(); pn=pins(); print('jig on the test core: board',ov(jg,pcb),'carrier',ov(jg,ca),'pins',ov(jg,pn),'| pins in carrier',ov(pn,ca),'| raised core: pins vs lid',ov(pn.translate((0,0,ZL-ZT)),lid),'grip in the soft sockets',ov(pn.translate((0,0,ZL-ZT)),lp),'carrier vs lid',ov(ca.translate((0,0,ZL-ZT)),lid),'board vs lid',ov(pcb.translate((0,0,ZL-ZT)),lid))
-    J0=jg.rotate((180,0,0)).translate((0,0,ZT+3.4)); P0=U(*[pn.decompose()[0].translate((-20.4+7*i,(PI if pn.decompose()[0].bounding_box()[1]<0 else -PI)-36,-(ZT-5))) for i in range(4)])      # jig prints upside down; four pins, two are spares
-    stl(f'{out}/6_port_jig.stl',J0); stl(f'{out}/7_pins.stl',P0); mf3(f'{out}/jig_and_pins.3mf',[('Port jig',[('Port jig',J0,0)],(60,90)),('Pins',[('Pins',P0,0)],(60,90))])
+    pn=pins(); up=(0,0,ZL-ZT); print('pins in carrier',ov(pn,ca),'| raised core: pins vs lid',ov(pn.translate(up),lid),'grip in the soft sockets',ov(pn.translate(up),lp),'carrier vs lid',ov(ca.translate(up),lid),'board vs lid',ov(pcb.translate(up),lid),'carrier shoulder on board edge (crush ribs)',ov(ca,pcb))
+    q=pn.decompose()[0]; b=q.bounding_box(); P0=U(*[q.translate((-(b[0]+b[3])/2+7*i,-(b[1]+b[4])/2,-b[2])) for i in range(4)]); stl(f'{out}/6_pins.stl',P0)      # two are spares
+    mf3(f'{out}/seal_test_box.3mf',[('Test cup',[('Cup, rigid',B0(cup),0),('Rim lip, soft',B0(rp),1)],(40,60)),('Test lid',[('Lid, rigid',L0(lid),0),('Port lips, soft',L0(lp),1)],(90,60)),('Board carrier',[('Board carrier',C0(ca),0)],(140,60)),('Port guard',[('Port guard',gd.translate((0,0,-ZC)),0)],(190,60)),('Pins',[('Pins',P0,0)],(185,150)),('Soft feet',[('Soft feet',B0(ft).translate((0,0,-FLOOR)),1)],(140,150))])
     # the same lid with a tighter and a looser port lip, to find the best size on real connectors
     mf3(f'{out}/lid_other_sizes.3mf',[(n,[('Lid, rigid',L0(lid),0),('Port lips, soft',L0(lips2(q)),1)],(x,60)) for n,q,x in(('Lid, tighter lips',.15,60),('Lid, looser lips',-.15,120))])
     print('feet pad area',round(ft.slice(H0+1.).area(),1),'feet vs cup',ov(ft,cup),'touch carrier',ov(ft,ca),'other lids',[ov(lips2(q),lid) for q in(.15,-.15)])
