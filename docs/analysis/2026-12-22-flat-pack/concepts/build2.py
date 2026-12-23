@@ -32,6 +32,9 @@ mem,rg=lips2();st_,bt=bump2(True);sb,bb=bump2(False)
 add('cup',cup2(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('lips',U(lips2_bent(),rg.translate((0,0,0))),SOFT);add('pad',pad2(),TPU)
 add('bumpt',U(st_,bt,face(True)).translate((0,0,.05)),TPU);add('bumpb',U(sb,bb,face(False)).translate((0,0,-.05)),TPU);add('sides',strips_side(),TPU)
 scr=lambda x,y,z,L=9:U(pz(circ(x,y,1.25),z-L,z),pz(circ(x,y,2.4),z,z+1.2)); add('screw',U(*[scr(x,y,ZL+LIDT-1.2) for x,y in FSCR]),'#5b6166')
+import coupon as K     # seal test piece, moved so it sits centred on the origin
+kt=lambda m:m.translate((-15,0,-K.Z0))
+add('k_cup',kt(K.t_cup()),PA);add('k_rim',kt(K.t_rim(True)),SOFT);add('k_ports',kt(K.t_ports(0.,2)),'#6f8f7a');add('k_lid',kt(K.t_lid()),'#a9bccb');add('k_lips',kt(K.t_lips(True)),SOFT);add('k_screw',U(*[scr(x,y,ZL+LIDT-1.2,8) for x,y in FSCR]).translate((-15,0,-K.Z0)),'#5b6166')
 blob=bytearray();meta=[]
 for id,T,c in Me:
     P_=np.asarray(T,float).reshape(-1,3);lo=P_.min(0);sc=np.maximum(P_.max(0)-lo,1e-6);q=np.round((P_-lo)/sc*65535).astype(np.uint16);u,inv=np.unique(q,axis=0,return_inverse=True);inv=inv.reshape(-1,3)

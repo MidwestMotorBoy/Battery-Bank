@@ -9,7 +9,7 @@ BK=3.45; FSCR=[(BK,0),(BK,-PI),(BK,PI),(25.7,-25.6),(25.7,25.6)]; BOSS=2.45
 WB,WFR=1.3,1.7; YBD,RF=28.0,2.0; XIN=XF+3.8
 cav=hull(*[circ(x,y,CR+CL) for x,y in FC],rrect(12,XIN,-YBD,YBD,RF))
 fsh=hull(cav.offset(WB,R_),rrect(12,XIN+WFR,-YBD-WB,YBD+WB,RF+WB))
-FL0,FL1=-.3,1.2; ZR=77.55; ZL=78.75; LIDT=2.4; MOUTH=1.2
+FL0,FL1=-.3,1.2; ZR=77.55; ZL=78.75; LIDT=2.4; MOUTH=1.5
 mouth=fsh.offset(MOUTH,R_)
 def path2(pts,w): return csU(*[hull(circ(a[0],a[1],w),circ(b[0],b[1],w)) for a,b in zip(pts,pts[1:])])
 def fstrips():
@@ -83,33 +83,37 @@ def fholder(top):
     return h
 # ---- cup: ribs, screw bosses that stand 1.2 over the rim (hard stop for the lid), rim land widened outward under the bumper
 fpil=lambda z0,z1,r:U(*[pz(circ(x,y,r),z0,z1) for x,y in FSCR])
-def bosses2(z1,L=7.0):
+PIL=7.2                  # blind screw holes (M2.5 x 8), so a leaking screw can't reach the inside through the post
+def bosses2(z1,L=8.6):
     o=[]
     for x,y in FSCR:
         d=np.array([-1.,0]) if x<10 else np.array([.75,np.sign(y)*.66]); foot=pz(circ(x+d[0]*3.4,y+d[1]*3.4,.3),z1-L-6,z1-L-5.9)
-        a=pz(circ(x,y,BOSS),z1-L,z1); b=pz(circ(x,y,BOSS),z1-L,ZR); o+=[a,MF.batch_hull([b,foot]),MF.batch_hull([b,pz(circ(x+d[0]*3.4,y+d[1]*3.4,1.2),z1-L,ZR)])]
+        a=pz(circ(x,y,BOSS),z1-L,z1); b=pz(circ(x,y,BOSS),z1-L,ZR); o+=[a,MF.batch_hull([b,foot,pz(circ(x+d[0]*3.4,y+d[1]*3.4,1.2),z1-L,ZR)])]   # one gusset: no slot behind the post
     return U(*o)
+bites=lambda:fpil(ZL-.01,ZL+.25,2.1)-fpil(ZL-1,ZL+1,1.6)      # 0.25 mm ring on each post that bites into the lid's soft pad round the screw
 def cup2():
     m=U(pz(fsh,FL0,ZR),pz(mouth,ZR-4.5,ZR),*[pz(fsh.offset(MOUTH*(i+1)/5,R_),ZR-4.5-.3*(5-i),ZR-4.5) for i in range(4)])-pz(cav,FL1,ZR+1)
-    return U(m,bosses2(ZL)^pz(fsh,FL0,ZL),ribs())-fpil(ZL-8,ZL+1,1.05)
+    return U(m,bosses2(ZL)^pz(fsh,FL0,ZL),bites(),ribs())-liproot(cav)-fpil(ZL-PIL,ZL+1,1.05)
 # ---- lid: rigid plate, soft port membrane flush with its inner face, soft rings round the screw holes. Ports through a 0.8 mm lip
-LIPT,PORT_I,OPX=.8,.55,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
+LAP=1.2; LIPT,PORT_I,OPX=.8,.55,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
 opening2=csU(rrect(PX-OPX[1],PX+OPX[1],-6.5-OPX[0],6.5+OPX[0],2.6))-rect(PX-9,PX+9,-.5,.5)
 opening_all=rrect(PX-OPX[1],PX+OPX[1],-6.5-OPX[0],6.5+OPX[0],2.6)
-def lid2(): return pz(mouth,ZL,ZL+LIDT)-U(*[box(XB-1.2,XF+1.6,*sorted((q*14.4,q*15.7)),ZL-1,ZL+1.0) for q in(-1,1)])-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(.8,R_),ZL-1,ZL+LIPT)-fpil(ZL-1,ZL+9,1.6)-U(*[pz(circ(x,y,2.6),ZL+LIDT-1.2,ZL+9) for x,y in FSCR])-U(*[pz(circ(x,y,2.2),ZL-1,ZL+LIPT) for x,y in FSCR])
+def lid2(): return pz(mouth,ZL,ZL+LIDT)-U(*[box(XB-1.2,XF+1.6,*sorted((q*14.4,q*15.7)),ZL-1,ZL+1.0) for q in(-1,1)])-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-fpil(ZL-1,ZL+9,1.6)-U(*[pz(circ(x,y,2.6),ZL+LIDT-1.2,ZL+9) for x,y in FSCR])-U(*[pz(circ(x,y,2.3),ZL-1,ZL+LIPT) for x,y in FSCR])
 def lips2():      # drawn as printed (flat); it bends 0.55 mm outward over the rings
-    m=pz(opening_all.offset(.8,R_)-port_holes(-PORT_I),ZL,ZL+LIPT); r=U(*[pz(circ(x,y,2.2)-circ(x,y,1.55),ZL-.2,ZL+LIPT) for x,y in FSCR]); return m,r
+    m=pz(opening_all.offset(LAP,R_)-port_holes(-PORT_I),ZL,ZL+LIPT); r=U(*[pz(circ(x,y,2.3)-circ(x,y,1.55),ZL,ZL+LIPT) for x,y in FSCR]); return m,r
 def lips2_bent():
     o=[]; n=8
     for i in range(n):    # flap follows the ring: rises toward the tip
         a=1.4+PORT_I-(1.4+PORT_I)*i/n; b=max(0,1.4+PORT_I-(1.4+PORT_I)*(i+1)/n); up=1.0*((i+.5)/n)**2
         o.append(pz(port_holes(a*1.4/(1.4+PORT_I))-port_holes(b*1.4/(1.4+PORT_I)),ZL+up,ZL+LIPT+up))
-    flat=pz(opening_all.offset(.8,R_)-port_holes(1.4),ZL,ZL+LIPT); return U(flat,*o)
-LIPH=1.85
-def rimlip(bent=True):   # leans outward from the rim's inner edge; free height 1.85, squeezed to 1.2 by the bosses
-    H=ZL-ZR if bent else LIPH; n=6; o=[]; run=1.5 if bent else 1.25
-    for i in range(n): a=.25+run*i/n; o.append(pz(cav.offset(a+.85,R_)-cav.offset(a,R_),ZR+H*i/n,ZR+H*(i+1)/n))
-    return U(*o)-U(*[pz(circ(x,y,BOSS+.15),ZR,99) for x,y in FSCR])
+    flat=pz(opening_all.offset(LAP,R_)-port_holes(1.4),ZL,ZL+LIPT); return U(flat,*o)
+LIPH=1.85; FOOT=.25
+def liproot(cv,g=0.):   # keyed root in the rim: 0.85 wide at the top, 1.25 at the bottom, so the soft lip is held even if the bond is poor
+    return U(pz(cv.offset(1.7+g,R_)-cv.offset(.85-g,R_),ZR-.6,ZR+.01),pz(cv.offset(1.9+g,R_)-cv.offset(.65-g,R_),ZR-1.2-g,ZR-.6))
+def rimlip(bent=True,cv=None,scr=None,n=18):   # leans outward from the rim; free height 1.85, squeezed to 1.2 by the bosses
+    cv=cav if cv is None else cv; H=ZL-ZR if bent else LIPH; run=1.5 if bent else 1.25; o=[pz(cv.offset(1.7,R_)-cv.offset(.45,R_),ZR,ZR+FOOT)]
+    for i in range(n): a=.45+run*i/n; o.append(pz(cv.offset(a+.85,R_)-cv.offset(a,R_),ZR+H*i/n,ZR+H*(i+1)/n))
+    return U(U(*o)-U(*[pz(circ(x,y,BOSS+.15),ZR,99) for x,y in (scr or FSCR)]),liproot(cv))
 def pad2():
     ch=csU(*[path2(FW[k]['pts'][:6],FW[k]['r']+.6) for k in('PACK−','PACK+','1N','4P')],*[path2(FW[k]['pts'][2:7],.9) for k in('TS3','TS3 return','TS2','TS2 return')],rect(9,40,-20,20))
     return pz(fout.offset(-1,R_)-rect(16.0,40,-31,31),FL1,Zc0-LIP)-pz(ch,FL1+.3,9)
