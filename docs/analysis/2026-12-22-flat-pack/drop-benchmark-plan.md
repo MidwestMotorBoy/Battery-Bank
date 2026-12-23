@@ -114,3 +114,22 @@ It lands nearly level and nothing on the board hits (closest: C421 0.31, C556 0.
 - The two back cushions stand 2 mm further out (`BEX`), at 21 % fill. `cw2.py` (the tilt model) gives 4.4 kN for 85e31c7, against 4.1 in the 3D run, and about 2.1 to 2.5 kN with the new cushions.
 - eardrop.py: an edge drop on the back corner, tilted 20 deg, now soaks up about 70 % before a hard part lands (was 48 %).
 - 47.9 mm thick (was 45.9), 423.0 g (+0.3 g).
+
+## Result 5: flat pack 2577626, 1 m onto the board side (2026-12-23, simulated, PA12)
+| | ede752e | 2577626 |
+|---|---|---|
+| Peak force on the floor | 2.4 kN | 2.5 kN |
+| Peak g, cells / board | 625-730 / 704 | 662-717 / 979 |
+| Board strain, worst 1 % / single peak | 7,080 / 13,570 | 4,082 / 6,201 microstrain |
+| Parts reaching the front wall (recounted) | 20 | 15 |
+| Holders pushing on the board | 698 N | 325 N |
+| Posts on the front wall | none | 755 N |
+| Lid opening, p99 / max | 0.16 / 0.23 mm | 0.12 / 0.17 mm |
+
+The posts work, but parts still hit at z 40-58: the board moves 1.5-1.85 mm past the cup and the front wall bends 0.45-0.63 mm toward it, about 2.2 mm in total, with 1.79 mm of room (1.49 at L401 and L501). The bottom end has no posts and moves the most.
+
+### Changes for the next version (not simulated yet)
+- `posts_b()`: the bottom holder gets two posts, 3 mm wide and 6.5 mm tall, that pass through the notches in the board's lower corners and end 0.15 mm from the front wall.
+- `PANEL` 1.6 (was 0.5): the wall in front of the board steps out 1.1 mm more. Room in front is now 2.9 mm (2.6 at L401 and L501) against the 2.2 mm that was used. It stays 5.5 mm behind the board-face cushions, so the outside size is the same, and the step should stiffen the wall.
+- Front lands at 2.3 mm (were 1.2): they held the board's edges with 141 N.
+- 423.6 g (+0.6 g).

@@ -48,28 +48,29 @@ FW,fbeads=fwires()
 # ribs: a web beside each long edge of the board, with a foot that cradles the two cans under it. Constant section, so the core slides past
 RIB_Z=(5.6,69.4)         # from just above the wires that cross under the core: the bottom holder is cradled too
 W2=(20.2,24.2,30.6,27.6); WEBY=25.6; W2R=1.4; FIL=2.5
+PANEL=1.6                 # the wall in front of the board steps out by this much between the two board-face cushions, so nothing on the board reaches it on the rebound
 def ribs2(g=0.,c=.4):
     o=[]
     for s in(-1,1):
         foot=rect(16.4-g,21.4+g,*sorted((s*(19.9-g),s*(25.0+g))))-cansC(c-g)
-        web=rect(18,XIN+.5,*sorted((s*(22.2-g),s*(WEBY+g))))-cansC(c-g)
+        web=rect(18,XIN+PANEL+.05,*sorted((s*(22.2-g),s*(WEBY+g))))-cansC(c-g)
         w2=hull(circ(W2[0],s*W2[1],W2R+g),circ(W2[2],s*W2[3],W2R+g))-cansC(c-g)
         gus=CS([[(21.2-g,s*(20.3-g)),(21.4,s*(20.3-g)),(24.2+g,s*(22.2-g)),(24.2+g,s*23),(21.2-g,s*23)][::s]])
-        gtop=CS([[(27.2-g,s*(22.4-g)),(XIN+.5,s*(20.6-g)),(XIN+.5,s*23),(27.2-g,s*23)][::s]])
+        gtop=CS([[(27.2-g,s*(22.4-g)),(XIN+PANEL+.05,s*(20.6-g)),(XIN+PANEL+.05,s*23),(27.2-g,s*23)][::s]])
         o+=[foot,web,w2,gus,gtop]
     m=csU(*o); return (csU(m,(m.offset(FIL,R_).offset(-FIL,R_))-cansC(c-g)))      # rounded inside corners
 # channel for the board's long edges: last-resort stops behind and in front of it. In the ede752e drop run the lands sat 0.6 mm away and bent
 # the board: the whole core moves up to 2 mm in the cup, and the lands held the board's edges back. So they now start just before the first
 # board part would touch: BG behind (C421 / C556 have 1.9 mm), BGF in front (L201 has 1.6 mm). CAPZ: gap in the back lands (and the feet cut
 # back) beside the two tall capacitors C421 / C556, which reach |y| 20.7 and 2.1 mm behind the board.
-BG,BGF=1.6,1.2; CAPZ=(40.4,50.6)
+BG,BGF=1.6,2.3; CAPZ=(40.4,50.6)
 def lands():
     q=lambda s,x0,x1,a,b:rect(x0,x1,*sorted((s*a,s*b))); o=[]
     for s in(-1,1):
         o+=[pz(q(s,20.9,XB-BG,20.6,22.6),RIB_Z[0],CAPZ[0]),pz(q(s,20.9,XB-BG,21.2,22.6),CAPZ[1],RIB_Z[1]-1),
             MF.batch_hull([pz(q(s,20.9,XB-BG,21.2,22.6),RIB_Z[1]-1.01,RIB_Z[1]-1),pz(q(s,20.9,XB-BG-.4,21.2,22.6),RIB_Z[1]-.01,RIB_Z[1])])]
         zt=13.4 if s>0 else 15.2; d=XIN+.5-(XF+BGF)       # low front lands, 45 deg underneath
-        o.append(MF.batch_hull([pz(q(s,XF+BGF,XIN+.5,19.8,23.),9.6,zt),pz(q(s,XIN+.4,XIN+.5,19.8,23.),9.6-d,9.6)]))
+        o.append(MF.batch_hull([pz(q(s,XF+BGF,XIN+.5,20.6,23.),9.6,zt),pz(q(s,XIN+.4,XIN+.5,20.6,23.),9.6-d,9.6)]))
     o+=[pz(q(-1,XF+BGF,XIN+.5,20.65,23.),9.6,RIB_Z[1]-1),MF.batch_hull([pz(q(-1,XF+BGF,XIN+.5,20.65,23.),RIB_Z[1]-1.01,RIB_Z[1]-1),pz(q(-1,XF+BGF+.6,XIN+.5,20.65,23.),RIB_Z[1]-.01,RIB_Z[1])])]      # full-length front land on this side only: the radio module fills the other edge
     return U(*o)
 def capcut():
@@ -77,15 +78,14 @@ def capcut():
     for s in(-1,1):
         f=lambda x0,y1,z0,z1:pz(rect(x0,XB+.1,*sorted((s*18,s*y1))),z0,z1); o.append(MF.batch_hull([f(20.7,21.4,*CAPZ),f(XB,18.1,CAPZ[1]+3.9,CAPZ[1]+4.)]))
     return U(*o)
-PANEL=.5                 # the wall in front of the board steps out by this much between the two board-face cushions, so nothing on the board reaches it on the rebound
 def panel():             # (outer bump, inner recess), 45 deg slopes all round
-    f=lambda y,z0,z1,x0,x1:MF.batch_hull([box(x0,x0+.01,-y-PANEL,y+PANEL,z0-PANEL,z1+PANEL),box(x1-.01,x1,-y,y,z0,z1)]); return f(22.3,8.2,69.6,XIN+WFR-.05,XIN+WFR+PANEL),f(20.7,9.8,68.,XIN-.01,XIN+PANEL)
+    f=lambda y,z0,z1,x0,x1:MF.batch_hull([box(x0,x0+.01,-y-PANEL,y+PANEL,z0-PANEL,z1+PANEL),box(x1-.01,x1,-y,y,z0,z1)]); return f(22.3,8.6,69.2,XIN+WFR-.05,XIN+WFR+PANEL),f(20.7,10.2,67.6,XIN-.01,XIN+PANEL)
 SEAT,SEATZ=.15,(13.,16.)      # the last few mm of the cradle, where only the cans' bottom ends arrive, sit .15 from the cans (the rest .4): cells stop on the cup there, not on the board
 def seat():
     a=ribs2(0.,SEAT)^rect(14,24.5,-30,30); o=[pz(a,RIB_Z[0],SEATZ[0])]; n=6; h=(SEATZ[1]-SEATZ[0])/n
     return U(*o,*[pz(ribs2(0.,SEAT+(.4-SEAT)*(i+.5)/n)^rect(14,24.5,-30,30),SEATZ[0]+i*h-.01,SEATZ[0]+(i+1)*h) for i in range(n)])
 def ribs():
-    o=panel()[0]; return (U(pz(ribs2()^csU(fsh,rect(XIN,XIN+.8,-23,23)),*RIB_Z),lands()^U(pz(fsh,0,99),o),seat())-capcut())
+    o=panel()[0]; return (U(pz(ribs2(),*RIB_Z)^U(pz(fsh,0,99),o),lands()^U(pz(fsh,0,99),o),seat())-capcut())
 TALL=[(-15.4,-11.4,11.2,15.2),(-15.1,-7.4,45.,52.8),(8.,15.7,45.,52.8)]      # L201, L501, L401 are the tallest: another 0.3 mm there
 def pockets(): return U(*[MF.batch_hull([box(XIN-.1,XIN+PANEL+.3,a-.9,b+.9,z0-.9,z1+.9),box(XIN-.1,XIN,a-.9,b+.9,z0-.9,z1+1.7)]) for a,b,z0,z1 in TALL])
 # locating pins: two loose 4 mm pins in the top holder, right behind the ports. The lid's soft sockets sit on them, so the lid lines up
@@ -107,6 +107,12 @@ def posts():
         q=lambda y0,y1,xa,xb:rect(xa,xb,*sorted((s*y0,s*y1))); web=hull(circ(21.2,s*23.3,.8),circ(x1-.6,s*(POSTY[0]+.6),.6),circ(x1-1.6,s*(POSTY[1]-1.6),1.6),circ(24.,s*25.2,1.))-cansC(.15)
         web=csU(web,hull(circ(20.6,s*(PI-1.),1.2),circ(20.6,s*(PI+1.),1.2),circ(26,s*24.,1.2)))-cansC(.15)-q(0,22.15,XB-.5,40)
         o.append(pz(web,POSTZ+1.,ZT)); o.append(MF.batch_hull([pz(hull(web),POSTZ+.99,POSTZ+1.),pz(hull(web).offset(-.9,R_),POSTZ,POSTZ+.01)])-pz(cansC(.15),0,99)-pz(q(0,22.15,XB-.5,40),0,99))
+    return U(*o)
+def posts_b():      # the bottom holder's own posts: they reach the front wall through the notches in the board's lower corners
+    o=[]; x1=XIN-POSTG
+    for s in(-1,1):
+        ya=17.05 if s>0 else 16.95; b=hull(circ(21.4,s*(ya+1.),1.),circ(x1-.6,s*(ya+.6),.6),circ(x1-.6,s*19.7,.6),circ(26.6,s*19.7,.6),circ(23.,s*18.7,.6),circ(21.2,s*18.4,.5))-cansC(.15)-ribs2(.35,SEAT)
+        o.append(pz(b,2.0,8.5))
     return U(*o)
 thick=lambda c,t=.8:c.offset(-t/2,R_).offset(t/2,R_)^c      # drop every sliver thinner than t: the cell holes (22.45) overlap at the 22.35 pitch, so the wall between them runs out to nothing
 def fholder(top):
@@ -140,7 +146,7 @@ def fholder(top):
         shelf=box(19.5,XF-.1,-15.6,14.85,2.0,4.15)
         for y,w,d in COMB: shelf=shelf-box(17,XF+2,y-w/2,y+w/2,1.0,4.15-.8 if d<1 else 4.16)-box(17,21.7,y-w/2,y+w/2,1.0,4.16)
         for y0,y1 in STRUT: shelf=U(shelf,box(18.2,21.5,y0,min(y1,14.85),2.0,Zc0-.21)) if y0<14.4 else shelf
-        h=U(h,shelf)-U(*[wire(FW[k]['pts'],r28+.2) for k in('TS3','TS3 return','TS2','TS2 return')])
+        h=U(h,shelf,posts_b())-U(*[wire(FW[k]['pts'],r28+.2) for k in('TS3','TS3 return','TS2','TS2 return')])
     return h
 # ---- cup: ribs, rim that flares at 45 deg to carry two lips, five ears with blind screw holes outside the lips (hard stop for the lid)
 PIL=7.2; EH=8.4; RIMT=2.8        # screw hole depth, ear height, rim thickness
