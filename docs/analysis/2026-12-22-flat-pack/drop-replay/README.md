@@ -38,4 +38,4 @@ Filters: 2nd-order Butterworth, run forward and backward. The g values are the s
 - The board g is highest when the lower end slaps down and throws the board along its length: 1,305 g in f52082a at 1.33 ms, 1,401 g in ede752e at 1.21 ms. In 85e31c7 the pack lands almost level, and the board peak (1,662 g at 0.70 ms) is along the drop instead.
 - Rim lips, port flaps, pad, gel, wires and screws are mass only and aren't drawn.
 - Outer surfaces are simplified by 0.01 to 0.1 mm.
-- In the ede752e board-face drop, 50 tiny elements at the corners of the port-end bumper were removed during the run. It doesn't show in the replay.
+- In the ede752e board-face drop, 43 tiny elements at the corners of the port-end bumper were removed during the run. It doesn't show in the replay.
