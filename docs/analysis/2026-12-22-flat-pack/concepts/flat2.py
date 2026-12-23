@@ -70,6 +70,7 @@ def shoulders(x0=20.):   # one beside each long edge of the board, 8 mm tall; tw
         o.append(pz(rect(x0,XF+.2,*sorted((s*(BHW+.15),s*23.2))),70.65,ZT)-MF.batch_hull([pz(rect(XF-.5,XF+.21,*sorted((s*(BHW+.14),s*(BHW+.15)))),70,ZT+1),pz(rect(XF+.2,XF+.21,*sorted((s*(BHW+.1),s*(BHW+.65)))),70,ZT+1)]))
         o+=[pz(circ(XB+.7,s*(BHW-.05+.4),.4),z,z+1.2) for z in(71.6,76.2)]
     return U(*o)
+thick=lambda c,t=.8:c.offset(-t/2,R_).offset(t/2,R_)^c      # drop every sliver thinner than t: the cell holes (22.45) overlap at the 22.35 pitch, so the wall between them runs out to nothing
 def fholder(top):
     zc,s=(Zc1,1) if top else (Zc0,-1); zz=lambda a,b:tuple(sorted((zc+s*a,zc+s*b)))
     win=csU(*[circ(x,y,7.6) for x,y in FC])
@@ -78,7 +79,7 @@ def fholder(top):
         ch=csU(rect(PR-5.6,PR+5.6,-.5*PI,.5*PI),*[rect(PR-4.1,PR+4.1,*sorted((q*(1.5*PI-5.6),q*(1.5*PI+5.6)))) for q in(-1,1)])
         pass
     keep=csU(rect(-9,60,-60,60)-cav.offset(-.4,R_),*([] if top else [ribs2(.5),*[hull(circ(3.45,s*PI,2.95),circ(.45,s*PI,2.6)) for s in(-1,1)],*[circ(25.7,s*25.6,2.95) for s in(-1,1)]]))      # valley dent; at the bottom also the ribs and room for the thermistor wires
-    plate=pz(fout-win-ch-keep,*zz(0,LIP+.05 if top else LIP)); skirt=pz(fout-cansC(CLR)-keep,*zz(-7,0)); m=[plate,skirt]
+    plate=pz(fout-win-ch-keep,*zz(0,LIP+.05 if top else LIP)); skirt=pz(thick(fout-cansC(CLR)-keep),*zz(-7,0)); m=[plate,skirt]
     for sy in(-1,1):
         y0,y1=sorted((sy*6.5,sy*11.3)); z0,z1=(57.0,Zc1+LIP-.2) if top else (7.6,24.0)
         t0,t1=sorted((sy*4.6,sy*8.0)); c=circ(PR,sy*.5*PI,CR+CLR)
