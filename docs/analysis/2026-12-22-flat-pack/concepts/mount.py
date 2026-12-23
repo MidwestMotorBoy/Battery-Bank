@@ -27,6 +27,9 @@ def mholder(top):
         h=U(h,px_(rect(y-2.5,y+2.5,z-3.2,z+3.2),XB-NUTP,XB))                          # close the screw hole
         h=h-px_(ob(y,z,SY+.25,SZ+.2+f,.9),20,XB+1)-(px_(rect(y-FY-.1,y+FY+.1,z-FZ-.1-f,z+FZ+.1+f),15,XB-NUTP)-U(*fcells))
     h=h-U(*[pz(circ(x,y,10.4),*((Zc1-.01,Zc1+RING) if top else (Zc0-RING,Zc0+.01))) for x,y in FC])
+    if top:
+        w=csU(*[cup2().slice(z) for z in(71.,73.,75.,76.7)]).offset(BACK,R_)                      # the cup's wall beside the shoulders, plus BACK
+        for q in(-1,1): h=U(h,pz(rect(24.4,29.4,*sorted((q*25.6,q*30.)))-w,71.2,ZT))           # the shoulder leans on that wall in a side hit
     if not top:
         h=h-box(19.4,XF,-15.7,14.9,SHELF,4.2)
         for q in(-1,1):

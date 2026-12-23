@@ -201,3 +201,5 @@ Lands level (2.62 and 2.52 mm of sink) and nothing hits. Closest to a cell: C421
 - Outward: caps 62 to 78 N each, dots 66 N each, board moves 0.4 to 0.7 mm, wall to peg tip 1.73 mm at least, no damage.
 - Sideways: board moves 0.7 to 0.8 mm. Shoulders and guides carry 249 N, but the lower guides yield (32 % plastic strain at worst) and the pegs take 104 N. The holders are cut out in this test, without the cells and cup ribs beside them, so it reads too soft.
 - Fix: the guides are 4.4 mm tall instead of 3.2, and each lower post now leans on the cup's rib after 0.2 mm, so a side hit goes into the cup.
+- Repeat with the new lower guides (51e45a3): the new block carries 100 N and the loaded lower guide bends 0.32 mm instead of 0.72. At the port end the shoulder still bends 0.48 mm, more than the pegs' 0.3 mm play, so the pegs take 84 N.
+- Second fix: the upper shoulders now also lean on the cup's wall after 0.2 mm, over about 22 mm2 per side at 0.3 mm of travel. Not pushed or dropped yet.
