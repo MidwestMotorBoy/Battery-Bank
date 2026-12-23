@@ -133,3 +133,19 @@ The posts work, but parts still hit at z 40-58: the board moves 1.5-1.85 mm past
 - `PANEL` 1.6 (was 0.5): the wall in front of the board steps out 1.1 mm more. Room in front is now 2.9 mm (2.6 at L401 and L501) against the 2.2 mm that was used. It stays 5.5 mm behind the board-face cushions, so the outside size is the same, and the step should stiffen the wall.
 - Front lands at 2.3 mm (were 1.2): they held the board's edges with 141 N.
 - 423.6 g (+0.6 g).
+
+## Check of the board and screws in the model (2026-12-23)
+Logan asked for the board stiffness and the screws to be checked. Both were wrong in Results 1 to 5, so treat every board strain above as provisional.
+
+| | In the runs above | Corrected |
+|---|---|---|
+| Board | One uniform 1.6 mm sheet, E 22 GPa, D 7,650 N mm | Layered shell with the board's six copper layers (outer 70 um, inner 17.5 um, coverage 53 to 81 % read from the board file), D 11,780 N mm on a test strip against 12,100 in theory |
+| Copper | Not modelled | 85 GPa and 200 MPa yield, both scaled by coverage. Assumed, not measured. Dielectric 22.5 GPa (published FR-4: 24 lengthwise, 21 crosswise) |
+| Flat pack screws | Holder pads glued to the board, no play, can't lift or let go | One spring screw each: 100 N preload (assumed, aged), pulls only, free to rock, play +-0.4 mm across, +-0.15 mm along the cells for the upper pair and +-0.65 mm for the lower pair |
+| Today's board mount | Posts, rails and spacers, push-only contact | Unchanged, it was right |
+
+With the same copper values but 70 to 117 GPa for the copper and 21 to 24 GPa for the laminate, D runs from about 10,700 to 15,000 N mm, so the board was 1.4 to 1.9 times too soft in bending.
+
+In three of the five flat pack runs, 57 to 95 % of the worst 1 % of strain sat within 2.5 mm of a glued screw. From now on the strain is also reported without the 4 mm around each screw, and under each ceramic capacitor.
+
+New run order on the corrected model: 6b549bf board side, 6b549bf back, today's pack back, then narrow side, port end and corner for both packs, then today's pack board side.
