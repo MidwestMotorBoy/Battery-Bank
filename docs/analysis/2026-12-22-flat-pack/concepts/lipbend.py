@@ -3,9 +3,9 @@ the connector (ring band 1 mm tall, metal lip in front of it) and an optional ri
 import numpy as np
 from scipy.optimize import least_squares
 E=12.
-def lip(t,free,over,cover=None,N=18,z0=78.75,hw=5.175,shell=4.8275,cg=.3):
-    # ring wall at x=free from z 79.1 to 80.1; shell lip at free+(hw-shell) from 80.1 to 80.6
-    L=free+over; h=L/N; R=(79.1-z0,80.1-z0); S=80.6-z0; dx=hw-shell; ks,kb=E*t/h,E*t**3/12/h; kp=400.
+def lip(t,free,over,cover=None,N=18,z0=78.75,hw=5.175,shell=4.8275,cg=.35,dz=0.):
+    L=free+over; h=L/N; R=(79.1+dz-z0,80.1+dz-z0); S=80.6+dz-z0;      # dz: port sits higher (+) or lower (-) than drawn
+    dx=hw-shell; ks,kb=E*t/h,E*t**3/12/h; kp=400.
     def sd(x,z):      # penetration of a point with radius t/2 into the connector (union of 2 boxes), rounded
         r=t/2; out=0
         def boxpen(x,z,x0,z0_,z1):
@@ -19,11 +19,12 @@ def lip(t,free,over,cover=None,N=18,z0=78.75,hw=5.175,shell=4.8275,cg=.3):
     al=np.arccos(min(1,max(.2,(free-t/2)/L)))+.15; s=np.arange(2,N+1)*h; u=np.r_[s*np.cos(al),t/2+s*np.sin(al)]
     r=least_squares(en,u,max_nfev=400); return en(r.x,True)
 def case(c):
-    t,free,cov=c; o_=f't {t} free {free} cover {cov}: '
-    for o in(.1,.2,.3,.45,.6,.8,.95):
-        x,z,F,G=lip(t,free,o,cov); o_+=f'[{o}: top {78.75+z.max()+t/2:.2f} ring {F:.2f} cover {G:.2f}] '
+    t,free,cov,dz=c; o_=f't {t} free {free} cover {cov} port z {dz:+.1f}: '
+    for o in(.1,.25,.4,.55,.75,.95,1.1):
+        x,z,F,G=lip(t,free,o,cov,dz=dz); o_+=f'[{o}: ring {F:.2f} cover {G:.2f} top {78.75+z.max()+t/2:.2f}] '
     return o_
 if __name__=='__main__':
     from multiprocessing import Pool
+    J=[(.6,f,c,dz) for f,c in((1.4,80.35),(1.7,80.35)) for dz in(-.4,-.2,0.,.2,.4)]
     with Pool(4) as p:
-        for r in p.imap(case,[(.8,1.4,None),(.6,1.4,None),(.6,1.4,80.3),(.6,1.1,None),(.6,1.1,80.3),(.6,1.1,80.4),(.6,1.2,80.4),(.6,1.4,80.4)]): print(r,flush=True)
+        for r in p.imap(case,J): print(r,flush=True)

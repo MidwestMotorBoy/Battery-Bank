@@ -19,6 +19,7 @@ if __name__=='__main__':
     c45=lambda s,fr:(PR+(1 if fr else -1)*(CR+CL+off)*.7071,s*(1.5*PI+(CR+CL+off)*.7071))
     B,F=lambda y:nearest(y,off,False),lambda y:nearest(y,off,True)
     C4=[c45(s,0) for s in(-1,1)]+[F(s*37) for s in(-1,1)]
-    EARS_=FSCR; OUT=csU(cav.offset(LAND,R_),ears2()); exec(src.replace('from flat2 import *',''))
-    for FR in(1.0,1.6):
-        for q in(.12,.24): r=run(q,flange=2.,fw=3.2); print(f'final five outside screws, hold radius {FR}, {q} N/mm: squeeze left min {.65-r[0]:.2f} median {.65-r[1]:.2f} of 0.65 at {r[2]}, total {r[3]:.0f} N',flush=True)
+    for nm,EARS_ in (('five',FSCR),('four, no middle back',FSCR[1:])):
+        OUT=csU(cav.offset(LAND,R_),ears2(0,EARS_)); exec(src.replace('from flat2 import *',''))
+        for FR in(1.0,1.6):
+            for fl in(2.,3.): r=run(.24,flange=fl,fw=3.2); print(f'{nm}, hold radius {FR}, edge rib {fl}: squeeze left min {.65-r[0]:.2f} median {.65-r[1]:.2f} of 0.65 at {r[2]}, total {r[3]:.0f} N',flush=True)

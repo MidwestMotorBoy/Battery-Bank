@@ -1,7 +1,9 @@
 """2-D plane-strain check of one cup rib (section across the cells): cans push on the foot, floor holds the board-side face.
 Prints the peak von Mises stress in the PA12 per 1000 g of deceleration."""
 import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sl
+import flat2 as F2, os
 from flat2 import *
+if 'RIBT' in os.environ: q=float(os.environ['RIBT']); F2.W2R=1.0+q/2; F2.WEBY=24.8+q; F2.FIL=float(os.environ.get('FIL','1.5'))      # thicker webs
 h=.1; x0,x1,y0,y1=14.,33.,0.,36.; nx,ny=round((x1-x0)/h),round((y1-y0)/h)
 from matplotlib.path import Path
 def inside(cs,X,Y):
