@@ -196,3 +196,8 @@ Not simulated yet. To check in the drop: gap at C456 / C521 and the PACK+ joint 
 | Lid opening, worst 1 % / peak | - | 0.21 / 0.25 mm | 0.17 / 0.21 mm |
 
 Lands level (2.62 and 2.52 mm of sink) and nothing hits. Closest to a cell: C421 0.35, C556 0.36, C456 0.45, C521 0.49 mm. The board's middle sags 0.44 mm. This run still has the soft board and the glued screws, so use the strains for comparing only.
+
+### Mount push test (af0f01e, small model, 330 N on the board, 2026-12-23)
+- Outward: caps 62 to 78 N each, dots 66 N each, board moves 0.4 to 0.7 mm, wall to peg tip 1.73 mm at least, no damage.
+- Sideways: board moves 0.7 to 0.8 mm. Shoulders and guides carry 249 N, but the lower guides yield (32 % plastic strain at worst) and the pegs take 104 N. The holders are cut out in this test, without the cells and cup ribs beside them, so it reads too soft.
+- Fix: the guides are 4.4 mm tall instead of 3.2, and each lower post now leans on the cup's rib after 0.2 mm, so a side hit goes into the cup.

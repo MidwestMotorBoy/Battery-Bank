@@ -8,6 +8,7 @@ SY,SZ=1.0,.9                 # half size of the shank: 2.0 x 1.8 mm in the board
 BY,BZ=1.15,1.0; TIP=1.8      # barb that the cap grips; the peg ends 1.8 mm out of the board, so the wall can come in 2 mm without touching it
 CAPR=2.2; CY,CZ=.9,.8; CRUSH=.15     # cap radius, half size of its bore, how far its tapered tip rubs on the cup wall (no rattle)
 PT=7.8; GN=.18; SHELF=3.95   # top of the shim seat; play of the guides at the notches; last-stop shelf, high enough to keep the board off the PACK wires
+BACK=.2
 RING=.25                     # recess in the holder plates for a 0.2 mm insulating ring on every cell end
 ob=lambda y,z,hy,hz,r:rrect(y-hy,y+hy,z-hz,z+hz,r)
 def peg(y,z):
@@ -30,12 +31,13 @@ def mholder(top):
         h=h-box(19.4,XF,-15.7,14.9,SHELF,4.2)
         for q in(-1,1):
             h=h-box(24.0,XF+.12,*sorted((q*16.7,q*24)),PT,9.2)                       # seat for the shim under the notch edge
-            h=U(h,box(24.5,XF,*sorted((q*(16.6+GN),q*17.6)),4.6,PT))                 # guides the board sideways at the notch
+            h=U(h,box(24.3,XF+.1,*sorted((q*(16.6+GN),q*17.6)),4.6,9.0))              # guides the board sideways at the notch, over nearly its full height
+            h=U(h,pz(rect(23.4,28.2,*sorted((q*19.5,q*24)))-ribs2(BACK),2.2,6.4),pz(rect(XF+.15,28.2,*sorted((q*19.5,q*24)))-ribs2(BACK),6.3,8.5))    # the post leans on the cup's rib after BACK, so a side hit goes into the cup
             h=h-pz(circ(25.2,q*19.2,.45),PT-.35,PT+.01)                              # dimple for the shim's bump
     return h
 def shim(q,t=1.3):           # goes in from the side; the bump clicks into the dimple, the small hook is for pulling it out
     b=MF.sphere(.45,32).translate((25.2,q*19.2,PT+.15))
-    return U(box(24.1,XF,*sorted((q*17.,q*21.3)),PT,PT+t),box(24.1,XF-.1,*sorted((q*20.7,q*21.3)),PT-1.2,PT+.1),b)
+    return U(box(24.1,XF,*sorted((q*17.75,q*21.3)),PT,PT+t),box(24.1,XF-.1,*sorted((q*20.7,q*21.3)),PT-1.2,PT+.1),b)
 def shims(t=1.3): return U(shim(-1,t),shim(1,t))
 def wallpads():              # small pads that bring the stepped-out front wall back to the caps
     return U(*[MF.batch_hull([px_(rect(y-2.9,y+2.9,z-3.,z+3.),XIN,XIN+.01),px_(rect(y-4.6,y+4.6,z-4.7,z+4.7),XIN+1.65,XIN+1.75)]) for y,z in S.CUP_PEGS])
