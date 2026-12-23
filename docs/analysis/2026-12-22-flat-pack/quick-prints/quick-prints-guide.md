@@ -37,6 +37,8 @@ A 24 mm box with the real double rim lip and a flat lid. It has no electronics i
 4. If it's wet, look at where. A wet line at one corner points to the seam. Damp walls point to gaps in the print, so raise the flow or the nozzle temperature.
 
 ## 3. Dry run
-Four light dummy cells with + and - marks, both holders and two pins. Before a holder goes on, drop a thin M2 nut (4 x 4 x 1.2 mm, DIN 562) into each of its two pockets. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.
+Four light dummy cells with + and - marks, both holders and two pins. Before a holder goes on, drop two plastic pegs into its pockets and tape over them. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.
 
-To screw the board on, use M2 x 4 screws with a small washer (DIN 433, 4.5 mm wide, 0.3 mm thick) and tighten them with two fingers only. Never use a normal 1.6 mm nut or a longer screw: with real cells it would press on the cell.
+No screws hold the board. Lay it over the four pegs and push on the four soft caps. Put the lid on the bare core, push the board up to it, then push a shim under each lower corner: use the thickest one that goes in by hand, the same on both sides. The notches cut in a shim's hook show its size: one notch is 1.0 mm, each extra notch is 0.1 mm more.
+
+`board_mount_parts.3mf` holds the pegs (6, two spare), shims (two of each size) in rigid plastic, and the caps (6) and dots (2) in TPU. About 15 minutes each, estimated. Print the pegs standing on their foot, solid.

@@ -158,3 +158,29 @@ Looking at that joint in CAD showed a worse problem: a standard 1.6 mm M2 nut in
 - 0.8 mm of plastic under the nut (two 0.4 mm lines), and a square nut, which bears on about 30 % more area than a hex one.
 - Lands above and below each nut that the middle cells reach after 0.05 mm, so the holder takes the cell's load and not the nut.
 - Tighten lightly: about 0.05 N m, which is roughly 100 N.
+
+## All-plastic board mount (2026-12-23), replaces the screws and nuts
+Logan saw the metal screws next to the cells as a short-circuit risk and asked for a group of agents to work on it. He was right, and not only about the cells: an M2 head at y -8.6, z 14 sits on solder mask over both PACK_P and GND, and the two upper heads sit over VBUS and GND. Five agents worked on separate angles, two more attacked the combined design. All said: no metal.
+
+| Option | Result |
+|---|---|
+| **Pegs through the slots, soft caps, box closes it in** | Chosen. No metal, no tools, support right at the slots |
+| Printed keys and hooks at the four corners | Works, but the board bends about twice as much, or more, in a simple plate model |
+| Glass-filled nylon M2 screws | No metal, but hard to buy, nuts must be sanded, snap at about 0.1 N m |
+| Steel screws boxed in by plastic | Needs 2.8 mm behind the board, there is 2.2 |
+| Silicone, hot melt, heat staking, push rivets | Too short, weak when warm, or can't be reworked |
+
+Geometry in `concepts/mount.py` (picture: `board-mount.png`):
+- Four T-pegs in the holders, 0.47 mm clear of the largest cell. They only locate the board.
+- Four TPU caps. The closed cup presses lightly on them, so a drop onto the board side goes board, cap, cup. The wall can come in 2 mm before it touches a peg.
+- Two TPU dots in the cup, 0.2 mm in front of L401 and L501. In the plate model (330 N outward, compare only): four screws 1,550 microstrain at C431 / C434, caps alone 3,425, caps and dots 750.
+- Shims, 1.0 to 1.6 mm, under the lower corner notches set the height with the lid on the bare core. Guides at the notches and the top shoulders take side loads.
+- Room for a 0.2 mm insulating ring on every cell end.
+
+Other shorts the study found, worst first, that the mount doesn't fix (nothing stops these: they bypass the FETs and the fuse):
+1. Nickel strip on a + end against its own can edge: insulating rings. The flat pack notes didn't mention them.
+2. Neighbouring cans: 0.5 mm apart, but each can move 0.3 mm: 0.2 mm insulating paper between them, full length.
+3. The 4P wire in the wrong thermistor hole shorts all four cells: check against the hole map, PACK- first, PACK+ last.
+4. Back joints and tall back parts (C456 0.93 mm, C521 0.97 mm from a can): insulating paper and Kapton on the cells behind them.
+
+Not simulated yet. To check in the drop: gap at C456 / C521 and the PACK+ joint to the cans, strain at C431 / C434, wall travel against the 2 mm of peg room, stress in the lower guides.

@@ -1,0 +1,22 @@
+screws (y,z): [(-8.6, 14.0), (-8.6, 68.0), (8.6, 14.0), (8.6, 68.0)]
+segments 2583 vias 947 fills 154
+
+HOLE y=-8.6 z=14.0
+  F.Cu [(1.58, 'PACK_P', 'track'), (1.6, 'GND', 'pour'), (1.62, '/Cells and Gauge/SRP', 'track'), (1.97, '/Cells and Gauge/SRN', 'via'), (1.99, '/Cells and Gauge/TS4', 'via'), (2.04, '/Cells and Gauge/CELL_1N', 'track'), (2.09, '/Cells and Gauge/TS3', 'via'), (2.1, '/Cells and Gauge/SRN', 'track'), (2.19, '/Cells and Gauge/CELL_1N', 'via'), (2.32, '3V3', 'track'), (2.39, '3V3', 'via'), (2.49, '/Cells and Gauge/CELL2', 'via'), (2.61, '/Cells and Gauge/CELL2', 'track'), (2.7, 'PACK_P', 'via'), (2.78, '/Cells and Gauge/WAKE', 'track')]
+  B.Cu [(1.6, 'GND', 'pour'), (1.97, '/Cells and Gauge/SRN', 'via'), (1.98, '/Cells and Gauge/TS4', 'track'), (1.99, '/Cells and Gauge/TS4', 'via'), (2.09, '/Cells and Gauge/TS3', 'via'), (2.19, '/Cells and Gauge/CELL_1N', 'via'), (2.22, '/Cells and Gauge/TS3', 'track'), (2.37, '/Cells and Gauge/CELL2', 'track'), (2.39, '3V3', 'via'), (2.49, '/Cells and Gauge/CELL2', 'via'), (2.7, 'PACK_P', 'via'), (2.82, 'PACK_P', 'track'), (2.91, '/Cells and Gauge/CELL_1N', 'track')]
+  parts [(2.7, 'C111', 'front', 'h 0.5'), (2.79, 'L201', 'front', 'h 3.0'), (2.91, 'R118', 'front', 'h 0.3'), (2.96, 'R102', 'front', 'h 0.3'), (3.06, 'R108', 'front', 'h 0.3'), (3.84, 'C104', 'front', 'h 0.5'), (3.86, 'C207', 'front', 'h 1.2')]
+
+HOLE y=-8.6 z=68.0
+  F.Cu [(1.6, 'GND', 'pour'), (1.74, '/USB Port 2/LDO_3V3', 'track'), (1.83, '/USB Port 2/VBUS', 'via'), (1.9, '/USB Port 2/VBUS', 'pour'), (1.92, 'GND', 'via'), (1.97, '/USB Port 2/DRV9_OFF', 'via'), (2.05, '/USB Port 2/SBU_FLT', 'via'), (2.1, '/USB Port 2/DRV9_OFF', 'track'), (2.18, '/USB Port 2/SBU_FLT', 'track'), (2.23, '/USB Port 2/C_CC1', 'track'), (2.55, '/USB Port 2/C_CC2', 'via'), (2.68, '/USB Port 2/C_CC2', 'track'), (2.86, 'GND', 'track'), (3.0, '/USB Port 2/PP5V', 'pour')]
+  B.Cu [(1.6, '/USB Port 2/VBUS', 'pour'), (1.6, 'GND', 'pour'), (1.83, '/USB Port 2/VBUS', 'via'), (1.92, 'GND', 'via'), (1.97, '/USB Port 2/DRV9_OFF', 'via'), (2.05, '/USB Port 2/SBU_FLT', 'via'), (2.55, '/USB Port 2/C_CC2', 'via')]
+  parts [(2.62, 'C541', 'front', 'h 1.6'), (2.7, 'D501', 'front', 'h 0.8'), (2.85, 'U505', 'front', 'h 0.7'), (3.16, 'C503', 'front', 'h 0.8')]
+
+HOLE y=8.6 z=14.0
+  F.Cu [(1.63, 'SCL', 'track'), (1.95, 'IRQ_N', 'via'), (2.0, '3V3_SLEEP', 'track'), (2.0, '3V3_SLEEP', 'via'), (2.07, 'SDA', 'via'), (2.1, '/Cells and Gauge/CHG_G', 'via'), (2.12, '/Cells and Gauge/CHG_G', 'track'), (2.25, 'GND', 'pour'), (2.53, '3V3', 'track'), (2.53, 'SDA', 'track'), (2.56, '3V3', 'via'), (2.72, 'GND', 'via'), (3.0, '/Cells and Gauge/FET_MID', 'pour')]
+  B.Cu [(1.6, '/Cells and Gauge/CELL_P', 'pour'), (1.6, 'GND', 'pour'), (1.95, 'IRQ_N', 'via'), (2.0, '3V3_SLEEP', 'via'), (2.01, '3V3_SLEEP', 'track'), (2.07, 'SDA', 'via'), (2.1, '/Cells and Gauge/CHG_G', 'via'), (2.56, '3V3', 'via'), (2.72, 'GND', 'via'), (2.95, 'SCL', 'track'), (3.0, '/Cells and Gauge/FET_MID', 'pour')]
+  parts [(2.51, 'R313', 'front', 'h 0.2'), (2.63, 'Q101', 'front', 'h 1.0'), (2.8, 'R302', 'front', 'h 0.2'), (3.02, 'C304', 'front', 'h 0.3'), (3.06, 'U301', 'front', 'h 2.2')]
+
+HOLE y=8.6 z=68.0
+  F.Cu [(1.6, 'GND', 'pour'), (1.83, '/USB Port 1/VBUS', 'via'), (1.9, '/USB Port 1/VBUS', 'pour'), (1.95, '3V3', 'track'), (1.95, '3V3', 'via'), (2.09, '/P1_LDO_3V3', 'track'), (2.51, 'GND', 'via'), (2.52, '/USB Port 1/C_CC2', 'via'), (2.6, 'GND', 'track'), (2.64, '/USB Port 1/C_CC2', 'track'), (2.65, '/USB Port 1/C_CC1', 'via'), (2.67, '/USB Port 1/DRV9_OFF', 'track'), (2.77, '/USB Port 1/C_CC1', 'track'), (3.0, '/P1_LDO_3V3', 'via')]
+  B.Cu [(1.6, '/USB Port 1/VBUS', 'pour'), (1.6, 'GND', 'pour'), (1.83, '/USB Port 1/VBUS', 'via'), (1.95, '3V3', 'via'), (2.51, 'GND', 'via'), (2.52, '/USB Port 1/C_CC2', 'via'), (2.64, '/USB Port 1/C_CC2', 'track'), (2.65, '/USB Port 1/C_CC1', 'via'), (3.0, '/P1_LDO_3V3', 'via')]
+  parts [(2.65, 'R455', 'front', 'h 0.2'), (2.8, 'U405', 'front', 'h 0.7'), (2.87, 'C403', 'front', 'h 0.8'), (3.01, 'C404', 'front', 'h 0.8'), (3.9, 'C441', 'front', 'h 1.6')]
