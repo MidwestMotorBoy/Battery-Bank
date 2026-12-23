@@ -10,7 +10,8 @@ The flat pack at full depth, cut down from 101 to 67 mm wide. It holds a real P0
 | Setting | Value |
 |---|---|
 | Nozzle, layer height | 0.4 mm, 0.2 mm |
-| Rigid parts | PLA, 5 walls, 100 % fill, so water can't come through the walls |
+| Rigid parts | PETG, dried first. It bonds to TPU better than PLA does, and it's what the real box would use. PLA also works for a first fit check |
+| Watertight settings for the rigid parts | 5 walls, 100 % fill, nozzle 5 to 10 °C above the preset, flow 5 % above the preset, slow outer wall |
 | Soft parts | TPU, the softest your printer feeds well (about 75A to 85A) |
 | Lid | As placed, inner face on the bed. A smooth plate matters, because that face is the sealing surface |
 | Carrier | Standing up as placed, with a 5 mm brim |
