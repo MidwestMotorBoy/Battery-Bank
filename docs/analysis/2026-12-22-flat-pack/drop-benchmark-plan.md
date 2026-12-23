@@ -160,7 +160,7 @@ Looking at that joint in CAD showed a worse problem: a standard 1.6 mm M2 nut in
 - Tighten lightly: about 0.05 N m, which is roughly 100 N.
 
 ## All-plastic board mount (2026-12-23), replaces the screws and nuts
-Logan saw the metal screws next to the cells as a short-circuit risk and asked for a group of agents to work on it. He was right, and not only about the cells: an M2 head at y -8.6, z 14 sits on solder mask over both PACK_P and GND, and the two upper heads sit over VBUS and GND. Five agents worked on separate angles, two more attacked the combined design. All said: no metal.
+Logan saw the metal screws next to the cells as a short-circuit risk and asked for a group of agents to work on it. That was right, and not only because of the cells: an M2 head at y -8.6, z 14 sits on solder mask over both PACK_P and GND, and the two upper heads sit over VBUS and GND. Five agents worked on separate angles, two more attacked the combined design. All said: no metal.
 
 | Option | Result |
 |---|---|
