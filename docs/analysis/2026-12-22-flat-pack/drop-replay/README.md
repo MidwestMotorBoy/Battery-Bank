@@ -1,0 +1,37 @@
+# Drop replay data
+
+Simulated 1 m drops, for a 3-D viewer. Not checked against a real drop. One `.npz` per run, written by `replay.py` in `BatteryBank-fea\drop_flat`.
+
+| File | Pack | Drop |
+|---|---|---|
+| `replay_today_back.npz` | today's pack (master f7c3ee6, script-built board) | back (cell) face |
+| `replay_flat_f52082a_back.npz` | flat pack f52082a | back (cell) face |
+
+## Axes
+Millimetres. x points from the cells to the board face, y across the pack, z along the cells with the ports up. `drop_dir` is the unit vector the pack falls along (back face: -x). The floor is the plane through `floor_point` with its normal along -`drop_dir`. The floor stays still and the pack starts 0.01 mm above it at 4.43 m/s.
+
+## Arrays
+N vertices, T triangles, F frames, B board vertices, H history samples.
+
+| Name | Shape | Meaning |
+|---|---|---|
+| `pos` | F, N, 3 int16 | vertex position per frame: `pos * scale` = mm |
+| `scale` | scalar | mm per step |
+| `tri` | T, 3 | vertex numbers |
+| `tri_part` | T | index into `part_names` |
+| `part_names` | list | cup, lid, holders, cells (C1 to C4), bumpers, usb, board, board parts. In today's pack `shell_pa12` is the cup and the cap, one tied body in the model |
+| `t_ms` | F | time of each frame |
+| `board_first`, `board_count` | scalar | the board's vertices are `board_first` to `board_first + board_count - 1` |
+| `board_strain_ue` | F, B uint16 | microstrain: largest principal strain, worse of the two board faces, averaged from elements to vertices. Peaks read a little lower than the element peaks in the reports |
+| `hist_t_ms` | H | time of the history samples (5 us apart) |
+| `floor_kN` | H | floor force, low-pass 3 kHz. The reports give the unfiltered peak, which is a little higher |
+| `cell_g` | 4, H | g on cells C1 to C4, low-pass 2 kHz |
+| `board_g` | H | g on the board, low-pass 2 kHz |
+
+Filters: 2nd-order Butterworth, run forward and backward. The g values are the size of the whole acceleration, all directions together.
+
+## Read this before showing it
+- C421, C556, C456, L201, L401, L501, C531 and C534 are boxes that follow the board under them. In the model they're only masses on the board, so they pass through walls. An overlap means the part hits, not how hard.
+- In the flat pack (f52082a) the board sees 717 g along the drop, but 1,305 g in total at 1.33 ms, because it's also thrown along its length when the lower end slaps down.
+- Rim lips, port flaps, pad, gel, wires and screws are mass only and aren't drawn.
+- Outer surfaces are simplified by 0.01 to 0.1 mm.
