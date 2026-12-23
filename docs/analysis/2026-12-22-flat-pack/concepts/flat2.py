@@ -26,6 +26,7 @@ def fstrips():
     o.append(box(PR-5,PR+5,-.5*PI-4,.5*PI+4,Zc0-t,Zc0)); o+=[box(PR-3.5,PR+3.5,s*1.5*PI-5,s*1.5*PI+5,Zc0-t,Zc0) for s in(-1,1)]
     return U(*o)
 XO=XF+r28+.05
+YW=15.35                 # where CELL1 and CELL3 cross the board's top edge; leaves the lid a printable wall beside the port lips
 def fwires():
     W={};zp=Zc0-.2-r18;zk=Zc0-.2-r28;zz=2.9;zl=3.65
     for s,a,b in((-1,'PACK−','1N'),(1,'PACK+','4P')):
@@ -40,7 +41,7 @@ def fwires():
     vx=7.15; W['TS2']=dict(r=r28,pts=[(vx,by-.1,40),(vx,PI,34),(vx,PI,4.9),(vx+1.2,PI-1.0,2.35),(16.4,17.6,2.35),(17.6,16.35,2.6),(XO,16.35,3.0),(XO,16.35,12.4),(XO+.1,15.3,13.2)],bare=[(XO+.1,15.3,13.2),(XF+.35,14.4,13.7),(XF-1.7,14.05,13.72)],rb=.19,hole=(14.05,13.72))
     vx=8.0; W['TS2 return']=dict(r=r28,pts=[(vx,by-.1,40),(vx,PI,34),(vx,PI,4.9),(vx+1.0,PI-2.5,2.35),(16.0,16.6,2.35),(17.4,15.25,2.6),(XO,15.25,2.95),(XF+.6,15.25,6.6),(XF+1.5,15.0,8.0),(XF+1.5,14.0,11.4),(XF+.8,13.1,12.9)],bare=[(XF+.8,13.1,12.9),(XF+.35,12.5,13.6),(XF-1.7,12.27,13.72)],rb=.19,hole=(12.27,13.72))
     for s,a_ in((-1,'CELL1'),(1,'CELL3')):
-        y=s*15.0;yh=s*13.9;zt=Zc1+.2+r28;ze=S.sb_zb1+r28+.06-.02
+        y=s*YW;yh=s*13.9;zt=Zc1+.2+r28;ze=S.sb_zb1+r28+.06-.02
         W[a_]=dict(r=r28,pts=[(13.5,y,zt),(16.2,y,zt),(17.7,y,Zc1+.83),(23.6,y,Zc1+.83),(XB-.3,y,ze),(XO-.1,y,ze),(XO,y,ze-.6),(XO,y,76.2),(XO,yh,73.6)],bare=[(XO,yh,73.6),(XF+.3,yh,72.4),(XF-1.7,yh,72)],rb=.19,hole=(yh,72.0))
     return W,U(*[cyl((bx,s*by,40),(bx,s*by,43),.9) for s in(1,-1)])
 FW,fbeads=fwires()
@@ -78,8 +79,8 @@ def fholder(top):
     else:
         ch=csU(rect(PR-5.6,PR+5.6,-.5*PI,.5*PI),*[rect(PR-4.1,PR+4.1,*sorted((q*(1.5*PI-5.6),q*(1.5*PI+5.6)))) for q in(-1,1)])
         pass
-    keep=csU(rect(-9,60,-60,60)-cav.offset(-.4,R_),*([] if top else [ribs2(.5),*[hull(circ(3.45,s*PI,2.95),circ(.45,s*PI,2.6)) for s in(-1,1)],*[circ(25.7,s*25.6,2.95) for s in(-1,1)]]))      # valley dent; at the bottom also the ribs and room for the thermistor wires
-    plate=pz(fout-win-ch-keep,*zz(0,LIP+.05 if top else LIP)); skirt=pz(thick(fout-cansC(CLR)-keep),*zz(-7,0)); m=[plate,skirt]
+    keep=csU(rect(-9,60,-60,60)-cav.offset(-.4,R_),*([] if top else [ribs2(.5),*[hull(circ(3.45,s*PI,2.95),circ(.45,s*PI,2.6)) for s in(-1,1)],*[circ(25.7,s*25.6,2.95) for s in(-1,1)],*[rect(3,9.4,s*PI-1.5,s*PI+1.5) for s in(-1,1)]]))      # valley dent; at the bottom also the ribs and room for the thermistor wires
+    plate=pz(thick(fout-win-ch-keep),*zz(0,LIP+.05 if top else LIP)); skirt=pz(thick(fout-cansC(CLR)-keep),*zz(-7,0)); m=[plate,skirt]
     for sy in(-1,1):
         y0,y1=sorted((sy*6.5,sy*11.3)); z0,z1=(57.0,Zc1+LIP-.2) if top else (7.6,24.0)
         t0,t1=sorted((sy*4.6,sy*8.0)); c=circ(PR,sy*.5*PI,CR+CLR)
@@ -90,17 +91,18 @@ def fholder(top):
     for y,z in S.CUP_PEGS:
         f=0. if top else .5
         if (z>40)==top: h=h-px_(hull(circ(y,z-f,1.15),circ(y,z+f,1.15)),15,XB+1)-px_(hull(*[CS.circle(2.35,6).rotate(90).translate((y,z+q)) for q in(-f-.001,f)]),15,XB-.95)
+        if (z>40)==top: h=h-box(15,XB-.95,*sorted((np.sign(y)*6.3,np.sign(y)*7.0)),z-1.5-f,z+1.5)      # open the nut pocket where only a sliver would be left
     h=h-U(*[pz(circ(x,y,CR+.1),Zc0,Zc1) for x,y in FC])
     h=U(*[b for b in h.decompose() if b.volume()>60])
     if top:
         h=U(h,*[pz(circ(x,y,3.)-cansC(CLR),ZT-7,ZT) for x,y in PINS],shoulders())-pinbore()
-        for q in(-1,1): h=h-box(16.5,30,q*15.0-.5,q*15.0+.5,Zc1+.42,99)
+        for q in(-1,1): h=h-box(16.5,30,q*YW-.5,q*YW+.5,Zc1+.42,99)
         for py in(-6.5,6.5): h=h-box(XB-.95,XB+1,py-5.6,py+5.6,71.5,90)
     else:
         h=h-box(XB-1.3,XB+1,-15,15,4.5,7.6)
-        shelf=box(19.5,XF-.1,-15.6,15.6,2.0,4.15)
+        shelf=box(19.5,XF-.1,-15.6,14.85,2.0,4.15)
         for y,w,d in COMB: shelf=shelf-box(17,XF+2,y-w/2,y+w/2,1.0,4.15-.8 if d<1 else 4.16)-box(17,21.7,y-w/2,y+w/2,1.0,4.16)
-        for y0,y1 in STRUT: shelf=U(shelf,box(18.2,21.5,y0,y1,2.0,Zc0-.21))
+        for y0,y1 in STRUT: shelf=U(shelf,box(18.2,21.5,y0,min(y1,14.85),2.0,Zc0-.21)) if y0<14.4 else shelf
         h=U(h,shelf)-U(*[wire(FW[k]['pts'],r28+.2) for k in('TS3','TS3 return','TS2','TS2 return')])
     return h
 # ---- cup: ribs, rim that flares at 45 deg to carry two lips, five ears with blind screw holes outside the lips (hard stop for the lid)
@@ -126,9 +128,9 @@ def cup2():
     return U(m,ribs())-liproot(cav)-fpil(ZL-PIL,ZL+1,.85)-vhole()
 PADP=.8                  # print the pad under the cells this much taller than drawn, so it always holds the core (and the ports) up against the lid
 # ---- lid: rigid plate with a stiff edge, soft port lip flush with its inner face, seat for the port guard
-LAP=1.2; LIPT,PORT_I,OPX=.6,.55,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
+LAP=1.25; LIPT,PORT_I,OPX=.6,.55,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
 opening_all=rrect(PX-OPX[1],PX+OPX[1],-6.5-OPX[0],6.5+OPX[0],2.6); opening2=opening_all-rect(PX-9,PX+9,-.5,.5)
-keyring=lambda z,g=0.:pz(opening_all.offset(.95+g,R_)-opening_all.offset(.25-g,R_),ZL+LIPT-.01,ZL+z)      # rib of the soft lip that runs up into the lid: water has to go up, over and down, not straight along the bond
+keyring=lambda z,g=0.:pz(opening_all.offset(1.25+g,R_)-opening_all.offset(.6-g,R_),ZL+LIPT-.01,ZL+z)      # rib of the soft lip that runs up into the lid: water has to go up, over and down, not straight along the bond
 SOCK=1.2                 # soft sockets for the pins, printed with the port lips in the same layers; 0.05 mm tight, so nothing is loose
 sockets=lambda g=0.:U(*[U(pz(circ(x,y,2.9+g),ZL,ZL+.61),pz(circ(x,y,3.2+g),ZL+.6,ZL+SOCK)) for x,y in PINS])
 def socklips(): return sockets()-U(*[U(pz(circ(x,y,PINR-.05),ZL-1,ZL+9),MF.batch_hull([pz(circ(x,y,PINR+.35),ZL-.01,ZL),pz(circ(x,y,PINR-.05),ZL+.4,ZL+.41)])) for x,y in PINS])
@@ -150,7 +152,7 @@ def lid2(cv=None,scr=None,wires=True):
     m=U(m,pz(cv.offset(LAND,R_)-cv.offset(LAND-3.2,R_),zt,zt+2.0))      # stiff edge, so the lid presses both lips between the screws
     m=U(m,box(GX0-3.0,GX0+.5,-10.5,10.5,zt-.1,ZC+HK+1.2))
     m=m-pz(gplan(.15),ZC,zt+9)-hook(.12)-box(GX0-.2,GX0+1,-10.6,10.6,zt,zt+9)
-    if wires: m=m-U(*[box(XB-1.2,XF+1.6,*sorted((q*14.4,q*15.7)),ZL-1,ZL+1.0) for q in(-1,1)])
+    if wires: m=m-U(*[box(XB-1.2,XF+1.6,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+1.0) for q in(-1,1)])
     return m-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-keyring(1.2)-sockets()-fpil(ZL-1,ZL+9,LFLOAT,scr)-fpil(zt,zt+9,2.6,scr)
 def lips2(size=0.):      # drawn as printed (flat); it bends 0.55 mm outward over the rings and stops under the guard
     return U(pz(opening_all.offset(LAP,R_)-port_holes(-PORT_I-size),ZL,ZL+LIPT),keyring(1.2),socklips())

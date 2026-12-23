@@ -9,7 +9,7 @@ def gauge(i,size):
     k=pz(rrect(W0,W1,-HY,HY,2.),ZL,ZL+LIDT)-U(*[box(W0-1,W0+1.,-8+2.6*j,-8+2.6*j+1.3,ZL-1,ZL+9) for j in range(i)]); scr=pz(circ(29.04,34,9.),0,1)
     return (lid2(cv=cav,wires=False)^k), (lips2(size)^k)
 def top_gauge():      # top of the carrier, cut flat at z 61.5 so it stands on its own
-    c=carrier()^box(-50,60,-24.6,24.6,61.5,ZT); return max(c.decompose(),key=lambda m:m.volume())
+    c=carrier()^box(-50,60,-25.4,25.4,61.5,ZT); return max(c.decompose(),key=lambda m:m.volume())
 MC=rrect(-12.,12.,-12.,12.,6.); MW=1.7; MD=12.; MS=[(sx*12.9,sy*12.9) for sx in(-1,1) for sy in(-1,1)]
 MO=MC.offset(LAND,R_); MS=[(sx*(12+LAND-1.35),sy*(12+LAND-1.35)) for sx in(-1,1) for sy in(-1,1)]      # screws at the corners, outside the lips
 mear=lambda z0,z1:pz(csU(*[hull(circ(x,y,ER+.2),circ(x*.86,y*.86,ER+.2)) for x,y in MS]),z0,z1)
