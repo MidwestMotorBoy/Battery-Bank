@@ -26,7 +26,7 @@ add('board',pz(rw(.02)-rw(-.3),S.SB_H-1.5,S.SB_H-.5),'#17181a')
 # gel options
 gb=U(*[pz(rect(-1,PR,y-5,y+5),12,69) for y in YC])^pz(cav,12,69)
 gb=gb-U(*fcells); gm=U(*[box(PR-4,PR+4,y-2,y+2,13.4,70.3) for y in(-PI,0,PI)])-U(*fcells)
-add('gel_back',gb,'#e58fc0');add('gel_mid',gm,'#f0a93a')
+add('gel_mid',gm,'#f0a93a')
 PA,TPU,SOFT='#dcdcd6','#e07b39','#d8402a'
 mem,rg=lips2();st_,bt=bump2(True);sb,bb=bump2(False)
 add('cup',cup2(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('lips',U(lips2_bent(),rg.translate((0,0,0))),SOFT);add('pad',pad2(),TPU)
