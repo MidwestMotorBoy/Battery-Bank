@@ -58,27 +58,32 @@ def ribs2(g=0.):
         gtop=CS([[(27.2-g,s*(22.4-g)),(XIN+.5,s*(20.6-g)),(XIN+.5,s*23),(27.2-g,s*23)][::s]])
         o+=[foot,web,w2,gus,gtop]
     m=csU(*o); return (csU(m,(m.offset(FIL,R_).offset(-FIL,R_))-cansC(.4-g)))      # rounded inside corners
-# channel for the board's long edges: lands behind and in front of it. The cans touch the ribs after about 0.55 mm of play, so the lands
-# start at 0.6 mm: they never carry the cells, they only stop the board from bowing further. CAPZ: gap in the back lands (and the feet cut
+# channel for the board's long edges: last-resort stops behind and in front of it. In the ede752e drop run the lands sat 0.6 mm away and bent
+# the board: the whole core moves up to 2 mm in the cup, and the lands held the board's edges back. So they now start just before the first
+# board part would touch: BG behind (C421 / C556 have 1.9 mm), BGF in front (L201 has 1.6 mm). CAPZ: gap in the back lands (and the feet cut
 # back) beside the two tall capacitors C421 / C556, which reach |y| 20.7 and 2.1 mm behind the board.
-BG=.6; CAPZ=(40.4,50.6)
+BG,BGF=1.6,1.2; CAPZ=(40.4,50.6)
 def lands():
     q=lambda s,x0,x1,a,b:rect(x0,x1,*sorted((s*a,s*b))); o=[]
     for s in(-1,1):
         o+=[pz(q(s,20.9,XB-BG,20.6,22.6),RIB_Z[0],CAPZ[0]),pz(q(s,20.9,XB-BG,21.2,22.6),CAPZ[1],RIB_Z[1]-1),
-            MF.batch_hull([pz(q(s,20.9,XB-BG,21.2,22.6),RIB_Z[1]-1.01,RIB_Z[1]-1),pz(q(s,20.9,XB-BG-.6,21.2,22.6),RIB_Z[1]-.01,RIB_Z[1])])]
-        zt=13.4 if s>0 else 15.2; d=XIN+.5-(XF+BG)       # low front lands, 45 deg underneath
-        o.append(MF.batch_hull([pz(q(s,XF+BG,XIN+.5,19.8,23.),9.6,zt),pz(q(s,XIN+.4,XIN+.5,19.8,23.),9.6-d,9.6)]))
-    o+=[pz(q(-1,XF+BG,XIN+.5,20.65,23.),9.6,RIB_Z[1]-1),MF.batch_hull([pz(q(-1,XF+BG,XIN+.5,20.65,23.),RIB_Z[1]-1.01,RIB_Z[1]-1),pz(q(-1,XF+BG+.6,XIN+.5,20.65,23.),RIB_Z[1]-.01,RIB_Z[1])])]      # full-length front land on this side only: the radio module fills the other edge
+            MF.batch_hull([pz(q(s,20.9,XB-BG,21.2,22.6),RIB_Z[1]-1.01,RIB_Z[1]-1),pz(q(s,20.9,XB-BG-.4,21.2,22.6),RIB_Z[1]-.01,RIB_Z[1])])]
+        zt=13.4 if s>0 else 15.2; d=XIN+.5-(XF+BGF)       # low front lands, 45 deg underneath
+        o.append(MF.batch_hull([pz(q(s,XF+BGF,XIN+.5,19.8,23.),9.6,zt),pz(q(s,XIN+.4,XIN+.5,19.8,23.),9.6-d,9.6)]))
+    o+=[pz(q(-1,XF+BGF,XIN+.5,20.65,23.),9.6,RIB_Z[1]-1),MF.batch_hull([pz(q(-1,XF+BGF,XIN+.5,20.65,23.),RIB_Z[1]-1.01,RIB_Z[1]-1),pz(q(-1,XF+BGF+.6,XIN+.5,20.65,23.),RIB_Z[1]-.01,RIB_Z[1])])]      # full-length front land on this side only: the radio module fills the other edge
     return U(*o)
 def capcut():
     o=[]
     for s in(-1,1):
         f=lambda x0,y1,z0,z1:pz(rect(x0,XB+.1,*sorted((s*18,s*y1))),z0,z1); o.append(MF.batch_hull([f(20.7,21.4,*CAPZ),f(XB,18.1,CAPZ[1]+3.9,CAPZ[1]+4.)]))
     return U(*o)
-def ribs(): return (U(pz(ribs2()^fsh,*RIB_Z),lands()^pz(fsh,0,99))-capcut())
-TALL=[(-15.4,-11.4,11.2,15.2),(-15.1,-7.4,45.,52.8),(8.,15.7,45.,52.8)]      # L201, L501, L401 reach within 0.8 mm of the front wall: 0.6 mm pockets there
-def pockets(): return U(*[MF.batch_hull([box(XIN-.1,XIN+.6,a-.9,b+.9,z0-.9,z1+.9),box(XIN-.1,XIN,a-.9,b+.9,z0-.9,z1+1.5)]) for a,b,z0,z1 in TALL])
+PANEL=.5                 # the wall in front of the board steps out by this much between the two board-face cushions, so nothing on the board reaches it on the rebound
+def panel():             # (outer bump, inner recess), 45 deg slopes all round
+    f=lambda y,z0,z1,x0,x1:MF.batch_hull([box(x0,x0+.01,-y-PANEL,y+PANEL,z0-PANEL,z1+PANEL),box(x1-.01,x1,-y,y,z0,z1)]); return f(22.3,8.2,69.6,XIN+WFR-.05,XIN+WFR+PANEL),f(20.7,9.8,68.,XIN-.01,XIN+PANEL)
+def ribs():
+    o=panel()[0]; return (U(pz(ribs2()^csU(fsh,rect(XIN,XIN+.8,-23,23)),*RIB_Z),lands()^U(pz(fsh,0,99),o))-capcut())
+TALL=[(-15.4,-11.4,11.2,15.2),(-15.1,-7.4,45.,52.8),(8.,15.7,45.,52.8)]      # L201, L501, L401 are the tallest: another 0.3 mm there
+def pockets(): return U(*[MF.batch_hull([box(XIN-.1,XIN+PANEL+.3,a-.9,b+.9,z0-.9,z1+.9),box(XIN-.1,XIN,a-.9,b+.9,z0-.9,z1+1.7)]) for a,b,z0,z1 in TALL])
 # locating pins: two loose 4 mm pins in the top holder, right behind the ports. The lid's soft sockets sit on them, so the lid lines up
 # with the board and not with the cup. Two shoulders on the same holder take the board's long edges, so the ports sit central to the pins.
 PINS=[(20.4,s*PI) for s in(-1,1)]; PINR=2.0; PINH=1.0; ZT=78.65      # ZT: top of the holder and of the board, both rest flat on the lid
@@ -145,7 +150,7 @@ def vgrille(t=1.,bw=.8,p=2.4):
     b=csU(*[rect(-20,20,i*p-bw/2,i*p+bw/2).rotate(a) for i in range(-4,5) for a in(45,-45)]).translate(VENT); return pz(b^circ(*VENT,VPR+.2),FL0-3,FL0-3+t)
 def cup2():
     m=U(pz(fsh,FL0,ZR),rim(ZR),ears(ZL)-pz(cav.offset(LAND+.05,R_),ZR,ZL+1))-pz(cav,FL1,ZR+2)
-    return U(m-pockets(),ribs())-liproot(cav)-fpil(ZL-PIL,ZL+1,.85)-vhole()
+    return U(U(m,panel()[0])-panel()[1]-pockets(),ribs())-liproot(cav)-fpil(ZL-PIL,ZL+1,.85)-vhole()
 PADP=.8                  # print the pad under the cells this much taller than drawn, so it always holds the core (and the ports) up against the lid
 # ---- lid: rigid plate with a stiff edge, soft port lip flush with its inner face, seat for the port guard
 LAP=1.25; LIPT,PORT_I,OPX=.6,.55,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
@@ -195,25 +200,32 @@ def pad2():
     return pz((fout.offset(-1,R_)^cav.offset(-.15,R_))-rect(16.0,40,-31,31),FL1,Zc0-LIP)-pz(ch,FL1+.3,9)
 # ---- bumpers: end slabs + bands, and crush strips down both narrow sides (they hold the label's edges too)
 # EDGE: soft cover over the rim at the port end, sized in eardrop.py
+# FBT / FBB: fill of the honeycomb bands at the port end and the bottom end, sized in tilt.py so both ends sink about the same and the
+# pack doesn't tip; BB: height of the bottom band, same as the port end's. SREC: the end slabs sit this far back from the bands' faces, so
+# on a flat drop the bands take the hit alone and the slabs only join in near the end.
+FBT,FBB,BB,SREC=.24,.26,9.9,1.5; CW=38.       # honeycomb only on the flat of the back, |y| < CW; the corners and narrow sides stay solid, because an edge or corner drop needs them
 SIDE=4.0; BZ=7.5; EDGE=3.0; YS=1.5*PI+4.5
 side_cs=lambda t:(fsh.offset(t,R_)-fsh)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))
+backz=box(-20,3,-CW,CW,-9,99)
 def bump2(top):
-    sl,bd=bump2_(top); return sl,bd-FC_(top)          # the cushions replace the solid band on the board face
+    sl,bd=bump2_(top); return sl,bd-FC_(top)-backz
+def back(top): return (bump2_(top)[1]-FC_(top))^backz      # honeycomb cushion on the flat of the back; walls stand along x, like the board-face ones
+          # the cushions replace the solid band on the board face
 cupo=lambda g:U(pz(fsh,FL0-1,ZR),rim(ZL,g),ears(ZL,g))                       # everything of the cup a band must clear
 def bump2_(top):
     if top:
-        zt=ZL+LIDT; lo=csU(mouth,ears2()).offset(.05,R_); o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))
-        slab=pz(o,zt,zt+SLAB)-pz(cav.offset(LAND+.05,R_)-cav.offset(LAND-3.25,R_),zt-1,zt+2.0)-pz(csU(gplan(.4),rect(GX0-3.2,GX0+1,-10.8,10.8),rect(PX,60,-33,33)),zt-1,zt+20)-fpil(zt-1,zt+20,2.7); slab=max(slab.decompose(),key=lambda b:b.volume())
+        zt=ZL+LIDT; lo=csU(mouth,ears2()).offset(.05,R_); o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))); so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW))
+        slab=pz(so,zt,zt+SLAB)-pz(cav.offset(LAND+.05,R_)-cav.offset(LAND-3.25,R_),zt-1,zt+2.0)-pz(csU(gplan(.4),rect(GX0-3.2,GX0+1,-10.8,10.8),rect(PX,60,-33,33)),zt-1,zt+20)-fpil(zt-1,zt+20,2.7); slab=max(slab.decompose(),key=lambda b:b.volume())
         band=pz(o,ZL-BZ,zt)-cupo(.05)-pz(lo,ZR-.1,zt+1)-pz(gplan(.2),ZC-.1,zt+1); return slab,band
-    o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))      # same outline as the port end, so the pack lands flat on its back or its narrow side; print this band at 30 % like the slab
-    return U(pz(o,FL0-3,FL0)-pz(circ(*VENT,VPR),FL0-4,FL0+1),vgrille()),pz(o-fsh,FL0,FL0+5)
+    o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))      # same outline as the port end, so the pack lands flat on its back or its narrow side; both bands are honeycomb
+    so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW)); return U(pz(so,FL0-3,FL0)-pz(circ(*VENT,VPR),FL0-4,FL0+1),vgrille()),U(pz(o-fsh,FL0,FL0+5),pz((o-fsh)^rect(-20,22,-99,99),FL0,FL0+BB))
 def gpad():          # soft pad printed on the guard's frame; carries the slab's face across it, with windows for the plugs
     return pz(gplan(),ZC+GH,ZL+LIDT+SLAB)-pz(rrect(PX-4.1,PX+4.1,-13.5,13.5,1.2),ZC,99)-U(*[pz(circ(x,y,2.7),ZC,99) for x,y in FSCR[3:]])
 FACE=7.1; XO=XIN+WFR; HC=.22; SLAB=7.0      # board-face cushions: TPU honeycomb bands, 7.1 mm on the wall and 4.6 mm on the rim (walls stand along x), sized in bump1d.py
 FC_=lambda top:pz(rrect(XO-4,XO+FACE,-26.5,26.5,2.5),*((ZL-BZ,ZL+LIDT) if top else (FL0,FL0+7)))
 def face(top):
     return FC_(top)-pz(fsh,FL0-1,ZR)-(U(cupo(.05),pz(csU(mouth,ears2()).offset(.05,R_),ZR-.1,ZL+LIDT+1),pz(gplan(.2),ZC-.1,ZL+LIDT+1)) if top else MF())
-def strips_side(): return pz(side_cs(SIDE),FL0+5,ZL-BZ)-cupo(.05)
+def strips_side(): return pz(side_cs(SIDE),FL0+BB,ZL-BZ)-cupo(.05)
 if __name__=='__main__':
     ov=lambda a,b:(a^b).volume(); gap=lambda a,b,s=3.:a.min_gap(b,s)
     CA=U(*fcells);st=fstrips();g=gel()-CA;hb,ht=fholder(False),fholder(True)
@@ -230,12 +242,12 @@ if __name__=='__main__':
         if r>1e-3: print('  wire through FR4',k,round(r,3))
     print('min part-cell',min((round(gap(v,CA),2),k) for k,v in hu.items() if v.bounding_box()[0]<XB-.1))
     st_,bt_=bump2(True); sb_,bb_=bump2(False)
-    X=dict(cup=cup2(),lid=lid2(),rimlip=rimlip(),portlip=lips2_bent(),guard=guard(),gpad=gpad(),pad=pad2(),slab_t=st_,band_t=bt_,slab_b=sb_,band_b=bb_,sides=strips_side(),face_t=face(True),face_b=face(False),pins=pins(.1).translate((0,0,-.1)),vent=vpatch())
+    X=dict(cup=cup2(),lid=lid2(),rimlip=rimlip(),portlip=lips2_bent(),guard=guard(),gpad=gpad(),pad=pad2(),slab_t=st_,band_t=bt_,slab_b=sb_,band_b=bb_,sides=strips_side(),back_t=back(True),back_b=back(False),face_t=face(True),face_b=face(False),pins=pins(.1).translate((0,0,-.1)),vent=vpatch())
     others=U(hb,ht,CA,st,pcb,screws(),fbeads,*wm.values(),*[v for k,v in hu.items() if k not in('J401','J501')]);usb=U(hu['J401'],hu['J501'])
     for k,m in X.items(): print(f'  {k:7} bodies {len(m.decompose())} clash core {ov(m,others):.2f} usb {ov(m,usb):.2f} | cells {gap(m,CA):.2f} holders {min(gap(m,hb),gap(m,ht)):.2f} pcb {gap(m,pcb):.2f} wires {min(gap(m,v) for v in wm.values()):.2f} parts {min((round(gap(m,v),2),q) for q,v in hu.items() if q not in("J401","J501"))}')
     kk=list(X);print('  part-part',{(a,b):round(ov(X[a],X[b]),2) for i,a in enumerate(kk) for b in kk[i+1:] if ov(X[a],X[b])>.05})
     sl=[round(ov(U(X['cup'],X['rimlip']),others.translate((0,0,float(d)))),3) for d in(1,2,3,5,8,12,16,20,25,30,35,40,45,50,54,57,60,62,64,66,68,70,72,75,78,80)]; print('  slide-in',max(sl),sl)
-    rho=dict(cup=1.01,lid=1.01,rimlip=1.2,portlip=1.2,guard=1.01,gpad=.36,pad=.3,slab_t=.36,band_t=1.2,slab_b=.36,band_b=.36,sides=.36,face_t=1.2*HC,face_b=1.2*HC,pins=1.27,vent=.5)
+    rho=dict(cup=1.01,lid=1.01,rimlip=1.2,portlip=1.2,guard=1.01,gpad=.36,pad=.3,slab_t=.36,band_t=1.2,back_t=1.2*FBT,back_b=1.2*FBB,slab_b=.36,band_b=1.2,sides=.36,face_t=1.2*HC,face_b=1.2*HC,pins=1.27,vent=.5)
     hm=(hb.volume()+ht.volume())*1.01e-3;base=300+19.9+st.volume()*8.9e-3+1.6+g.volume()*3.1e-3+hm+.6;ms={k:round(m.volume()*rho[k]/1000,2) for k,m in X.items()}
     bb=np.array([m.bounding_box() for m in X.values()]);print('mass',ms,'holders',round(hm,1),'gel',round(g.volume()*3.1e-3,1),'core',round(base,1),'TOTAL',round(base+sum(ms.values())+4.0,1),'size x y z',np.round(bb[:,3:].max(0)-bb[:,:3].min(0),1))
     up=(0,0,ZL-ZT); print('seated (core up against the lid): holder/lid',round(ov(ht.translate(up),X['lid']),3),'pins/lid rigid',round(ov(pins().translate(up),X['lid']),3),'pins squeeze in soft sockets',round(ov(pins().translate(up),X['portlip']),2),'crush ribs into board edge',round(ov(ht,pcb),3),'lid roof over pin %.2f'%(ZL+LIDT-ZL-SOCK))

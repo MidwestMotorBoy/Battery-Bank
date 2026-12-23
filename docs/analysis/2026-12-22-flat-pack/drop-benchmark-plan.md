@@ -65,3 +65,22 @@ Both boards bend past the 1,000-2,000 microstrain used here as the limit for cer
 - Lid lift left as it is until the level bumpers have been simulated.
 
 Checked: no clashes, core slides in, no wall under 0.4 mm. With the board pushed 1.8 mm toward the cells, or 1.2 mm toward the front, no part touches the cup (the lands stop it before that). `drop-fixes.png` shows the sections (`concepts/secfix.py`).
+
+## Result 2: flat pack ede752e, 1 m onto the back (2026-12-23, simulated, PA12)
+| | Today's pack | f52082a | ede752e |
+|---|---|---|---|
+| Peak force on the floor | 6.3 kN | 3.1 kN | 3.4 kN |
+| Peak g, cells | 1,560-1,680 | 740-760 | 830-930 |
+| Peak g, board, all directions | 1,770 | 1,300 | 1,400 |
+| Board strain, worst 1 %, whole run | 3,130 | 3,930 | 4,590 microstrain |
+| Board parts that hit the cup | C531, C534 just reach the wall | C421, C556, L201 | none (C544, C424 within 0.05-0.1 mm of the front wall) |
+| Lid opening at the rim | not compared | 0.6-0.7 mm | 0.4-0.5 mm |
+
+What went wrong: the two bumpers stick out the same but aren't equally stiff. The port end sank 0.75 mm, the bottom end 3.5 mm, so the pack still tipped. The replay data also shows the bottom of the core moving about 2 mm in the cup in the f52082a run, while the new lands stopped the board's edges at 0.6 mm (about 420 N), which bent the board.
+
+### Changes for the next version (not simulated yet)
+- Honeycomb cushions on the flat of the back at both ends, same 9.9 mm height: 24 % fill at the port end, 26 % at the bottom (`back()`). Corners and narrow sides stay solid, now also at the bottom end. The end slabs sit 1.5 mm behind the cushions.
+- `concepts/tilt.py`: rigid pack on two bumpers. It gives 0.72 and 3.26 mm for ede752e, against 0.75 and 3.5 mm in the 3D run. For the next version it gives about 1.7 and 2.2 mm, and roughly 80 % less tipping.
+- Board-edge lands moved back to 1.6 mm behind and 1.2 mm in front, so they only act as a last stop.
+- The wall in front of the board steps out 0.5 mm between the cushions. Overall size is unchanged.
+- Trade-off: with the honeycomb, an edge drop on the back corner, tilted 20 deg toward the port end, soaks up less before the hard part lands (about 50 % by eardrop.py, 58 % with a narrower honeycomb).

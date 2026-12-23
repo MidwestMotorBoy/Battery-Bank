@@ -8,7 +8,7 @@ M_,H=.420,1.0; TB=float(os.environ.get('TB','1')) if (os:=__import__('os')) else
 def parts():
     if 'EDGE' in os.environ: F2.EDGE=float(os.environ['EDGE'])
     rigid=U(cup2(),lid2(),guard()); st_,bt=bump2(True); sb,bb=bump2(False)
-    return rigid,[(bt,TB),(bb,1.),(U(st_,sb,strips_side(),gpad()),.30),(U(face(True),face(False)),HC)]
+    return rigid,[(bt,1.),(bb,1.),(F2.back(True),F2.FBT),(F2.back(False),F2.FBB),(U(st_,sb,strips_side(),gpad()),.30),(U(face(True),face(False)),HC)]
 def rays(m,X,Y):    # first and last hit of columns along -z, from a depth map of the mesh
     v,t=np.asarray(m.to_mesh().vert_properties)[:,:3],np.asarray(m.to_mesh().tri_verts); Z=np.full(X.shape,np.inf); h=X[1,0]-X[0,0]; x0,y0=X[0,0],Y[0,0]
     for a,b,c in v[t]:
