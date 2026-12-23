@@ -30,7 +30,7 @@ add('gel_back',gb,'#e58fc0');add('gel_mid',gm,'#f0a93a')
 PA,TPU,SOFT='#dcdcd6','#e07b39','#d8402a'
 mem,rg=lips2();st_,bt=bump2(True);sb,bb=bump2(False)
 add('cup',cup2(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('lips',U(lips2_bent(),rg.translate((0,0,0))),SOFT);add('pad',pad2(),TPU)
-add('bumpt',U(st_,bt).translate((0,0,.05)),TPU);add('bumpb',U(sb,bb).translate((0,0,-.05)),TPU);add('sides',strips_side(),TPU)
+add('bumpt',U(st_,bt,face(True)).translate((0,0,.05)),TPU);add('bumpb',U(sb,bb,face(False)).translate((0,0,-.05)),TPU);add('sides',strips_side(),TPU)
 scr=lambda x,y,z,L=9:U(pz(circ(x,y,1.25),z-L,z),pz(circ(x,y,2.4),z,z+1.2)); add('screw',U(*[scr(x,y,ZL+LIDT-1.2) for x,y in FSCR]),'#5b6166')
 blob=bytearray();meta=[]
 for id,T,c in Me:

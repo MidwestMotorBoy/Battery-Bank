@@ -117,10 +117,16 @@ def pad2():
 SIDE=4.0; YS=1.5*PI+4.5
 side_cs=lambda t:(fsh.offset(t,R_)-fsh)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))
 def bump2(top):
+    sl,bd=bump2_(top); return sl,bd-FC_(top)          # the cushions replace the solid band on the board face
+def bump2_(top):
     if top:
         zt=ZL+LIDT; o=csU(mouth.offset(1.5,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))
         slab=pz(o,zt,zt+6)-pz(rrect(PX-4.6,PX+4.6,-14,14,2),zt-1,zt+9); band=pz(o,ZL-5.5,zt)-U(pz(mouth.offset(.05,R_),ZR-4.5,zt+1),pz(fsh.offset(MOUTH,R_),ZR-6,zt),pz(fsh,0,zt)); return slab,band
     o=csU(fsh.offset(1.5,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))); return pz(o,FL0-3,FL0),pz(o-fsh,FL0,FL0+5)
+FACE=4.6; XO=XIN+WFR; HC=.26           # board-face cushions: TPU honeycomb bands, 4.6 mm on the wall and 3.4 mm on the wider rim (walls stand along x), sized in bump1d.py
+FC_=lambda top:pz(rrect(XO-4,XO+FACE,-26.5,26.5,2.5),*((ZL-5.5,ZL+LIDT) if top else (FL0,FL0+7)))
+def face(top):
+    return FC_(top)-pz(fsh,FL0-1,ZR)-(U(pz(mouth.offset(.05,R_),ZR-4.5,ZL+LIDT+1),pz(fsh.offset(MOUTH,R_),ZR-6,ZL)) if top else MF())
 def strips_side(): return pz(side_cs(SIDE)-mouth.offset(.05,R_),FL0+5,ZL-5.5)
 if __name__=='__main__':
     ov=lambda a,b:(a^b).volume(); gap=lambda a,b,s=3.:a.min_gap(b,s)
@@ -138,12 +144,12 @@ if __name__=='__main__':
         if r>1e-3: print('  wire through FR4',k,round(r,3))
     print('min part-cell',min((round(gap(v,CA),2),k) for k,v in hu.items() if v.bounding_box()[0]<XB-.1))
     mem,rg=lips2(); st_,bt_=bump2(True); sb_,bb_=bump2(False)
-    X=dict(cup=cup2(),lid=lid2(),rimlip=rimlip(),portlip=lips2_bent(),rings=rg,pad=pad2(),slab_t=st_,band_t=bt_,slab_b=sb_,band_b=bb_,sides=strips_side())
+    X=dict(cup=cup2(),lid=lid2(),rimlip=rimlip(),portlip=lips2_bent(),rings=rg,pad=pad2(),slab_t=st_,band_t=bt_,slab_b=sb_,band_b=bb_,sides=strips_side(),face_t=face(True),face_b=face(False))
     others=U(hb,ht,CA,st,pcb,screws(),fbeads,*wm.values(),*[v for k,v in hu.items() if k not in('J401','J501')]);usb=U(hu['J401'],hu['J501'])
     for k,m in X.items(): print(f'  {k:7} bodies {len(m.decompose())} clash core {ov(m,others):.2f} usb {ov(m,usb):.2f} | cells {gap(m,CA):.2f} holders {min(gap(m,hb),gap(m,ht)):.2f} pcb {gap(m,pcb):.2f} wires {min(gap(m,v) for v in wm.values()):.2f} parts {min((round(gap(m,v),2),q) for q,v in hu.items() if q not in("J401","J501"))}')
     kk=list(X);print('  part-part',{(a,b):round(ov(X[a],X[b]),2) for i,a in enumerate(kk) for b in kk[i+1:] if ov(X[a],X[b])>.05})
     sl=[round(ov(U(X['cup'],X['rimlip']),others.translate((0,0,float(d)))),3) for d in(1,2,3,5,8,12,16,20,25,30,35,40,45,50,54,57,60,62,64,66,68,70,72,75,78,80)]; print('  slide-in',max(sl),sl)
-    rho=dict(cup=1.01,lid=1.01,rimlip=1.2,portlip=1.2,rings=1.2,pad=.3,slab_t=.36,band_t=1.2,slab_b=.36,band_b=1.2,sides=.36)
+    rho=dict(cup=1.01,lid=1.01,rimlip=1.2,portlip=1.2,rings=1.2,pad=.3,slab_t=.36,band_t=1.2,slab_b=.36,band_b=1.2,sides=.36,face_t=1.2*HC,face_b=1.2*HC)
     hm=(hb.volume()+ht.volume())*1.01e-3;base=300+19.9+st.volume()*8.9e-3+1.6+g.volume()*3.1e-3+hm+.6;ms={k:round(m.volume()*rho[k]/1000,2) for k,m in X.items()}
     bb=np.array([m.bounding_box() for m in X.values()]);print('mass',ms,'holders',round(hm,1),'gel',round(g.volume()*3.1e-3,1),'core',round(base,1),'TOTAL',round(base+sum(ms.values())+4.0,1),'size x y z',np.round(bb[:,3:].max(0)-bb[:,:3].min(0),1))
     print('rib volume g',round(ribs().volume()*1.01e-3,2),'rib web area per side mm2',round(2.2*(RIB_Z[1]-RIB_Z[0])))
