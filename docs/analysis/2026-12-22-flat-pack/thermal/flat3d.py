@@ -87,8 +87,10 @@ def setup(v):
     GEL.update(mid=False, back=False, al=0); GEL.update(VAR[v])
     P.materials = materials
     P.CELLS = [(n, CX, y, e) for n, y, e in zip(('C1', 'C2', 'C3', 'C4'), YC, ('top', 'bottom', 'top', 'bottom'))]
-    P.FRONT = (1, 2); P.BOX = ((-3.0, 34.4), (-48.7, 48.7), (Z['slab_b'], Z['slab_t']))
-    P.Grid.__init__.__defaults__ = ((62, 163, 59),)
+    # same voxel size AND same grid lines as today's box, so the board and its loss boxes are cut identically in both
+    (x0, x1), (y0, y1), (z0, z1) = _orig['BOX']; nx, ny, nz = _orig['defaults'][0]; hx, hy, hz = (x1-x0)/nx, (y1-y0)/ny, (z1-z0)/nz
+    P.FRONT = (1, 2); P.BOX = ((x0+38*hx, x0+101*hx), (y0-39*hy, y1+39*hy), (z0+3*hz, z0+63*hz))
+    P.Grid.__init__.__defaults__ = ((63, 165, 60),)
 def points(g, ntc_front=None):
     pts = [None]*4
     for k in (1, 2): x, y, z = S.SPOTS['out29']; pts[k] = P.vox(g, (x, np.sign(P.CELLS[k][2])*y, z))      # TH101 / TH104 on the board
