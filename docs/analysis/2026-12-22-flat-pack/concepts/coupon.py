@@ -1,30 +1,30 @@
-"""Seal test piece for the Bambu H3C (PLA + soft TPU, 0.4 mm nozzles). It is the top 24 mm of flat2's box, shortened to 63 mm:
-same port openings and lips, same rim lip, same five screw posts at their real spacing. Instead of a board it holds printed stand-in ports.
+"""Seal test box for the Bambu H3C (PLA + soft TPU, 0.4 mm nozzles). flat2's box at full depth, 67 mm wide instead of 101:
+same port openings and lips, same rim lip, same five screw posts at their real spacing. It holds a real P0 board on a printed carrier, no cells.
 python3 coupon.py [outdir]  -> checks + 3MF / STL files"""
 import sys, os, zipfile
 from flat2 import *
-H0=ZR-20.0; FLOOR=2.0; WALL=1.7; HALF=30.5
+FLOOR=2.0; H0=ZR-78.4+FLOOR; WALL=1.7; HALF=30.5
 rnd=lambda c,r:c.offset(-r,R_).offset(r,R_)
 ccav=rnd(cav^rrect(cav.bounds()[0],cav.bounds()[2],-HALF,HALF,8.),1.9); cout=ccav.offset(WALL,R_); cmouth=cout.offset(MOUTH-.3,R_); CRIM=WALL+MOUTH-.3
-Z0=H0-FLOOR; PEGS=[(12.5,-11.),(12.5,11.),(19.,0.)]; PEGR=2.0
-port1=lambda y,w,h,r:rrect(PX-h/2,PX+h/2,y-w/2,y+w/2,r)
+Z0=H0-FLOOR
 def t_cup():
     m=U(pz(cout,Z0,ZR),pz(cmouth,ZR-4.5,ZR),*[pz(cout.offset((CRIM-WALL)*(i+1)/5,R_),ZR-4.5-.3*(4-i)-.3,ZR-4.5) for i in range(4)])-pz(ccav,H0,ZR+1)
-    return U(m,bosses2(ZL)^pz(cout,Z0,ZL),bites(),*[pz(circ(x,y,PEGR),H0-.5,H0+3.) for x,y in PEGS])-liproot(ccav)-fpil(ZL-PIL,ZL+1,1.05)
+    return U(m,bosses2(ZL)^pz(cout,Z0,ZL),bites())-liproot(ccav)-fpil(ZL-PIL,ZL+1,1.05)
 def t_rim(bent): return rimlip(bent,cv=ccav)
 def t_lid():
     return pz(cmouth,ZL,ZL+LIDT)-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-fpil(ZL-1,ZL+9,1.6)-U(*[pz(circ(x,y,2.6),ZL+LIDT-1.2,ZL+9) for x,y in FSCR])-U(*[pz(circ(x,y,2.3),ZL-1,ZL+LIPT) for x,y in FSCR])
 def t_lips(bent):
     rg=U(*[pz(circ(x,y,2.3)-circ(x,y,1.55),ZL,ZL+LIPT) for x,y in FSCR]); return U(lips2_bent() if bent else lips2()[0],rg)
-SIZES=dict(small=-.3,normal=0.,large=.3)
-def t_ports(d,k=1):    # two solid stand-in connectors on a base: body, ring band, front lip. d = change in ring width and height
-    F_=S.SB_H; b=pz(rrect(8.5,29.3,-15,15,2.5),H0+.05,H0+3.05)-U(*[pz(circ(x,y,PEGR+.15),H0-1,H0+9) for x,y in PEGS]); o=[b]
-    W,Hh,R0,_=S.USB_HOUSING; RW,RH,RR=S.USB_RING_W+d,S.USB_RING_H+d,S.USB_RING_R
-    for y in(-6.5,6.5):
-        body=port1(y,W,Hh,.51); ring=port1(y,RW,RH,RR); lip=port1(y,9.655,min(3.869,RH-.3),1.6)
-        o+=[pz(body,H0+3,F_-2.5),MF.batch_hull([pz(body,F_-2.5,F_-2.45),pz(port1(y,RW-.2,RH-.2,RR),F_-1.9,F_-1.85)]),pz(ring,F_-1.9,F_-.5),pz(lip,F_-.5,F_)]
-    for i in range(k): o.append(pz(circ(9.9,-3+3*i,.8),H0+3,H0+3.6))   # 1 / 2 / 3 dots = small / normal / large
-    return U(*o)
+HOLES=[tuple(p) for p in S.CUP_PEGS]          # (y, z) of H101-H104
+feet=csU(*[CS.batch_hull([circ(x,y,BOSS),circ(x+dx*3.4,y+dy*3.4,1.2)]) for x,y in FSCR for dx,dy in [(-1,0) if x<10 else (.75,np.sign(y)*.66)]])
+def carrier():      # stands on the floor, follows the end walls, trapped under the lid; the board screws onto four posts at its real place
+    inn=ccav.offset(-.4,R_); sec=(inn-ccav.offset(-2.4,R_))^csU(rect(-9,60,23,60),rect(-9,60,-60,-23)); PL=(15.5,18.5)
+    plate=rect(*PL,-31,31)^inn; notch=feet.offset(.6,R_)
+    b=pz(csU(sec,plate)-notch,H0+.05,62.); b=U(b,pz(rect(*PL,-21,21)-notch,H0+.05,ZL-.2))
+    win=MF.batch_hull([box(PL[0]-1,PL[1]+1,-9,9,20,40),box(PL[0]-1,PL[1]+1,-1,1,40,48.5)]); b=b-win      # lighter; roofs at ~45 deg, no support
+    for y,z in HOLES: b=U(b,MF.batch_hull([M.cylx(y,z,2.3,PL[1]-.1,XB),box(PL[0],PL[1],y-2.3,y+2.3,max(H0+.05,z-9.5),z+2.3)]))
+    b=max(b.decompose(),key=lambda m:m.volume())
+    return b-U(*[M.cylx(y,z,.85,PL[0]-1,XB+1) for y,z in HOLES])
 def tm(m): 
     q=m.to_mesh(); return np.asarray(q.vert_properties)[:,:3],np.asarray(q.tri_verts)
 def stl(path,m):
@@ -43,15 +43,16 @@ def mf3(path,objs):    # objs: [(name,[(partname,manifold,colour)],(dx,dy))] ; e
         z.writestr('3D/3dmodel.model',xml)
 if __name__=='__main__':
     out=sys.argv[1] if len(sys.argv)>1 else '/tmp/fp2/coupon'; os.makedirs(out,exist_ok=True); ov=lambda a,b:round((a^b).volume(),3)
-    cup,rb,rp,lid,lb,lp=t_cup(),t_rim(True),t_rim(False),t_lid(),t_lips(True),t_lips(False); P_={k:t_ports(d,i+1) for i,(k,d) in enumerate(SIZES.items())}
-    for n,m in dict(cup=cup,rim_lip=rp,lid=lid,port_lips=lp,**P_).items():
+    cup,rb,rp,lid,lb,lp,ca=t_cup(),t_rim(True),t_rim(False),t_lid(),t_lips(True),t_lips(False),carrier()
+    pcb=box(XB,XF,-21.6,21.6,4.3,78.65)-box(XB-1,XF+1,16.6,30,0,9.1)-box(XB-1,XF+1,-30,-16.6,0,9.1); hu={k:MF.hull_points(v.reshape(-1,3)) for k,v in BP.items()}
+    for n,m in dict(cup=cup,rim_lip=rp,lid=lid,port_lips=lp,carrier=ca).items():
         b=m.bounding_box(); print(f'{n:10s} bodies {len(m.decompose())} genus {m.genus()} size',[round(b[i+3]-b[i],1) for i in range(3)],'cm3 %.2f'%(m.volume()/1e3))
-    print('as printed: cup/lip',ov(cup,rp),'lid/lips',ov(lid,lp)); print('as assembled: cup/lid',ov(cup,lid),'cup/lip',ov(cup,rb),'lip/lid',ov(rb,lid),'cup/lips',ov(cup,lb))
-    for k,m in P_.items(): print(k,'vs cup',ov(m,cup),'vs lid',ov(m,lid),'vs flat lip (squeeze)',ov(m,lp),'gap to lid %.2f'%m.min_gap(lid,3.),'to cup %.2f'%m.min_gap(cup,3.))
-    # overlap of the ring over the hole, per side, for the three stand-ins (lip works from 0.1 to 1.1)
-    for k,d in SIZES.items(): print(k,'ring %.2f x %.2f mm'%(S.USB_RING_W+d,S.USB_RING_H+d),'overlap per side %.2f mm'%(PORT_I+d/2))
-    B0=lambda m:m.translate((0,0,-Z0)); L0=lambda m:m.translate((0,0,-ZL)); Q0=lambda m:m.translate((0,0,-(H0+.05)))
-    stl(f'{out}/1_cup_rigid.stl',B0(cup));stl(f'{out}/1_cup_soft.stl',B0(rp));stl(f'{out}/2_lid_rigid.stl',L0(lid));stl(f'{out}/2_lid_soft.stl',L0(lp))
-    for k,m in P_.items(): stl(f'{out}/3_ports_{k}.stl',Q0(m))
-    mf3(f'{out}/seal_test_cup_and_lid.3mf',[('Test cup',[('Cup, rigid',B0(cup),0),('Rim lip, soft',B0(rp),1)],(40,60)),('Test lid',[('Lid, rigid',L0(lid),0),('Port lips, soft',L0(lp),1)],(90,60))])
-    mf3(f'{out}/seal_test_ports.3mf',[(f'Ports {k}',[(f'Ports {k}',Q0(m),0)],(20+28*i,40)) for i,(k,m) in enumerate(P_.items())])
+    print('holes (y,z)',HOLES); print('as printed: cup/lip',ov(cup,rp),'lid/lips',ov(lid,lp)); print('as assembled: cup/lid',ov(cup,lid),'cup/lip',ov(cup,rb),'lip/lid',ov(rb,lid))
+    fl=lambda m,q:sorted((round(m.min_gap(h,3.),2),k) for k,h in hu.items() if k not in('J401','J501'))[:q]
+    print('carrier: vs cup',ov(ca,cup),'gap %.2f'%ca.min_gap(cup,3.),'vs lid %.2f'%ca.min_gap(lid,3.),'vs board',ov(ca,pcb),'parts hit',{k:ov(ca,h) for k,h in hu.items() if ov(ca,h)>1e-3},'nearest parts',fl(ca,4))
+    print('box: board gap %.2f'%cup.min_gap(pcb,3.),'nearest parts',fl(cup,3),'lid to board %.2f'%lid.min_gap(pcb,3.),'ports vs lid',{k:ov(lid,hu[k]) for k in('J401','J501')},'ports vs cup',{k:ov(cup,hu[k]) for k in('J401','J501')})
+    hd=screws(); print('screw heads to cup %.2f'%hd.min_gap(cup,3.)); core=U(ca,pcb,hd,*hu.values()); print('slide-in clash',round(sum(ov(core.translate((0,0,dz)),cup) for dz in np.linspace(1,80,40)),3),'min gap on the way %.2f'%min(core.translate((0,0,dz)).min_gap(cup,2.) for dz in np.linspace(0,80,41)))
+    flo=[round(float(z),1) for z in np.arange(H0+.3,ZL-.3,.2) if len(ca.slice(float(z)).decompose())!=1]; print('carrier slices in more than one piece (window z 20-48 only)',flo[:1],flo[-1:])
+    B0=lambda m:m.translate((0,0,-Z0)); L0=lambda m:m.translate((0,0,-ZL)); C0=lambda m:m.translate((0,0,-(H0+.05)))
+    stl(f'{out}/1_cup_rigid.stl',B0(cup));stl(f'{out}/1_cup_soft.stl',B0(rp));stl(f'{out}/2_lid_rigid.stl',L0(lid));stl(f'{out}/2_lid_soft.stl',L0(lp));stl(f'{out}/3_carrier.stl',C0(ca))
+    mf3(f'{out}/seal_test_box.3mf',[('Test cup',[('Cup, rigid',B0(cup),0),('Rim lip, soft',B0(rp),1)],(40,60)),('Test lid',[('Lid, rigid',L0(lid),0),('Port lips, soft',L0(lp),1)],(90,60)),('Board carrier',[('Board carrier',C0(ca),0)],(140,60))])

@@ -34,7 +34,9 @@ add('bumpt',U(st_,bt,face(True)).translate((0,0,.05)),TPU);add('bumpb',U(sb,bb,f
 scr=lambda x,y,z,L=9:U(pz(circ(x,y,1.25),z-L,z),pz(circ(x,y,2.4),z,z+1.2)); add('screw',U(*[scr(x,y,ZL+LIDT-1.2) for x,y in FSCR]),'#5b6166')
 import coupon as K     # seal test piece, moved so it sits centred on the origin
 kt=lambda m:m.translate((-15,0,-K.Z0))
-add('k_cup',kt(K.t_cup()),PA);add('k_rim',kt(K.t_rim(True)),SOFT);add('k_ports',kt(K.t_ports(0.,2)),'#6f8f7a');add('k_lid',kt(K.t_lid()),'#a9bccb');add('k_lips',kt(K.t_lips(True)),SOFT);add('k_screw',U(*[scr(x,y,ZL+LIDT-1.2,8) for x,y in FSCR]).translate((-15,0,-K.Z0)),'#5b6166')
+add('k_cup',kt(K.t_cup()),PA);add('k_rim',kt(K.t_rim(True)),SOFT);add('k_carrier',kt(K.carrier()),'#d9c48a');add('k_lid',kt(K.t_lid()),'#a9bccb');add('k_lips',kt(K.t_lips(True)),SOFT);add('k_screw',kt(U(*[scr(x,y,ZL+LIDT-1.2,8) for x,y in FSCR])),'#5b6166');add('k_bscrew',kt(screws()),'#8d9297')
+for id,T,c in list(Me):      # the same board meshes, moved with the test box
+    if id=='board': Me.append(('k_board',np.asarray(T,float).reshape(-1,3)+[-15,0,-K.Z0],c))
 blob=bytearray();meta=[]
 for id,T,c in Me:
     P_=np.asarray(T,float).reshape(-1,3);lo=P_.min(0);sc=np.maximum(P_.max(0)-lo,1e-6);q=np.round((P_-lo)/sc*65535).astype(np.uint16);u,inv=np.unique(q,axis=0,return_inverse=True);inv=inv.reshape(-1,3)
