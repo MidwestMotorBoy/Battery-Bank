@@ -48,7 +48,8 @@ Flat pack at f52082a. In the model only, the holders' thin walls were trimmed (f
 |---|---|---|
 | Peak force on the floor | 6.3 kN | 3.1 kN |
 | Peak g, cells | 1,540-1,670 | 730-760 |
-| Peak g, board | 1,770 | 720 |
+| Peak g, board, drop direction only | 1,770 | 720 |
+| Peak g, board, all directions | 1,774 | about 1,305 at 1.33 ms, thrown along its length when the lower end slaps down |
 | Board strain, worst 1 % at impact | 3,130 microstrain | 3,750 microstrain |
 | Board parts that hit the cup | C534 and C531 just reach the wall | C421, C556 (rib feet), L201 (front wall) |
 | Lid lift at the rim, peak | not compared | 0.63-0.74 mm for a moment, rim lips not modelled |
