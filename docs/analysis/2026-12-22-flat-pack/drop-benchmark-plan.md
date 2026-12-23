@@ -89,7 +89,7 @@ What went wrong: the two bumpers stick out the same but aren't equally stiff. Th
 ## Result 3: flat pack ede752e, 1 m onto the board side (2026-12-23, simulated, PA12)
 Floor force 2.4 kN, cells 625-730 g, board 704 g, lands level (ends sink 2.98 and 3.17 mm), lid opens 0.2 mm. But the board bends more than in any other run: worst 1 % 7,080 microstrain, single peak 13,570 beside the J501 port, and eight parts (C444, L401, C434, C431, C423, C420, C424, C427) go up to 1.45 mm past the front wall.
 
-Cause: the cells travel about 1.5 mm further than the cup (0.55 mm of play, then the ribs flex). The holders ride along and push the middle of the board (about 700 N), while the front lands hold its edges (about 800 N).
+Cause: the cells travel further than the cup, by 0.93 mm at the port end and 1.39 mm at the other end (0.55 mm of that is play, the rest is the ribs flexing). The holders ride along and push the middle of the board. Peak forces: rib cradles 645 N, bottom of the ribs 175 N, top holder on the board 414 N, front lands on the board's edges 286 N. The middle of the board moves 2.17 mm further than the front wall.
 
 ### Changes (not simulated yet)
 - `posts()`: the top holder's two shoulders grow into posts, 4 mm wide and 7.5 mm tall, that end 0.15 mm from the front wall, right behind the rim and the board-face cushion. The holder then pushes on the cup there, and not on the board.
