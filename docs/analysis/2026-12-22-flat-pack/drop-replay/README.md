@@ -8,6 +8,7 @@ Simulated 1 m drops, for a 3-D viewer. Not checked against a real drop. One `.np
 | `replay_flat_f52082a_back.npz` | flat pack f52082a | back (cell) face |
 | `replay_flat_ede752e_back.npz` | flat pack ede752e (after the first round of fixes) | back (cell) face |
 | `replay_flat_ede752e_face.npz` | flat pack ede752e | board face (+x) |
+| `replay_flat_85e31c7_back.npz` | flat pack 85e31c7 (second round of fixes) | back (cell) face |
 
 ## Axes
 Millimetres. x points from the cells to the board face, y across the pack, z along the cells with the ports up. `drop_dir` is the unit vector the pack falls along (back face: -x). The floor is the plane through `floor_point` with its normal along -`drop_dir`. The floor stays still and the pack starts 0.01 mm above it at 4.43 m/s.
@@ -34,7 +35,7 @@ Filters: 2nd-order Butterworth, run forward and backward. The g values are the s
 
 ## Read this before showing it
 - C421, C556, C456, L201, L401, L501, C531 and C534 are boxes that follow the board under them. In the model they're only masses on the board, so they pass through walls. An overlap means the part hits, not how hard.
-- The board g is highest when the lower end slaps down and throws the board along its length: 1,305 g in f52082a at 1.33 ms, 1,401 g in ede752e at 1.21 ms.
+- The board g is highest when the lower end slaps down and throws the board along its length: 1,305 g in f52082a at 1.33 ms, 1,401 g in ede752e at 1.21 ms. In 85e31c7 the pack lands almost level, and the board peak (1,662 g at 0.70 ms) is along the drop instead.
 - Rim lips, port flaps, pad, gel, wires and screws are mass only and aren't drawn.
 - Outer surfaces are simplified by 0.01 to 0.1 mm.
 - In the ede752e board-face drop, 50 tiny elements at the corners of the port-end bumper were removed during the run. It doesn't show in the replay.
