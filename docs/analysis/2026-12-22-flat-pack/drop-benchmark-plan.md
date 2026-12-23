@@ -85,3 +85,15 @@ What went wrong: the two bumpers stick out the same but aren't equally stiff. Th
 - The wall in front of the board steps out 0.5 mm between the cushions. Overall size is unchanged.
 - 2026-12-23: the five lid screw posts now lean back until they are fully inside the wall (they ended in a flat 1.7 mm stub) and have a 2 mm fillet where they meet it. +0.2 g; holes, screws and seal unchanged.
 - Trade-off: with the honeycomb, an edge drop on the back corner, tilted 20 deg toward the port end, soaks up less before the hard part lands (about 50 % by eardrop.py, 58 % with a narrower honeycomb).
+
+## Result 3: flat pack ede752e, 1 m onto the board side (2026-12-23, simulated, PA12)
+Floor force 2.4 kN, cells 625-730 g, board 704 g, lands level (ends sink 2.98 and 3.17 mm), lid opens 0.2 mm. But the board bends more than in any other run: worst 1 % 7,080 microstrain, single peak 13,570 beside the J501 port, and eight parts (C444, L401, C434, C431, C423, C420, C424, C427) go up to 1.45 mm past the front wall.
+
+Cause: the cells travel about 1.5 mm further than the cup (0.55 mm of play, then the ribs flex). The holders ride along and push the middle of the board (about 700 N), while the front lands hold its edges (about 800 N).
+
+### Changes (not simulated yet)
+- `posts()`: the top holder's two shoulders grow into posts, 4 mm wide and 7.5 mm tall, that end 0.15 mm from the front wall, right behind the rim and the board-face cushion. The holder then pushes on the cup there, and not on the board.
+- The boss under each post sits 0.15 mm from the two cans beside it (was 0.3), so the cans push straight into it.
+- `seat()`: the bottom 8 mm of the rib cradles sit 0.15 mm from the cans (was 0.4), fading out by 16 mm. Only the cans' bottom ends reach that zone, in the last few mm of sliding in.
+- The core still has 0.5 mm of room behind it, so tight parts push it back and don't jam it.
+- +0.4 g, 422.7 g in total. Same outside size.

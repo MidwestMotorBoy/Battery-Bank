@@ -15,7 +15,7 @@ for k,w in wd.items(): assert len(w['f'])==len(w['l']),k
 Me=[]
 def add(id,m,c): Me.append((id,M.tris(m) if hasattr(m,'to_mesh') else m,c))
 for x,y in FC: add('cells',MF.cylinder(Zc1-Zc0-.06,CR-.03,CR-.03,96).translate((x,y,Zc0+.03)),'#3f6fb5')
-add('strips',fstrips(),'#858b91');add('hold_t',fholder(True)-shoulders(22.6),'#d9c48a');add('hold_b',fholder(False),'#d9c48a');add('beads',fbeads,'#111111')
+add('strips',fstrips(),'#858b91');add('hold_t',fholder(True)-shoulders(22.6)-posts(),'#d9c48a');add('hold_b',fholder(False),'#d9c48a');add('beads',fbeads,'#111111')
 add('gel',gel()-U(*fcells),'#e58fc0');add('bscrew',screws(),'#8d9297');add('board',PCB,'#1f7a4d');by={}
 for k,v in BP.items():
     if k in('J401','J501'): add('board',v,'#b9bdc3'); continue
@@ -32,7 +32,7 @@ st_,bt=bump2(True);sb,bb=bump2(False)
 add('cup',cup2(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('lips',lips2_bent(),SOFT);add('pad',pad2(),TPU)
 add('bumpt',U(st_,bt,face(True),back(True)).translate((0,0,.05)),TPU);add('bumpb',U(sb,bb,face(False),back(False)).translate((0,0,-.05)),TPU);add('sides',strips_side(),TPU)
 scr=lambda x,y,z,L=9:U(pz(circ(x,y,1.0),z-L,z),pz(circ(x,y,1.9),z,z+1.4)); SZ=lambda i:ZL+LIDT if i<3 else ZC+GH
-add('vent',vpatch(),'#f4f4f0');add('pins',pins(),'#2f6fb0');add('shoulder',shoulders(22.6),'#2f9e5b');add('guard',guard(),'#4d7696');add('gpad',gpad(),TPU);add('screw',U(*[scr(x,y,SZ(i),8) for i,(x,y) in enumerate(FSCR)]),'#3c4146')
+add('vent',vpatch(),'#f4f4f0');add('pins',pins(),'#2f6fb0');add('shoulder',U(shoulders(22.6),posts()),'#2f9e5b');add('guard',guard(),'#4d7696');add('gpad',gpad(),TPU);add('screw',U(*[scr(x,y,SZ(i),8) for i,(x,y) in enumerate(FSCR)]),'#3c4146')
 import coupon as K     # seal test piece, moved so it sits centred on the origin
 kt=lambda m:m.translate((-15,0,-K.Z0))
 add('k_cup',kt(K.t_cup()),PA);add('k_rim',kt(K.t_rim(True)),SOFT);add('k_carrier',kt(K.carrier()),'#d9c48a');add('k_lid',kt(K.t_lid()),'#a9bccb');add('k_lips',kt(K.t_lips(True)),SOFT);add('k_pins',kt(pins()),'#2f6fb0');add('k_feet',kt(K.feet_soft(0)),SOFT);add('k_guard',kt(guard()),'#4d7696');add('k_screw',kt(U(*[scr(x,y,SZ(i),8) for i,(x,y) in enumerate(K.TSCR)])),'#3c4146');add('k_bscrew',kt(screws()),'#8d9297')
