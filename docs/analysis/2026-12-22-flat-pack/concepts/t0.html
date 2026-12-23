@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enclosure rework concepts</title>
+<meta name="claude:search" content="Interactive 3D page comparing four easier-to-assemble enclosures for a four-cell power bank: a cup with a top lid, a box with a front door, a soft TPU jacket, and a flat pack with the cells side by side under the board. Turn the model, pull the parts apart, fold the wires over the board edge, and compare fits, seals, size and weight.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#14110f,#f1ece5);--soft:light-dark(#57504a,#b5aca2);--panel:light-dark(#fff,#24201d);--rule:light-dark(#14110f,#6b625a);--hair:light-dark(#d2ccc4,#3b3530);--hot:light-dark(#b8321a,#ff7a57);--stage:light-dark(#cfcac2,#2a2622)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header,section,footer{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding-top:26px}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.03;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+header p{max-width:68ch;margin:0 0 18px;color:var(--soft)}
+h2{font-size:clamp(24px,2.8vw,32px);line-height:1.1;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+section{padding-top:44px}section>p{max-width:68ch;margin:0 0 14px}
+#view{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,360px);background:var(--panel);border-top:3px solid var(--rule)}
+#tabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--hair)}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+#tabs button{min-height:52px;padding:8px 14px;text-align:left;font-weight:600;border-right:1px solid var(--hair)}
+#tabs button[aria-pressed=true]{background:var(--hot);color:light-dark(#fff,#1b0a05)}
+#stage{position:relative;height:min(68vh,640px);min-height:420px;background:var(--stage);overflow:hidden}
+#stage canvas{display:block}#stage{padding-bottom:52px}
+#lab{position:absolute;inset:0;pointer-events:none}
+#lab span{position:absolute;left:0;top:0;background:#fff;color:#14110f;font-size:13.5px;font-weight:600;line-height:1.2;padding:3px 7px;white-space:nowrap}
+#lab svg{position:absolute;inset:0;width:100%;height:100%}#lab line{stroke:light-dark(#14110f,#fff);stroke-width:1.2}
+#ctl{position:absolute;left:0;right:0;bottom:0;display:flex;gap:12px;align-items:center;height:52px;padding:0 14px;background:#14110f;color:#fff;font-size:14.5px}
+#ctl input{flex:1;height:32px;accent-color:#ff7a57;cursor:pointer}
+#ctl button{min-height:44px;padding:0 12px;font-weight:600;border:1px solid #fff7}#ctl button[aria-pressed=true]{background:#fff;color:#14110f}
+#txt{padding:18px 20px 20px;overflow:auto;max-height:min(68vh,640px)}
+#txt h3{font-size:22px;line-height:1.15;margin:0 0 8px}#txt p{margin:0 0 10px}#txt ol,#txt ul{margin:0 0 10px;padding-left:20px}#txt li{margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.chips button{min-height:44px;padding:0 13px;border:1px solid var(--rule);font-weight:600;font-size:15px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+table{border-collapse:collapse;width:100%;background:var(--panel);border-top:3px solid var(--rule)}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--hair)}thead th{font-size:17px}tbody th{font-weight:500;color:var(--soft)}
+.pick{background:light-dark(#fbe9e3,#3a221b)}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;margin:0}dl div{border-top:1px solid var(--rule);padding:12px 0 18px}dt{font-weight:700;margin-bottom:3px}dd{margin:0}
+.q{background:var(--panel);border-top:3px solid var(--rule);margin:0;padding:6px 20px 6px 44px}.q li{padding:12px 0;border-bottom:1px solid var(--hair)}.q li:last-child{border:0}.q b{display:block}
+footer{padding:30px 20px 46px;color:var(--soft);font-size:14.5px}footer p{max-width:80ch;margin:0}
+@media(max-width:820px){#view{grid-template-columns:minmax(0,1fr)}#txt{max-height:none}#stage{height:62vh;min-height:380px}dl{grid-template-columns:minmax(0,1fr)}#tabs button{padding:8px;font-size:14.5px;line-height:1.2}th,td{padding:9px 8px}#lab span{font-size:13px;padding:2px 5px}
+.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--rule)}.stack td,.stack th{border:0;padding:3px 12px;background:none}.stack tbody th{color:var(--ink);font-weight:700}.stack td::before{content:attr(data-l) ": ";font-weight:600;color:var(--soft)}}
+a{color:var(--hot)}</style></head><body>
+<header><h1>Weld first, solder on the front, box it last</h1>
+<p>D is your idea: four cells side by side with the board lying on top. A, B and C keep the two-by-two block and differ only in the box around it. Turn the model, and use the slider to pull it apart.</p></header>
+<section style="padding-top:0"><div id="view">
+<div id="tabs" role="group" aria-label="Concept"></div>
+<div id="stage"><div id="lab"><svg aria-hidden="true"></svg></div><div id="ctl"><span>Apart</span><input id="t" type="range" min="0" max="100" value="0" aria-label="Apart to together"><span>Together</span><button id="cut" aria-pressed="false">Cut open</button></div></div>
+<div id="txt"></div></div></section>
+
+<section><h2>What stops being touchy</h2><p>Today about ten features have to land within 0.2 mm of each other, and MJF nylon printing typically holds only about ±0.3 mm. In the new core and boxes, rigid printed parts never need to fit closer than 0.3 mm. Soft TPU or gel takes up the rest.</p>
+<table class="stack"><thead><tr><th>Fit</th><th>Today</th><th>New</th></tr></thead><tbody id="fits"></tbody></table></section>
+
+<section><h2>The four concepts side by side</h2>
+<table class="stack"><thead><tr><th></th><th>Today</th><th>A. Top lid</th><th>B. Front door</th><th>C. Soft jacket</th><th class="pick">D. Flat pack</th></tr></thead><tbody id="cmp"></tbody></table></section>
+
+<section><h2>Test prints on the H3C</h2><p>It ships with 0.4 mm nozzles; 0.2, 0.6 and 0.8 mm are extra. Everything here is drawn for 0.4 mm, so no other nozzle is needed.</p>
+<dl><div><dt>Rigid parts in PLA</dt><dd>Walls are 1.7 mm, which is four lines. Only the bottom cell holder needs support, under its wire comb.</dd></div>
+<div><dt>Soft parts in TPU</dt><dd>The seal, pad and bumpers print flat with no support. One tool on the H3C takes thick 2.85 mm soft TPU, down to about 75A, which suits the port seal. Ordinary 95A is fine for a dry fit test.</dd></div>
+<div><dt>What PLA can't do</dt><dd>PLA softens at roughly 55 to 60 °C, and the cans can reach about 48 °C in our thermal model. Use PLA packs for fit and low-power checks, not for 100 W runs or a hot car.</dd></div></dl></section>
+
+<section><h2>Questions for you</h2><ol class="q">
+<li><b>Is about 100 × 91 mm too wide for how you carry it?</b>That is the price of the flat pack. It is about 38 mm thick instead of 53.</li>
+<li><b>What went wrong when you tried the printed parts?</b>For example the ports in their bores, the rails, the cap ring, or the cells in the carrier. Photos would help me most.</li>
+<li><b>Should it open again?</b>I assumed yes, with screws, so you can get back to the board.</li>
+<li><b>How much bigger or heavier is too much?</b>I aimed for about today's 402 g and a few millimetres either way.</li>
+<li><b>Do you still want the wrap label and the 1 m drop target?</b>A and B keep the label, D needs it laid out again for the wider shape, and C can't hold it well.</li></ol></section>
+<footer><p>These are concept models, not print files. I checked them for clashes against the real board, cells and wire routes. Drop strength, sealing and temperatures have not been tested or simulated for the new shapes. Weights are model estimates with 75 g cells and about 20 g for the board.</p><p style="margin-top:10px">To check once you pick one: IP65 has to survive a water jet, not only splashes. The pressure vent stays but isn't drawn. The plastic fins that carry heat to the back cells are shorter (50 mm in place of 71 mm), and D has the same between its outer and middle cells. The antenna sits 0.6 mm closer to the cells.</p></footer>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+const D=/*__META__*/null,BLOB="__BLOB__",$=s=>document.querySelector(s),V=(a,b,c)=>new THREE.Vector3(a,b,c);
+// ---- words
+const CORE=['cells','strips_t','strips_b','hold_t','hold_b','gel','beads','bscrew','board'];
+const T={
+core:{n:'The new core',v:{welds:{b:'1. Weld',on:['cells','strips_t','strips_b','hold_t','hold_b','beads'],ex:{hold_t:[0,0,30],hold_b:[0,0,-30],strips_t:[0,0,46],strips_b:[0,0,-46]},cam:[[1,-1.1,.42],[0,0,41],104],cam1:[[1,-1.1,.5],[0,0,41],66],w:.0,lab:[['strips_t',[-14,-14,78],'Nickel, from outside'],['hold_t',[0,-20,78],'Top holder'],['hold_b',[0,-20,6],'Bottom holder, with wire comb'],['cells',[-22,-12,45],'Four cells']],
+ h:`<h3>Weld the cells with nothing in the way</h3><ol><li>Tape the two thermistor beads to the back cells.</li><li>Push a holder on each end. The cells go in end-on.</li><li>Lay the nickel on from <b>outside</b>, in open channels, and weld. No more sliding strips through a 0.4 mm slot.</li></ol><p>The holders follow the real length of the cells, so the foam rings go away.</p>`},
+ board:{b:'2. Board',on:CORE,ex:{board:[34,0,0],bscrew:[50,0,0],gel:[14,0,0]},cam:[[1,-.75,.45],[14,0,38],72],w:0,loose:1,lab:[['bscrew',[28,-8.6,68],'Four M2 screws'],['board',[26.3,-21,45],'Your board, unchanged'],['gel',[24,-12,40],'Gel, onto the two front cells'],['cells',[21,8.7,-9],'Wires hang clear']],
+ h:`<h3>The board drops on with no wires to thread</h3><ol><li>Put gel on the two front cells, in the same zones as now.</li><li>Lay the board on the four pads and drive M2 screws through its peg slots into nuts in the holders.</li></ol><p>With no wires behind it, the board sits 0.6 mm closer to the cells. The gel layer drops from 2.75 to 2.15 mm at its thinnest, so by calculation it passes about 25 % more heat.</p><p>The screws replace the rails, posts and spacers.</p>`},
+ wires:{b:'3. Wires',on:CORE,ex:{},cam:[[1,-.3,-.16],[24,0,39],62],w:1,fold:1,lab:'wires',
+ h:`<h3>Fold each wire over the edge and solder it</h3><p>Solder each wire to its nickel before you weld it on. Then drag the slider to fold them. Seven of the ten holes are within 2 mm of the board's bottom edge, so those wires just wrap round it.</p><ul><li><b>Bottom edge:</b> PACK−, 1N, CELL2, TS3, the return, 4P and PACK+. A comb on the holder keeps each one lined up with its hole.</li><li><b>Bottom corner:</b> TS2 runs up the front to J117. It is the tightest, about 0.2 mm from F102.</li><li><b>Top edge:</b> CELL1 and CELL3.</li></ul><p>You solder one wire at a time from the front, PACK− first and PACK+ last. Keep a cap of heat-shrink on each live end until its turn.</p>`}}},
+A:{n:'A. Top lid',on:['A_cup','A_pad','A_seal','A_lid','A_bumpt','A_bumpb','A_screw'],ex:{A_bumpb:[0,0,-22],A_pad:[0,0,86],core:[0,0,98],A_seal:[0,0,118],A_lid:[0,0,130],A_screw:[0,0,146],A_bumpt:[0,0,158]},cam:[[1,-.95,.42],[4,0,112],172],cam1:[[1,-.95,.55],[3,0,42],75],cut:1,
+ lab:[['A_cup',[-23,-10,40],'Plain cup'],['A_pad',[0,-21,4],'Soft pad'],['core',[0,-21,40],'Core'],['A_seal',[0,-23,79],'One soft seal: rim and both ports'],['A_lid',[0,-23,81],'Lid'],['A_bumpt',[0,-26,86],'Bumper']],
+ h:`<h3>A plain cup with the lid at the port end</h3><p><b>My pick of the three two-by-two boxes.</b></p><ol><li>Drop the pad in, then slide the core in with 0.5 mm of space all round.</li><li>Press the soft seal over both USB rings, where you can see it.</li><li>Put on the lid and tighten five screws.</li></ol><p>The seal grips the port rings, and the screws squeeze it onto the rim of the cup. The lid can shift 0.4 mm to centre itself on the ports.</p><p><b>Catch:</b> the core still slides 80 mm into a cup, though nothing in there has to line up.</p>`},
+B:{n:'B. Front door',on:['B_cup','B_grom','B_seal','B_lid','B_bumpt','B_bumpb','B_screw'],ex:{B_bumpb:[0,0,-26],B_bumpt:[0,0,30],core:[62,0,0],B_grom:[62,0,16],B_seal:[92,0,0],B_lid:[108,0,0],B_screw:[124,0,0]},cam:[[.75,-1.25,.5],[52,0,42],128],cam1:[[1,-.95,.45],[3,0,42],75],cut:1,
+ lab:[['B_cup',[-23,-10,40],'Open box'],['core',[0,-21,30],'Core'],['B_grom',[26,-12,80],'Port grommet'],['B_seal',[31,-24,20],'Face seal'],['B_lid',[33,-24,55],'Door'],['B_bumpt',[0,-26,86],'Bumper']],
+ h:`<h3>Everything goes in from the front</h3><ol><li>Fit the soft grommet over both ports.</li><li>Lay the core in the box. The grommet drops into an open notch.</li><li>Close the door with eight screws.</li></ol><p>Nothing slides, and the whole board is open to you until the door goes on. You could even solder with the core already in the box.</p><p><b>Catch:</b> the longest seal, and two seals meet at each side of the port notch, which is where it would leak. The screw ears make it about 8 mm wider.</p>`},
+C:{n:'C. Soft jacket',on:['C_boot','C_seal','C_lid','C_shield','C_screw','C_hold'],hide:['hold_t'],ex:{core:[0,0,96],C_hold:[0,0,96],C_shield:[22,0,96],C_seal:[0,0,122],C_lid:[0,0,134],C_screw:[0,0,150]},cam:[[1,-.95,.42],[4,0,102],160],cam1:[[1,-.95,.55],[3,0,42],75],cut:1,
+ lab:[['C_boot',[-23,-10,40],'One TPU jacket with its bumpers'],['core',[0,-21,40],'Core'],['C_shield',[31,-20,30],'Shield over the parts'],['C_seal',[0,-23,79],'Soft seal'],['C_lid',[0,-23,81],'Lid']],
+ h:`<h3>A stretchy TPU jacket instead of a cup</h3><ol><li>Clip a thin shield over the board.</li><li>Pull the jacket up over the core.</li><li>Screw the lid into the top holder. It pinches the jacket's rim.</li></ol><p>The cup, pad and both bumpers become one print, and rubber forgives the most print error.</p><p><b>Catch:</b> soft walls give the cells and board the least protection, the jacket is a long TPU print, and the wrap label won't stick to it well.</p>`}};
+const DC=['D_cells','D_strips','D_hold_t','D_hold_b','gel','D_beads','bscrew','board'];
+T.D={n:'D. Flat pack',v:{board:{b:'1. Cells and board',on:DC,ex:{board:[34,0,0],bscrew:[50,0,0],gel:[14,0,0]},cam:[[1,-.42,-.95],[21,0,41],88],loose:1,up:1,lab:[['D_cells',[14,-42,60],'Four cells in a row'],['D_hold_b',[14,-40,6],'Holder on each end'],['gel',[23,-12,40],'Gel, onto the two middle cells'],['board',[26.3,-21,45],'Your board, unchanged'],['bscrew',[28,8.6,68],'Four M2 screws']],
+ h:`<h3>It works, and it suits your board</h3><ol><li>Lay four cells in a row. Push a holder on each end and weld the nickel on from outside.</li><li>Gel goes on the two middle cells, in the same zones as now.</li><li>The board lies on top and screws down.</li></ol><p>The board still faces two cells at the same spacing, so its gel path is the same as in A, B and C. The outer cells take heat through their neighbours, as the back cells do today.</p><p>The series order puts CELL1, CELL2 and CELL3 right next to their holes in the board.</p>`},
+ wires:{b:'2. Wires',on:DC,ex:{},cam:[[1,-.22,-.62],[22,0,33],62],fold:1,up:1,lab:'wires',
+ h:`<h3>Every wire is in the open</h3><p>Drag the slider to fold the wires over the board's edges.</p><ul><li><b>Bottom edge:</b> PACK−, 1N, CELL2, TS3 and its return, 4P and PACK+.</li><li><b>Long edge:</b> TS2 and its return, straight from the outer cell to J117 and J118.</li><li><b>Top edge:</b> CELL1 and CELL3.</li></ul><p>Both thermistors sit in the open valleys between cans. Nothing has to be threaded between cells, and each one gets its own two holes, so there is no splice.</p><p>PACK− and PACK+ are about 20 mm longer than in A, because they start at the outer cells.</p>`},
+ box:{b:'3. Box',on:[...DC,'D_cup','D_pad','D_seal','D_lid','D_bumpt','D_bumpb','D_screw'],box:1,cut:1,up:1,plane:[[0,0,-1],40],cutd:[.35,-.25,1],ex:{D_bumpb:[0,0,-22],D_pad:[0,0,86],core:[0,0,98],D_seal:[0,0,118],D_lid:[0,0,130],D_screw:[0,0,146],D_bumpt:[0,0,158]},cam:[[1,-.75,.62],[12,0,112],150],cam1:[[1,-.6,.75],[13,0,42],72],
+ lab:[['D_cup',[31,-18,20],'Plain cup'],['core',[22,-36,40],'Core'],['D_seal',[24,-30,79],'One soft seal: rim and both ports'],['D_lid',[28,-24,81],'Lid'],['D_bumpt',[24,-34,86],'Bumper']],
+ h:`<h3>The same box idea as A, only flatter</h3><ol><li>Slide the core into a plain cup with 0.5 mm of space all round.</li><li>Press the soft seal over both USB rings.</li><li>Put on the lid and tighten five screws.</li></ol><p>The screw posts hide in the valleys between the cans and beside the board, so there are no ears.</p><p><b>Size:</b> about 100 × 38 × 91 mm and 403 g, against 61 × 53 × 96 mm and 402 g today.</p><p><b>Catch:</b> it is about 40 mm wider than today's box. A flat row also bends more easily than a block, and I haven't run a drop on it.</p>`}}};
+const FITS=[['USB port rings','0.15 mm squeeze on each side in a rigid bore, and the ring goes solid at about 0.2 mm','A soft TPU insert grips the ring, and the lid floats ±0.4 mm'],['Board to box','0.12 mm to the side lands, 0.1 mm at the top wall, 0.2 mm at the feet','Screwed to the core. The box stays 0.5 mm or more away'],['Board mounting','Two rails, four posts and four spacers with 0.1 mm fits','Four M2 screws. The lower two nuts can float 0.5 mm'],['Cells in the carrier','Fixed 72 mm window, foam rings, strips through a 0.4 mm slot','Holders push on from each end, 0.3 mm clearance, strips outside'],['Core to box','Three bands of cradles 0.15 mm off the cans','About 0.5 mm all round, held by the soft pad and the lid'],['Main seal','Rubber ring in a groove between two rigid walls','Flat soft sheet squeezed by screws']];
+const CMP=[['Printed pieces','12','8','8, incl. grommet','6','8'],['Blind steps','Core, board and both ports line up inside the closed cup','None for the ports. Core slides in loose','None','Jacket pulls over the core','None for the ports. Core slides in loose'],['Seal length, without the ports','About 185 mm','About 185 mm','About 245 mm','About 190 mm','About 215 mm'],['Size (mm)','61 × 53 × 96','62 × 55 × 91','62 × 60 × 91','61 × 53 × 85','100 × 38 × 91'],['Weight, estimated','402 g','About 400 g','About 400 g','About 406 g','About 403 g'],['Getting back in','2 screws, then pull the core out','5 screws, core slides out','8 screws, board is right there','3 screws, peel the jacket','5 screws, core slides out'],['Biggest risk','Tolerances','Lid must seal at two ports at once','Leak where the two seals meet','Puncture and thumb pressure on the board','Wider, flatter shape bends more in a drop'],['Back-cell thermistors','One blind route, with a splice','Thread between the cells before the board goes on','Same as A','Same as A','In the open valleys, no splice']];
+{const h=['Today','A','B','C','D'];$('#fits').innerHTML=FITS.map(r=>`<tr><th>${r[0]}</th><td data-l="Today">${r[1]}</td><td data-l="New">${r[2]}</td></tr>`).join('');
+$('#cmp').innerHTML=CMP.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map((c,i)=>`<td data-l="${h[i]}"${i==4?' class="pick"':''}>${c}</td>`).join('')}</tr>`).join('')}
+// ---- scene
+const st=$('#stage'),R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:false});R.setPixelRatio(Math.min(devicePixelRatio,2));R.localClippingEnabled=true;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;st.prepend(R.domElement);
+const S=new THREE.Scene();S.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(R),.04).texture;const sun=new THREE.DirectionalLight(0xffffff,1.6);S.add(sun);
+const cam=new THREE.PerspectiveCamera(28,1,1,3000);cam.up.set(0,0,1);const mkOC=()=>{const o=new OrbitControls(cam,R.domElement);o.enableDamping=false;o.addEventListener('change',()=>{moved=1;draw()});return o};let oc=mkOC();R.domElement.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)e.stopImmediatePropagation()},true);
+const plane=new THREE.Plane(V(0,1,0),-6.5),G={},mats=[];let moved=0;
+function mat(c,o={}){const m=new THREE.MeshStandardMaterial({color:c,roughness:o.r??.62,metalness:o.m??0,side:THREE.FrontSide});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n if(!gl_FrontFacing) gl_FragColor=vec4(pow(diffuse,vec3(.4545))*.86,1.);')};if(!o.keep)mats.push(m);return m}
+const grp=id=>G[id]??=(()=>{const g=new THREE.Group();S.add(g);return g})();
+async function load(){const u=Uint8Array.from(atob(BLOB),c=>c.charCodeAt(0));const buf=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ for(const e of D.m){const q=new Uint16Array(buf,e.p,e.n*3),p=new Float32Array(e.n*3);for(let i=0;i<e.n*3;i++)p[i]=e.lo[i%3]+q[i]/65535*e.s[i%3];
+  let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setIndex(new THREE.BufferAttribute(e.t==='u16'?new Uint16Array(buf,e.i,e.m):new Uint32Array(buf,e.i,e.m),1));
+  grp(e.id).add(new THREE.Mesh(toCreasedNormals(g,.6),mat(e.c,e.id.includes('strips')||e.id.endsWith('screw')?{m:.7,r:.35}:{})))}}
+// wires: tube along a polyline blended between loose and folded
+const WM={},AW={};for(const k in D.w)AW['w:'+k]=D.w[k];for(const k in D.wd)AW['wD:'+k]=D.wd[k];for(const k in AW){const g=grp(k);WM[k]={a:new THREE.Mesh(new THREE.BufferGeometry(),mat(AW[k].c,{r:.45})),b:new THREE.Mesh(new THREE.BufferGeometry(),mat('#d8dadd',{m:.7,r:.3})),j:new THREE.Mesh(new THREE.SphereGeometry(1,18,12),mat('#e2e4e6',{m:.8,r:.25}))};g.add(WM[k].a,WM[k].b,WM[k].j)}
+function tube(P,r){const c=new THREE.CurvePath();let a=P[0];for(let i=1;i<P.length-1;i++){const b=P[i],d1=a.distanceTo(b),d2=b.distanceTo(P[i+1]),k=Math.min(1.1,d1*.45,d2*.45);if(k<.01)continue;const s=b.clone().lerp(a,k/d1),e=b.clone().lerp(P[i+1],k/d2);c.add(new THREE.LineCurve3(a,s));c.add(new THREE.QuadraticBezierCurve3(s,b,e));a=e}c.add(new THREE.LineCurve3(a,P.at(-1)));return new THREE.TubeGeometry(c,Math.min(160,Math.max(10,Math.round(c.getLength()*2.2))),r,10)}
+let wt=-1;const fam=()=>mode==='D'?'wD:':'w:';function setWires(t){const f=fam();if(f+t===wt)return;wt=f+t;let i=0;for(const k in AW){if(!k.startsWith(f))continue;const w=AW[k],o=WM[k],n=w.f.length,q=Math.min(1,Math.max(0,t*1.6-.6*(i++/9)));const e=q*q*(3-2*q);
+ const P=w.f.map((f,j)=>V(...f).lerp(V(...w.l[j]),1-e));const m=n-w.nb;o.a.geometry.dispose();o.b.geometry.dispose();o.a.geometry=tube(P.slice(0,m),w.r);o.b.geometry=tube(P.slice(m-1),w.rb);
+ const s=Math.max(.001,(q-.95)/.05);o.j.visible=q>.95;o.j.scale.set(w.r>.5?.75:.45,w.r>.5?1.15:.72,w.r>.5?1.15:.72).multiplyScalar(s);o.j.position.set(w.h[0]+.15,w.h[1],w.h[2])}}
+// ---- state
+let wasCut=false,mode='core',sub='board',t=0,cut=false,anim=0;const cur=()=>T[mode].v?T[mode].v[sub]:T[mode];
+const isCore=id=>(mode==='D'?DC:CORE).includes(id)||id.startsWith(fam());
+function place(){const c=cur(),on=T[mode].v?c.on:[...CORE.filter(x=>!(c.hide||[]).includes(x)),...c.on],u=1-(c.fold?1:t);const e=u*u*(3-2*u);
+ for(const id in G){G[id].visible=on.includes(id)||(id.startsWith(fam())&&!!(!T[mode].v||c.loose||c.fold||c.box));const x=c.ex[id]||(isCore(id)?c.ex.core:null)||[0,0,0];G[id].position.set(x[0]*e,x[1]*e,x[2]*e)}
+ setWires(!T[mode].v||c.box?1:c.fold?t:0);const cc=cut&&!!c.cut;{const p=c.plane||[[0,1,0],-6.5];plane.normal.set(...p[0]);plane.constant=p[1]}if(cc!==wasCut){wasCut=cc;for(const m of mats){m.clippingPlanes=cc?[plane]:[];m.side=cc?THREE.DoubleSide:THREE.FrontSide;m.needsUpdate=true}}}
+function frame(){const c=cur(),a=c.cam,b=c.cam1||[a[0],a[1],a[2]*(T[mode].v&&!c.fold?.86:1)],k=c.fold?0:t*t*(3-2*t),d=V(...a[0]).normalize().lerp(V(...b[0]).normalize(),k).normalize();if(cut&&c.cut)d.set(...(c.cutd||[.25,-1,.32])).normalize();{const u=c.up?1:0;if(cam.up.x!==u){cam.up.set(u,0,1-u);oc.dispose();oc=mkOC()}}const p=V(...a[1]).lerp(V(...b[1]),k),asp=st.clientWidth/(st.clientHeight-52),r=(a[2]+(b[2]-a[2])*k)*(asp<1.05?1.05/asp*.92+.08:1);
+ cam.position.copy(p).addScaledVector(d,r/Math.tan(cam.fov*Math.PI/360)*.9);oc.target.copy(p);oc.update();sun.position.copy(cam.position).add(V(40,-60,120));moved=0}
+const L=$('#lab'),SV=L.querySelector('svg');let labs=[];
+function mkLabs(){L.querySelectorAll('span').forEach(x=>x.remove());SV.innerHTML='';const c=cur();const src=c.lab==='wires'?Object.entries(mode==='D'?D.wd:D.w).map(([k,w])=>[fam()+k,w.h,k+' · '+w.j]):c.lab;labs=src.map(([id,p,s])=>{const e=document.createElement('span');e.textContent=s;L.append(e);const l=document.createElementNS('http://www.w3.org/2000/svg','line');SV.append(l);return{id,p,e,l,w:c.lab==='wires'}})}
+function drawLabs(){const W=st.clientWidth,H=st.clientHeight-56,show=cur().fold?t>.97||t<.03&&0:t<.25;const it=[];
+ for(const a of labs){a.e.style.display=a.l.style.display=show?'':'none';if(!show)continue;const off=(G[a.id==='core'?(mode==='D'?'D_cells':'cells'):a.id]||{position:V(0,0,0)}).position,v=V(...a.p).add(off).project(cam),x=(v.x+1)/2*st.clientWidth,y=(1-v.y)/2*(st.clientHeight-52),w=a.e.offsetWidth;const right=a.w?x>W/2:x>W*.5;it.push({a,x,y,w,right,ly:y})}
+ for(const side of[true,false]){const s=it.filter(i=>i.right===side).sort((p,q)=>p.y-q.y);let prev=6;for(const i of s){i.ly=Math.max(i.y-12,prev);prev=i.ly+27}const over=prev-H;if(over>0)for(const i of s)i.ly-=over}
+ for(const i of it){const lx=i.a.w?(i.right?W-i.w-8:8):Math.max(8,Math.min(W-i.w-8,i.right?Math.max(i.x+44,W*.62):Math.min(i.x-44-i.w,W*.38-i.w)));i.a.e.style.transform=`translate(${lx}px,${i.ly}px)`;const ax=i.right?lx:lx+i.w;for(const[k,v]of[['x1',ax],['y1',i.ly+12],['x2',i.x],['y2',i.y]])i.a.l.setAttribute(k,v)}}
+let q=0;function draw(){if(q)return;q=requestAnimationFrame(()=>{q=0;R.render(S,cam);drawLabs()})}
+function upd(f=1){place();if(f&&!moved||f===2)frame();draw()}
+function play(a,b,ms=1500){cancelAnimationFrame(anim);if(matchMedia('(prefers-reduced-motion:reduce)').matches){t=b;$('#t').value=b*100;return upd(2)}const s=performance.now();const go=n=>{const k=Math.min(1,(n-s)/ms);t=a+(b-a)*k;$('#t').value=t*100;upd(1);if(k<1)anim=requestAnimationFrame(go)};go(s)}
+function text(){const c=cur();$('#txt').innerHTML=(T[mode].v?`<div class="chips">${Object.entries(T[mode].v).map(([k,v])=>`<button data-s="${k}" aria-pressed="${k===sub}">${v.b}</button>`).join('')}</div>`:'')+c.h}
+function go(m,s){mode=m;if(s)sub=s;else if(T[m].v&&!T[m].v[sub]||!s)sub=T[m].v?Object.keys(T[m].v)[0]:sub;cut=false;$('#cut').setAttribute('aria-pressed',false);$('#cut').style.display=cur().cut?'':'none';moved=0;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));text();mkLabs();cancelAnimationFrame(anim);t=0;$('#t').value=0;$('#ctl span').textContent=cur().fold?'Hanging':'Apart';$('#ctl span:last-of-type').textContent=cur().fold?'Soldered':'Together';upd(2);if(cur().fold)play(0,1,2600)}
+$('#tabs').innerHTML=Object.entries(T).map(([k,v])=>`<button data-m="${k}">${v.n}</button>`).join('');
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.m)};$('#txt').onclick=e=>{const b=e.target.closest('[data-s]');if(b)go(mode,b.dataset.s)};
+$('#t').oninput=e=>{cancelAnimationFrame(anim);t=e.target.value/100;moved=0;upd()};$('#cut').onclick=()=>{cut=!cut;$('#cut').setAttribute('aria-pressed',cut);if(cut){cancelAnimationFrame(anim);t=1;$('#t').value=100}upd(2)};
+const rs=new ResizeObserver(()=>{const w=st.clientWidth,h=st.clientHeight-52;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();if(G.cells)upd(moved?0:2)});
+await load();rs.observe(st);window.__go=go;window.__t=(v,c)=>{cancelAnimationFrame(anim);t=v;cut=!!c;$('#t').value=v*100;upd(2)};go('D');window.__ready=1;
+</script></body></html>

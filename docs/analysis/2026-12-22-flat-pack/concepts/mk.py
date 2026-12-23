@@ -1,0 +1,66 @@
+s=open('t0.html',encoding='utf-8').read()
+i=s.index('<header>'); j=s.index('<script type="importmap">')
+body='''<header><h1>Flat pack, second pass</h1>
+<p>Four cells in a row, your board lying on the middle two, and four printed pieces around them. Turn the model, and use the slider to pull it apart.</p></header>
+<section style="padding-top:0"><div id="view">
+<div id="tabs" role="group" aria-label="View"></div>
+<div id="stage"><div id="lab"><svg aria-hidden="true"></svg></div><div id="ctl"><span>Apart</span><input id="t" type="range" min="0" max="100" value="0" aria-label="Apart to together"><span>Together</span><button id="cut" aria-pressed="false">Cut open</button></div></div>
+<div id="txt"></div></div></section>
+<section><h2>How much print error each seal survives</h2><p>I simulated many thousands of random builds. Each one varies the print, the connector's own ring (its drawing allows ±0.3 mm) and the connector's position on the board. A build counts as good only if every side of both port rings stays inside the range that seal can work in.</p>
+<table class="stack bars"><thead><tr><th>Port seal</th><th>Print error ±0.15 mm</th><th>±0.25 mm</th><th>±0.35 mm</th></tr></thead><tbody id="mc"></tbody></table>
+<p style="margin-top:14px">I had to drop my first flat-pack seal, a thin TPU sheet squeezed under the lid. By hand calculation it needed at least 1,500 N of screw force to seal, which would bend the lid. The lips need only about 20 N around the whole rim.</p></section>
+<section id="heat"><h2>Heat, compared with today's box</h2><p>__HEATP__</p>
+<table class="stack"><thead><tr><th></th>__HEATH__</tr></thead><tbody id="ht"></tbody></table>
+<div class="pics"><figure><img src="__sec_today__" alt="Cross-section of today's box after five minutes at 100 W, coloured by temperature"><figcaption>Today, five minutes into 100 W</figcaption></figure><figure><img src="__sec_flat__" alt="Cross-section of the flat pack after five minutes at 100 W, coloured by temperature"><figcaption>Flat pack with gel, same moment and colours</figcaption></figure></div></section>
+<section><h2>What changed since the first flat pack</h2>
+<table class="stack"><thead><tr><th></th><th>Today's box</th><th>First flat pack</th><th class="pick">This one</th></tr></thead><tbody id="cmp"></tbody></table></section>
+<section><h2>Still open</h2><ol class="q">
+<li><b>The lips need a real test.</b>The numbers above are for fit, not for water. The first print should be a small coupon: one port opening and a corner of the rim, pressed on a spare connector and sprayed.</li>
+<li><b>The seam on the cup's rim.</b>A printed wall has a seam where each layer starts, and it can leak. Put it at a corner, sand it, and grease the lip.</li>
+<li><b>Drops.</b>The board face needs a softer bumper, as noted in the Box view. In a fall onto a narrow side, all four cells push on the lowest one, where today only two are stacked that way. The crush strips are there for this. No full drop simulation has been run yet.</li>
+<li><b>The pressure vent</b> stays in the design and isn't drawn yet.</li></ol></section>
+<footer><p>Concept models, not print files. Checked for clashes against the real board, cells and wire routes, including sliding the core into the cup. Weights are model estimates with 75 g cells. Temperatures come from our thermal model, not from measurements. IP65 means surviving a water jet, not only splashes.</p></footer>
+'''
+s=s[:i]+body+s[j:]
+s=s.replace('<title>Enclosure rework concepts</title>','<title>Flat pack, second pass</title>')
+a=s.index('<meta name="claude:search"'); b=s.index('>',a); s=s[:a]+'<meta name="claude:search" content="Interactive 3D page of the second flat-pack enclosure design for a four-cell power bank: printed soft lips for the USB-C port and rim seals, ribs that carry the cells past the board, wire routing, print-error simulation, and heat compared with the current box."'+s[b:]
+s=s.replace('</style>','.bars td b{display:block;height:10px;background:var(--hot);margin-top:5px}.pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}.pics img{width:100%;display:block;background:#fff}figure{margin:0}figcaption{font-size:14.5px;color:var(--soft);padding-top:6px}@media(max-width:820px){.pics{grid-template-columns:minmax(0,1fr)}}</style>')
+a=s.index('const CORE='); b=s.index('// ---- scene')
+T='''const CORE=['cells','strips','hold_t','hold_b','gel','beads','bscrew','board'],BOX=['cup','rimlip','lid','lips','pad','bumpt','bumpb','sides','screw'];
+const T={
+build:{n:'Cells and board',on:CORE,ex:{board:[34,0,0],bscrew:[50,0,0],gel:[14,0,0]},cam:[[1,-.42,-.95],[21,0,41],88],cam1:[[1,-.42,-.95],[14,0,41],66],loose:1,lab:[['cells',[14,-40,60],'Four cells, 0.5 mm apart'],['hold_b',[14,-40,6],'One holder on each end'],['gel',[23,-12,40],'Gel, onto the two middle cells'],['board',[26.3,-21,45],'Your board, unchanged'],['bscrew',[28,8.6,68],'Four M2 screws']],
+ h:`<h3>Weld, screw the board on</h3><ol><li>Push a holder on each end and weld the nickel on from outside.</li><li>Tape a thermistor bead to each outer cell, in the valley on the back.</li><li>Put gel on the middle cells and screw the board down.</li></ol><p>The cells sit closer together than in the first version, which takes back 3 mm of width. That room went into the crush strips on the narrow sides.</p>`},
+wires:{n:'Wires',on:CORE,ex:{},cam:[[1,-.22,-.62],[20,0,33],58],fold:1,lab:'wires',
+ h:`<h3>Eleven wires, all soldered from the front</h3><p>Drag the slider to fold them.</p><ul><li><b>Bottom edge:</b> PACK−, 1N, CELL2, TS3 and its return, 4P and PACK+.</li><li><b>Bottom corner:</b> TS2 and its return run up the front to J117 and J118.</li><li><b>Top edge:</b> CELL1 and CELL3.</li></ul><p>The thermistor wires now run down the back valleys and under the bottom holder. That leaves the space beside the board free for the ribs.</p><p>TS2 and its return are still the tight ones, about 0.2 mm from F102.</p>`},
+seal:{n:'Seals',on:['board','cup','rimlip','lid','lips'],ex:{lid:[0,0,9],lips:[0,0,9]},cam:[[.42,1,.3],[25,6.5,84],15],cam1:[[.3,1,.22],[26.5,6.5,79.5],8.6],alwayscut:1,cut:0,plane:[[0,-1,0],6.5],lab:[['lips',[23.6,6.5,79.3],'Soft lip grips the port ring'],['rimlip',[31.3,6.5,78.6],'Soft lip on the rim'],['lid',[31.4,6.5,80.8],'Rigid lid'],['cup',[31,6.5,75],'Cup'],['board',[26.3,6.5,76],'USB-C port']],
+ h:`<h3>Lips that bend, not rings that squash</h3><p>This is a cut through the middle of one USB port.</p><ul><li><b>Ports:</b> each ring pokes through an undersized hole in a 0.8 mm soft skin. The skin bends outward and wraps the ring. It works from 0.1 to 1.1 mm of overlap. Today's rigid bore only works from about 0.03 to 0.35 mm.</li><li><b>Rim:</b> a leaning lip on the cup bends flat against the lid. The lid lands on five hard posts, so you can't over-tighten or under-tighten it.</li></ul><p>Both lips face outward, so water pressure pushes them tighter.</p><p>The connector's own O-ring is still what gets pressed on. The part around it is what became soft.</p>`},
+box:{n:'Box',on:[...CORE,...BOX],box:1,cut:1,plane:[[0,0,-1],45],cutd:[.35,-.25,1],ex:{bumpb:[0,0,-22],pad:[0,0,86],core:[0,0,98],lips:[0,0,124],lid:[0,0,124],screw:[0,0,142],bumpt:[0,0,154]},cam:[[1,-.75,.62],[12,0,112],150],cam1:[[1,-.6,.75],[13,0,42],72],
+ lab:[['cup',[31,-18,20],'Cup, with ribs, pad and rim lip'],['core',[22,-34,40],'Core'],['lid',[28,-24,81],'Lid, with the port lips in it'],['bumpt',[24,-34,86],'Bumper'],['sides',[20,-49,30],'Crush strip']],
+ h:`<h3>Slide in, lid on, five screws</h3><p>Press <b>Cut open</b> to see the ribs. One runs down each side of the board and rests on two cells. In a drop onto the board side, the cells push on the ribs and not on your board. My first rib was too weak: it bent, because it landed beside the flat part of the wall. The one drawn here has two webs and is about five times stronger. It still reaches the strength of nylon near 1,600 g, and our older drop runs saw about 2,500 g in that direction, so this face needs a softer bumper.</p><p><b>Four pieces on the H3C:</b> cup, lid and two holders. The soft parts print into the cup and lid in the same job. <a href="https://www.fabbaloo.com/news/hands-on-with-the-bambu-lab-h3c-3d-printer-part-3">One hands-on review</a> did this with PLA and 75A TPU and reported a good bond. If it doesn't hold for us, the soft parts can print on their own.</p>`}};
+const MC=[['Today: rigid bore',62,31,13],['First flat pack: solid TPU insert',99.5,93,75],['Now: bending lip',100,100,99]];
+const HT=__HT__;
+const CMP=[['Printed pieces','12','8','4 on the H3C, or 10 if the soft parts print separately'],['Port seal','Rigid bore, 0.32 mm working range','Solid TPU insert, 0.65 mm','Bending lip, 1.0 mm'],['Main seal','Rubber ring in a groove','Flat sheet (needed too much force)','Bending lip against the smooth lid'],['Seals to buy and fit','1 O-ring','None','None'],['Cells in a board-side drop','Stop on posts through the board','Would push on the board','Stop on two cup ribs'],['Narrow sides','2 mm bands at the ends','2 mm bands at the ends','4 mm crush strips, full length'],['Size (mm)','61 × 53 × 96','100 × 38 × 91','101 × 39 × 90'],['Weight, estimated','402 g','403 g','404 g, or about 415 g with the extra gel']];
+{const f=(q,r,h,p)=>$(q).innerHTML=r.map(x=>`<tr><th>${x[0]}</th>${x.slice(1).map((c,i)=>`<td data-l="${h[i]}"${i===p?' class="pick"':''}>${c}</td>`).join('')}</tr>`).join('');
+f('#mc',MC.map(r=>[r[0],...r.slice(1).map(v=>`${v} % good<b style="width:${v}%"></b>`)]),['±0.15 mm','±0.25 mm','±0.35 mm']);f('#ht',HT.rows,HT.h,HT.pick);f('#cmp',CMP,['Today','First flat pack','This one'],2)}
+'''
+s=s[:a]+T+s[b:]
+def r(a,b,n=1):
+    global s; assert s.count(a)==n,(a[:80],s.count(a)); s=s.replace(a,b)
+r("for(const k in D.wd)AW['wD:'+k]=D.wd[k];","")
+r("const fam=()=>mode==='D'?'wD:':'w:';","const fam=()=>'w:';")
+r("let wasCut=false,mode='core',sub='board'","let wasCut=null,mode='build',sub=''")
+r("(mode==='D'?DC:CORE).includes(id)","CORE.includes(id)")
+r("on=T[mode].v?c.on:[...CORE.filter(x=>!(c.hide||[]).includes(x)),...c.on]","on=c.on")
+r("!!(!T[mode].v||c.loose||c.fold||c.box)","!!(c.loose||c.fold||c.box)")
+r("setWires(!T[mode].v||c.box?1:","setWires(c.box?1:")
+r("const cc=cut&&!!c.cut;","const cc=(cut&&!!c.cut)||!!c.alwayscut;")
+r("(T[mode].v&&!c.fold?.86:1)","1")
+r("const u=c.up?1:0;","const u=1;")
+r("mode==='D'?D.wd:D.w","D.w"); r("(mode==='D'?'D_cells':'cells')","'cells'")
+r("go('D');window.__ready","go('build');window.__ready")
+r("$('#cut').onclick=()=>{cut=!cut;","$('#cut').onclick=()=>{cut=!cut;")
+import json,os
+ht=json.load(open('heat.json')) if os.path.exists('heat.json') else dict(p='',h=['a'],rows=[['x','y']],pick=9)
+s=s.replace('__HEATP__',ht['p']).replace('__HEATH__',''.join(f'<th{" class=pick" if i==ht["pick"] else ""}>{x}</th>' for i,x in enumerate(ht['h']))).replace('__HT__',json.dumps({k:ht[k] for k in('h','rows','pick')},ensure_ascii=False))
+s=s.replace('repeat(5,minmax(0,1fr))','repeat(4,minmax(0,1fr))')
+open('template2.html','w',encoding='utf-8').write(s)

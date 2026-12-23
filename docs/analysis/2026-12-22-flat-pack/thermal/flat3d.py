@@ -6,7 +6,6 @@ import os, sys, time, json
 import numpy as np
 from scipy.spatial import ConvexHull
 from matplotlib.path import Path
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), *['..']*4, 'hardware', 'Production', 'groundup', 'compare', 'thermal'))
 import run_cmp as RC
 P, S, N, C = RC.P, RC.S, RC.N, RC.C
 HERE = os.path.dirname(os.path.abspath(__file__))
