@@ -246,10 +246,12 @@ def pad2():
 # FBT / FBB: fill of the honeycomb bands at the port end and the bottom end, sized in tilt.py so both ends sink about the same and the
 # pack doesn't tip; BB: height of the bottom band, same as the port end's. SREC: the end slabs sit this far back from the bands' faces, so
 # on a flat drop the bands take the hit alone and the slabs only join in near the end.
-FBT,FBB,BB,SREC=.24,.26,9.9,1.5; CW=38.       # honeycomb only on the flat of the back, |y| < CW; the corners and narrow sides stay solid, because an edge or corner drop needs them
+FBT,FBB,BB,SREC=.21,.21,9.9,1.5; CW=38.; BEX=2.0      # BEX: the back cushions stand this much further out than the solid bands (the 85e31c7 drop used up its 3 mm at the port end and stopped too hard)
+#       # honeycomb only on the flat of the back, |y| < CW; the corners and narrow sides stay solid, because an edge or corner drop needs them
 SIDE=4.0; BZ=7.5; EDGE=3.0; YS=1.5*PI+4.5
 side_cs=lambda t:(fsh.offset(t,R_)-fsh)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))
 backz=box(-20,3,-CW,CW,-9,99)
+def bex(o): return csU(o,*[o.translate((-BEX*k/4,0))^rect(-30,3,-CW+BEX*k/4,CW-BEX*k/4) for k in(1,2,3,4)])
 def bump2(top):
     sl,bd=bump2_(top); return sl,bd-FC_(top)-backz
 def back(top): return (bump2_(top)[1]-FC_(top))^backz      # honeycomb cushion on the flat of the back; walls stand along x, like the board-face ones
@@ -260,9 +262,9 @@ def bump2_(top):
     if top:
         zt=ZL+LIDT; lo=csU(mouth,ears2()).offset(.05,R_); o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))); so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW))
         slab=pz(so,zt,zt+SLAB)-pz(cav.offset(LAND+.05,R_)-cav.offset(LAND-3.25,R_),zt-1,zt+2.0)-pz(csU(gplan(.4),rect(GX0-3.2,GX0+1,-10.8,10.8),rect(PX,60,-33,33)),zt-1,zt+20)-fpil(zt-1,zt+20,2.7); slab=max(slab.decompose(),key=lambda b:b.volume())
-        band=pz(o,ZL-BZ,zt)-cupo(.05)-pz(lo,ZR-.1,zt+1)-pz(gplan(.2),ZC-.1,zt+1); return slab,band
+        band=pz(bex(o),ZL-BZ,zt)-cupo(.05)-pz(lo,ZR-.1,zt+1)-pz(gplan(.2),ZC-.1,zt+1); return slab,band
     o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))      # same outline as the port end, so the pack lands flat on its back or its narrow side; both bands are honeycomb
-    so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW)); return U(pz(so,FL0-3,FL0)-pz(circ(*VENT,VPR),FL0-4,FL0+1),vgrille()),U(pz(o-fsh,FL0,FL0+5),pz((o-fsh)^rect(-20,22,-99,99),FL0,FL0+BB))
+    so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW)); return U(pz(so,FL0-3,FL0)-pz(circ(*VENT,VPR),FL0-4,FL0+1),vgrille()),U(pz(bex(o)-fsh,FL0,FL0+5),pz((bex(o)-fsh)^rect(-20,22,-99,99),FL0,FL0+BB))
 def gpad():          # soft pad printed on the guard's frame; carries the slab's face across it, with windows for the plugs
     return pz(gplan(),ZC+GH,ZL+LIDT+SLAB)-pz(rrect(PX-4.1,PX+4.1,-13.5,13.5,1.2),ZC,99)-U(*[pz(circ(x,y,2.7),ZC,99) for x,y in FSCR[3:]])
 FACE=7.1; XO=XIN+WFR; HC=.22; SLAB=7.0      # board-face cushions: TPU honeycomb bands, 7.1 mm on the wall and 4.6 mm on the rim (walls stand along x), sized in bump1d.py

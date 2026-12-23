@@ -97,3 +97,20 @@ Cause: the cells travel further than the cup, by 0.93 mm at the port end and 1.3
 - `seat()`: the bottom 8 mm of the rib cradles sit 0.15 mm from the cans (was 0.4), fading out by 16 mm. Only the cans' bottom ends reach that zone, in the last few mm of sliding in.
 - The core still has 0.5 mm of room behind it, so tight parts push it back and don't jam it.
 - +0.4 g, 422.7 g in total. Same outside size.
+
+## Result 4: flat pack 85e31c7, 1 m onto the back (2026-12-23, simulated, PA12)
+| | Today's pack | ede752e | 85e31c7 |
+|---|---|---|---|
+| Peak force on the floor | 6.3 kN | 3.4 kN | 4.1 kN |
+| Peak g, cells | 1,560-1,680 | 830-930 | 1,018-1,200 |
+| Peak g, board, all directions | 1,770 | 1,401 | 1,662 |
+| Board strain, worst 1 % / single peak | 3,130 / 4,250 | 4,590 / 7,000 | 3,151 / 3,511 microstrain |
+| Sink, port end / other end | not compared | 0.75 / 3.53 mm | 1.75 / 1.45 mm |
+| Lid opening, p99 / max | not compared | 0.37 / 0.47 mm | 0.21 / 0.25 mm |
+
+It lands nearly level and nothing on the board hits (closest: C421 0.31, C556 0.32, L201 0.47 mm). But it stops in 1.75 mm, so the jolt went up. The board now bends because its middle sags about 0.6 mm toward the cells.
+
+### Change (not simulated yet)
+- The two back cushions stand 2 mm further out (`BEX`), at 21 % fill. `cw2.py` (the tilt model) gives 4.4 kN for 85e31c7, against 4.1 in the 3D run, and about 2.1 to 2.5 kN with the new cushions.
+- eardrop.py: an edge drop on the back corner, tilted 20 deg, now soaks up about 70 % before a hard part lands (was 48 %).
+- 47.9 mm thick (was 45.9), 423.0 g (+0.3 g).
