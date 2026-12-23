@@ -58,6 +58,11 @@ def ribs2(g=0.):
         o+=[foot,web,w2,gus,gtop]
     m=csU(*o); return (csU(m,(m.offset(FIL,R_).offset(-FIL,R_))-cansC(.4-g)))      # rounded inside corners
 def ribs(): return pz(ribs2()^fsh,*RIB_Z)
+# locating pins: two loose 4 mm pins in the top holder, right behind the ports. The lid's soft sockets sit on them, so the lid lines up
+# with the board and not with the cup. The board is set against the same pins in a jig before its screws are tightened.
+PINS=[(20.4,s*PI) for s in(-1,1)]; PINR=2.0; PINH=1.0; ZT=78.65      # ZT: top of the holder and of the board, both rest flat on the lid
+def pins(up=0.): return U(*[U(pz(circ(x,y,PINR),ZT-5,ZT+up+PINH-.4),MF.batch_hull([pz(circ(x,y,PINR),ZT+up+PINH-.41,ZT+up+PINH-.4),pz(circ(x,y,PINR-.4),ZT+up+PINH-.01,ZT+up+PINH)])) for x,y in PINS])
+pinbore=lambda:U(*[pz(circ(x,y,PINR+.03),ZT-5.1,ZT+1) for x,y in PINS])
 def fholder(top):
     zc,s=(Zc1,1) if top else (Zc0,-1); zz=lambda a,b:tuple(sorted((zc+s*a,zc+s*b)))
     win=csU(*[circ(x,y,7.6) for x,y in FC])
@@ -66,7 +71,7 @@ def fholder(top):
         ch=csU(rect(PR-5.6,PR+5.6,-.5*PI,.5*PI),*[rect(PR-4.1,PR+4.1,*sorted((q*(1.5*PI-5.6),q*(1.5*PI+5.6)))) for q in(-1,1)])
         pass
     keep=csU(rect(-9,60,-60,60)-cav.offset(-.4,R_),*([] if top else [ribs2(.5),*[hull(circ(3.45,s*PI,2.95),circ(.45,s*PI,2.6)) for s in(-1,1)],*[circ(25.7,s*25.6,2.95) for s in(-1,1)]]))      # valley dent; at the bottom also the ribs and room for the thermistor wires
-    plate=pz(fout-win-ch-keep,*zz(0,LIP)); skirt=pz(fout-cansC(CLR)-keep,*zz(-7,0)); m=[plate,skirt]
+    plate=pz(fout-win-ch-keep,*zz(0,LIP+.05 if top else LIP)); skirt=pz(fout-cansC(CLR)-keep,*zz(-7,0)); m=[plate,skirt]
     for sy in(-1,1):
         y0,y1=sorted((sy*6.5,sy*11.3)); z0,z1=(57.0,Zc1+LIP-.2) if top else (7.6,24.0)
         t0,t1=sorted((sy*4.6,sy*8.0)); c=circ(PR,sy*.5*PI,CR+CLR)
@@ -80,6 +85,7 @@ def fholder(top):
     h=h-U(*[pz(circ(x,y,CR+.1),Zc0,Zc1) for x,y in FC])
     h=U(*[b for b in h.decompose() if b.volume()>60])
     if top:
+        h=U(h,*[pz(circ(x,y,3.)-cansC(CLR),ZT-7,ZT) for x,y in PINS])-pinbore()
         for q in(-1,1): h=h-box(16.5,30,q*15.0-.5,q*15.0+.5,Zc1+.42,99)
         for py in(-6.5,6.5): h=h-box(XB-.95,XB+1,py-5.6,py+5.6,71.5,90)
     else:
@@ -110,6 +116,12 @@ PADP=.8                  # print the pad under the cells this much taller than d
 LAP=1.2; LIPT,PORT_I,OPX=.6,.60,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
 opening_all=rrect(PX-OPX[1],PX+OPX[1],-6.5-OPX[0],6.5+OPX[0],2.6); opening2=opening_all-rect(PX-9,PX+9,-.5,.5)
 keyring=lambda z,g=0.:pz(opening_all.offset(.95+g,R_)-opening_all.offset(.25-g,R_),ZL+LIPT-.01,ZL+z)      # rib of the soft lip that runs up into the lid: water has to go up, over and down, not straight along the bond
+SOCK=1.2                 # soft sockets for the pins, printed with the port lips in the same layers; 0.05 mm tight, so nothing is loose
+sockets=lambda g=0.:U(*[U(pz(circ(x,y,2.9+g),ZL,ZL+.61),pz(circ(x,y,3.2+g),ZL+.6,ZL+SOCK)) for x,y in PINS])
+def socklips(): return sockets()-U(*[U(pz(circ(x,y,PINR-.05),ZL-1,ZL+9),MF.batch_hull([pz(circ(x,y,PINR+.35),ZL-.01,ZL),pz(circ(x,y,PINR-.05),ZL+.4,ZL+.41)])) for x,y in PINS])
+LFLOAT=1.45              # lid and cover screw holes, 0.45 mm larger than the screw all round, so the lid can follow the pins before it is tightened
+def jig():               # sits flat on the holder and the board's top edge, over the pins and both metal port shells; then the board screws are tightened
+    m=pz(rrect(16.4,31.5,-27.,27.,2.),ZT,ZT+3.4); return m-U(*[pz(circ(x,y,PINR+.05),ZT-1,99) for x,y in PINS])-pz(port_holes(.45),ZT-1,80.35)-pz(shellp(.08),ZT,99)-box(23,30,-.8,.8,ZT-1,80.35)-U(*[box(XB-1.2,40,*sorted((q*14.2,q*15.9)),ZT-1,ZL+1.1) for q in(-1,1)])      # last cut: room for the CELL1 and CELL3 wires
 ZC=80.35; GW,GH=.6,2.0; GA=.35      # port guard: underside, web thickness round the ports, frame height, clearance round the metal shell
 GX0,GX1=PX-5.3,PX+5.3; GY=14.7; HK=1.1
 def gplan(g=0.):    # guard outline: frame round both ports + two arms that run out to the two front lid screws
@@ -121,21 +133,21 @@ def hook(g=0.):     # wedge along the back edge: 45 deg on top so it prints with
 shellp=lambda g:csU(*[rrect(PX-3.869/2-g,PX+3.869/2+g,q*6.5-9.655/2-g,q*6.5+9.655/2+g,3.869/2+g-.01) for q in(-1,1)])
 def guard():
     m=U(pz(gplan(),ZC,ZC+GH),hook())-pz(rrect(PX-4.0,PX+4.0,-13.4,13.4,1.2),ZC+GW,ZC+9)-pz(shellp(GA),ZC-1,ZC+9)
-    return m-U(*[pz(circ(x,y,1.2),ZC-1,ZC+9) for x,y in FSCR[3:]])
+    return m-U(*[pz(circ(x,y,LFLOAT),ZC-1,ZC+9) for x,y in FSCR[3:]])
 def lid2(cv=None,scr=None,wires=True):
     zt=ZL+LIDT; cv=cav if cv is None else cv; m=pz(csU(cv.offset(LAND,R_),ears2(0,scr)),ZL,zt)
     m=U(m,pz(cv.offset(LAND,R_)-cv.offset(LAND-3.2,R_),zt,zt+2.0))      # stiff edge, so the lid presses both lips between the screws
     m=U(m,box(GX0-3.0,GX0+.5,-10.5,10.5,zt-.1,ZC+HK+1.2))
     m=m-pz(gplan(.15),ZC,zt+9)-hook(.12)-box(GX0-.2,GX0+1,-10.6,10.6,zt,zt+9)
     if wires: m=m-U(*[box(XB-1.2,XF+1.6,*sorted((q*14.4,q*15.7)),ZL-1,ZL+1.0) for q in(-1,1)])
-    return m-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-keyring(1.2)-fpil(ZL-1,ZL+9,1.2,scr)-fpil(zt,zt+9,2.15,scr)
+    return m-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-keyring(1.2)-sockets()-fpil(ZL-1,ZL+9,LFLOAT,scr)-fpil(zt,zt+9,2.6,scr)
 def lips2(size=0.):      # drawn as printed (flat); it bends 0.55 mm outward over the rings and stops under the guard
-    return U(pz(opening_all.offset(LAP,R_)-port_holes(-PORT_I-size),ZL,ZL+LIPT),keyring(1.2))
+    return U(pz(opening_all.offset(LAP,R_)-port_holes(-PORT_I-size),ZL,ZL+LIPT),keyring(1.2),socklips())
 def lips2_bent():
     o=[]; n=10; L=1.4+PORT_I; rise=ZC-.03-(ZL+LIPT)
     for i in range(n):    # flap rises over the ring's edge, then lies flat under the guard
         a=1.4-1.4*i/n; b=max(0,1.4-1.4*(i+1)/n); up=rise*min(1,((i+.7)/n*1.25))**1.3; o.append(pz(port_holes(a+.02)-port_holes(b),ZL+up-(.12 if i else 0),ZL+LIPT+up))
-    return U(pz(opening_all.offset(LAP,R_)-port_holes(1.4),ZL,ZL+LIPT),keyring(1.2),*o)
+    return U(pz(opening_all.offset(LAP,R_)-port_holes(1.4),ZL,ZL+LIPT),keyring(1.2),socklips(),*o)
 LIPH=1.85; FOOT=.25
 LIP0,LPIT=.35,1.5                       # first lip's foot, pitch of the two lips
 def liproot(cv,g=0.):   # one keyed root for both lips, wider at the bottom, so the soft part is held even if the bond is poor
@@ -158,11 +170,11 @@ cupo=lambda g:U(pz(fsh,FL0-1,ZR),rim(ZL,g),ears(ZL,g))                       # e
 def bump2_(top):
     if top:
         zt=ZL+LIDT; lo=csU(mouth,ears2()).offset(.05,R_); o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))
-        slab=pz(o,zt,zt+SLAB)-pz(cav.offset(LAND+.05,R_)-cav.offset(LAND-3.25,R_),zt-1,zt+2.0)-pz(csU(gplan(.4),rect(GX0-3.2,GX0+1,-10.8,10.8),rect(PX,60,-33,33)),zt-1,zt+20)-fpil(zt-1,zt+20,2.3); slab=max(slab.decompose(),key=lambda b:b.volume())
+        slab=pz(o,zt,zt+SLAB)-pz(cav.offset(LAND+.05,R_)-cav.offset(LAND-3.25,R_),zt-1,zt+2.0)-pz(csU(gplan(.4),rect(GX0-3.2,GX0+1,-10.8,10.8),rect(PX,60,-33,33)),zt-1,zt+20)-fpil(zt-1,zt+20,2.7); slab=max(slab.decompose(),key=lambda b:b.volume())
         band=pz(o,ZL-BZ,zt)-cupo(.05)-pz(lo,ZR-.1,zt+1)-pz(gplan(.2),ZC-.1,zt+1); return slab,band
     o=csU(fsh.offset(1.5,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))); return pz(o,FL0-3,FL0),pz(o-fsh,FL0,FL0+5)
 def gpad():          # soft pad printed on the guard's frame; carries the slab's face across it, with windows for the plugs
-    return pz(gplan(),ZC+GH,ZL+LIDT+SLAB)-pz(rrect(PX-4.1,PX+4.1,-13.5,13.5,1.2),ZC,99)-U(*[pz(circ(x,y,2.3),ZC,99) for x,y in FSCR[3:]])
+    return pz(gplan(),ZC+GH,ZL+LIDT+SLAB)-pz(rrect(PX-4.1,PX+4.1,-13.5,13.5,1.2),ZC,99)-U(*[pz(circ(x,y,2.7),ZC,99) for x,y in FSCR[3:]])
 FACE=6.3; XO=XIN+WFR; HC=.26; SLAB=7.0      # board-face cushions: TPU honeycomb bands, 6.3 mm on the wall and 3.8 mm on the rim (walls stand along x), sized in bump1d.py
 FC_=lambda top:pz(rrect(XO-4,XO+FACE,-26.5,26.5,2.5),*((ZL-BZ,ZL+LIDT) if top else (FL0,FL0+7)))
 def face(top):
@@ -184,14 +196,15 @@ if __name__=='__main__':
         if r>1e-3: print('  wire through FR4',k,round(r,3))
     print('min part-cell',min((round(gap(v,CA),2),k) for k,v in hu.items() if v.bounding_box()[0]<XB-.1))
     st_,bt_=bump2(True); sb_,bb_=bump2(False)
-    X=dict(cup=cup2(),lid=lid2(),rimlip=rimlip(),portlip=lips2_bent(),guard=guard(),gpad=gpad(),pad=pad2(),slab_t=st_,band_t=bt_,slab_b=sb_,band_b=bb_,sides=strips_side(),face_t=face(True),face_b=face(False))
+    X=dict(cup=cup2(),lid=lid2(),rimlip=rimlip(),portlip=lips2_bent(),guard=guard(),gpad=gpad(),pad=pad2(),slab_t=st_,band_t=bt_,slab_b=sb_,band_b=bb_,sides=strips_side(),face_t=face(True),face_b=face(False),pins=pins(.1).translate((0,0,-.1)))
     others=U(hb,ht,CA,st,pcb,screws(),fbeads,*wm.values(),*[v for k,v in hu.items() if k not in('J401','J501')]);usb=U(hu['J401'],hu['J501'])
     for k,m in X.items(): print(f'  {k:7} bodies {len(m.decompose())} clash core {ov(m,others):.2f} usb {ov(m,usb):.2f} | cells {gap(m,CA):.2f} holders {min(gap(m,hb),gap(m,ht)):.2f} pcb {gap(m,pcb):.2f} wires {min(gap(m,v) for v in wm.values()):.2f} parts {min((round(gap(m,v),2),q) for q,v in hu.items() if q not in("J401","J501"))}')
     kk=list(X);print('  part-part',{(a,b):round(ov(X[a],X[b]),2) for i,a in enumerate(kk) for b in kk[i+1:] if ov(X[a],X[b])>.05})
     sl=[round(ov(U(X['cup'],X['rimlip']),others.translate((0,0,float(d)))),3) for d in(1,2,3,5,8,12,16,20,25,30,35,40,45,50,54,57,60,62,64,66,68,70,72,75,78,80)]; print('  slide-in',max(sl),sl)
-    rho=dict(cup=1.01,lid=1.01,rimlip=1.2,portlip=1.2,guard=1.01,gpad=.36,pad=.3,slab_t=.36,band_t=1.2,slab_b=.36,band_b=1.2,sides=.36,face_t=1.2*HC,face_b=1.2*HC)
+    rho=dict(cup=1.01,lid=1.01,rimlip=1.2,portlip=1.2,guard=1.01,gpad=.36,pad=.3,slab_t=.36,band_t=1.2,slab_b=.36,band_b=1.2,sides=.36,face_t=1.2*HC,face_b=1.2*HC,pins=1.27)
     hm=(hb.volume()+ht.volume())*1.01e-3;base=300+19.9+st.volume()*8.9e-3+1.6+g.volume()*3.1e-3+hm+.6;ms={k:round(m.volume()*rho[k]/1000,2) for k,m in X.items()}
     bb=np.array([m.bounding_box() for m in X.values()]);print('mass',ms,'holders',round(hm,1),'gel',round(g.volume()*3.1e-3,1),'core',round(base,1),'TOTAL',round(base+sum(ms.values())+4.0,1),'size x y z',np.round(bb[:,3:].max(0)-bb[:,:3].min(0),1))
+    up=(0,0,ZL-ZT); print('seated (core up against the lid): holder/lid',round(ov(ht.translate(up),X['lid']),3),'pins/lid rigid',round(ov(pins().translate(up),X['lid']),3),'pins squeeze in soft sockets',round(ov(pins().translate(up),X['portlip']),2),'jig on core: board',round(ov(jig(),pcb),3),'holder',round(ov(jig(),ht),3),'pins',round(ov(jig(),pins()),3),'lid roof over pin %.2f'%(ZL+LIDT-ZL-SOCK))
     print('rib volume g',round(ribs().volume()*1.01e-3,2),'rib web area per side mm2',round(2.2*(RIB_Z[1]-RIB_Z[0])))
 
     P_=dict(hb=hb,ht=ht,pcb=pcb,sc=screws(),beads=fbeads,cells=CA,st=st,**wm,**hu); cr=U(X['cup'],X['rimlip'])
