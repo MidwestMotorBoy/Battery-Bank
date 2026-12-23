@@ -46,7 +46,7 @@ def fwires():
     return W,U(*[cyl((bx,s*by,40),(bx,s*by,43),.9) for s in(1,-1)])
 FW,fbeads=fwires()
 # ribs: a web beside each long edge of the board, with a foot that cradles the two cans under it. Constant section, so the core slides past
-RIB_Z=(14.0,69.4)
+RIB_Z=(5.6,69.4)         # from just above the wires that cross under the core: the bottom holder is cradled too
 W2=(20.2,24.2,30.6,27.6); WEBY=25.6; W2R=1.4; FIL=2.5
 def ribs2(g=0.):
     o=[]
@@ -58,7 +58,27 @@ def ribs2(g=0.):
         gtop=CS([[(27.2-g,s*(22.4-g)),(XIN+.5,s*(20.6-g)),(XIN+.5,s*23),(27.2-g,s*23)][::s]])
         o+=[foot,web,w2,gus,gtop]
     m=csU(*o); return (csU(m,(m.offset(FIL,R_).offset(-FIL,R_))-cansC(.4-g)))      # rounded inside corners
-def ribs(): return pz(ribs2()^fsh,*RIB_Z)
+# channel for the board's long edges: lands behind and in front of it. The cans touch the ribs after about 0.55 mm of play, so the lands
+# start at 0.6 mm: they never carry the cells, they only stop the board from bowing further. CAPZ: gap in the back lands (and the feet cut
+# back) beside the two tall capacitors C421 / C556, which reach |y| 20.7 and 2.1 mm behind the board.
+BG=.6; CAPZ=(40.4,50.6)
+def lands():
+    q=lambda s,x0,x1,a,b:rect(x0,x1,*sorted((s*a,s*b))); o=[]
+    for s in(-1,1):
+        o+=[pz(q(s,20.9,XB-BG,20.6,22.6),RIB_Z[0],CAPZ[0]),pz(q(s,20.9,XB-BG,21.2,22.6),CAPZ[1],RIB_Z[1]-1),
+            MF.batch_hull([pz(q(s,20.9,XB-BG,21.2,22.6),RIB_Z[1]-1.01,RIB_Z[1]-1),pz(q(s,20.9,XB-BG-.6,21.2,22.6),RIB_Z[1]-.01,RIB_Z[1])])]
+        zt=13.4 if s>0 else 15.2; d=XIN+.5-(XF+BG)       # low front lands, 45 deg underneath
+        o.append(MF.batch_hull([pz(q(s,XF+BG,XIN+.5,19.8,23.),9.6,zt),pz(q(s,XIN+.4,XIN+.5,19.8,23.),9.6-d,9.6)]))
+    o+=[pz(q(-1,XF+BG,XIN+.5,20.65,23.),9.6,RIB_Z[1]-1),MF.batch_hull([pz(q(-1,XF+BG,XIN+.5,20.65,23.),RIB_Z[1]-1.01,RIB_Z[1]-1),pz(q(-1,XF+BG+.6,XIN+.5,20.65,23.),RIB_Z[1]-.01,RIB_Z[1])])]      # full-length front land on this side only: the radio module fills the other edge
+    return U(*o)
+def capcut():
+    o=[]
+    for s in(-1,1):
+        f=lambda x0,y1,z0,z1:pz(rect(x0,XB+.1,*sorted((s*18,s*y1))),z0,z1); o.append(MF.batch_hull([f(20.7,21.4,*CAPZ),f(XB,18.1,CAPZ[1]+3.9,CAPZ[1]+4.)]))
+    return U(*o)
+def ribs(): return (U(pz(ribs2()^fsh,*RIB_Z),lands()^pz(fsh,0,99))-capcut())
+TALL=[(-15.4,-11.4,11.2,15.2),(-15.1,-7.4,45.,52.8),(8.,15.7,45.,52.8)]      # L201, L501, L401 reach within 0.8 mm of the front wall: 0.6 mm pockets there
+def pockets(): return U(*[MF.batch_hull([box(XIN-.1,XIN+.6,a-.9,b+.9,z0-.9,z1+.9),box(XIN-.1,XIN,a-.9,b+.9,z0-.9,z1+1.5)]) for a,b,z0,z1 in TALL])
 # locating pins: two loose 4 mm pins in the top holder, right behind the ports. The lid's soft sockets sit on them, so the lid lines up
 # with the board and not with the cup. Two shoulders on the same holder take the board's long edges, so the ports sit central to the pins.
 PINS=[(20.4,s*PI) for s in(-1,1)]; PINR=2.0; PINH=1.0; ZT=78.65      # ZT: top of the holder and of the board, both rest flat on the lid
@@ -79,7 +99,7 @@ def fholder(top):
     else:
         ch=csU(rect(PR-5.6,PR+5.6,-.5*PI,.5*PI),*[rect(PR-4.1,PR+4.1,*sorted((q*(1.5*PI-5.6),q*(1.5*PI+5.6)))) for q in(-1,1)])
         pass
-    keep=csU(rect(-9,60,-60,60)-cav.offset(-.4,R_),*([] if top else [ribs2(.5),*[hull(circ(3.45,s*PI,2.95),circ(.45,s*PI,2.6)) for s in(-1,1)],*[circ(25.7,s*25.6,2.95) for s in(-1,1)],*[rect(3,9.4,s*PI-1.5,s*PI+1.5) for s in(-1,1)]]))      # valley dent; at the bottom also the ribs and room for the thermistor wires
+    keep=csU(rect(-9,60,-60,60)-cav.offset(-.4,R_),*([] if top else [ribs2(.5),*[rect(20.4,XB-BG+.5,*sorted((q*20.1,q*23))) for q in(-1,1)],*[hull(circ(3.45,s*PI,2.95),circ(.45,s*PI,2.6)) for s in(-1,1)],*[circ(25.7,s*25.6,2.95) for s in(-1,1)],*[rect(3,9.4,s*PI-1.5,s*PI+1.5) for s in(-1,1)]]))      # valley dent; at the bottom also the ribs and room for the thermistor wires
     plate=pz(thick(fout-win-ch-keep),*zz(0,LIP+.05 if top else LIP)); skirt=pz(thick(fout-cansC(CLR)-keep),*zz(-7,0)); m=[plate,skirt]
     for sy in(-1,1):
         y0,y1=sorted((sy*6.5,sy*11.3)); z0,z1=(57.0,Zc1+LIP-.2) if top else (7.6,24.0)
@@ -125,7 +145,7 @@ def vgrille(t=1.,bw=.8,p=2.4):
     b=csU(*[rect(-20,20,i*p-bw/2,i*p+bw/2).rotate(a) for i in range(-4,5) for a in(45,-45)]).translate(VENT); return pz(b^circ(*VENT,VPR+.2),FL0-3,FL0-3+t)
 def cup2():
     m=U(pz(fsh,FL0,ZR),rim(ZR),ears(ZL)-pz(cav.offset(LAND+.05,R_),ZR,ZL+1))-pz(cav,FL1,ZR+2)
-    return U(m,ribs())-liproot(cav)-fpil(ZL-PIL,ZL+1,.85)-vhole()
+    return U(m-pockets(),ribs())-liproot(cav)-fpil(ZL-PIL,ZL+1,.85)-vhole()
 PADP=.8                  # print the pad under the cells this much taller than drawn, so it always holds the core (and the ports) up against the lid
 # ---- lid: rigid plate with a stiff edge, soft port lip flush with its inner face, seat for the port guard
 LAP=1.25; LIPT,PORT_I,OPX=.6,.55,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
@@ -185,7 +205,8 @@ def bump2_(top):
         zt=ZL+LIDT; lo=csU(mouth,ears2()).offset(.05,R_); o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))
         slab=pz(o,zt,zt+SLAB)-pz(cav.offset(LAND+.05,R_)-cav.offset(LAND-3.25,R_),zt-1,zt+2.0)-pz(csU(gplan(.4),rect(GX0-3.2,GX0+1,-10.8,10.8),rect(PX,60,-33,33)),zt-1,zt+20)-fpil(zt-1,zt+20,2.7); slab=max(slab.decompose(),key=lambda b:b.volume())
         band=pz(o,ZL-BZ,zt)-cupo(.05)-pz(lo,ZR-.1,zt+1)-pz(gplan(.2),ZC-.1,zt+1); return slab,band
-    o=csU(fsh.offset(1.5,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))); return U(pz(o,FL0-3,FL0)-pz(circ(*VENT,VPR),FL0-4,FL0+1),vgrille()),pz(o-fsh,FL0,FL0+5)
+    o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))      # same outline as the port end, so the pack lands flat on its back or its narrow side; print this band at 30 % like the slab
+    return U(pz(o,FL0-3,FL0)-pz(circ(*VENT,VPR),FL0-4,FL0+1),vgrille()),pz(o-fsh,FL0,FL0+5)
 def gpad():          # soft pad printed on the guard's frame; carries the slab's face across it, with windows for the plugs
     return pz(gplan(),ZC+GH,ZL+LIDT+SLAB)-pz(rrect(PX-4.1,PX+4.1,-13.5,13.5,1.2),ZC,99)-U(*[pz(circ(x,y,2.7),ZC,99) for x,y in FSCR[3:]])
 FACE=7.1; XO=XIN+WFR; HC=.22; SLAB=7.0      # board-face cushions: TPU honeycomb bands, 7.1 mm on the wall and 4.6 mm on the rim (walls stand along x), sized in bump1d.py
@@ -214,7 +235,7 @@ if __name__=='__main__':
     for k,m in X.items(): print(f'  {k:7} bodies {len(m.decompose())} clash core {ov(m,others):.2f} usb {ov(m,usb):.2f} | cells {gap(m,CA):.2f} holders {min(gap(m,hb),gap(m,ht)):.2f} pcb {gap(m,pcb):.2f} wires {min(gap(m,v) for v in wm.values()):.2f} parts {min((round(gap(m,v),2),q) for q,v in hu.items() if q not in("J401","J501"))}')
     kk=list(X);print('  part-part',{(a,b):round(ov(X[a],X[b]),2) for i,a in enumerate(kk) for b in kk[i+1:] if ov(X[a],X[b])>.05})
     sl=[round(ov(U(X['cup'],X['rimlip']),others.translate((0,0,float(d)))),3) for d in(1,2,3,5,8,12,16,20,25,30,35,40,45,50,54,57,60,62,64,66,68,70,72,75,78,80)]; print('  slide-in',max(sl),sl)
-    rho=dict(cup=1.01,lid=1.01,rimlip=1.2,portlip=1.2,guard=1.01,gpad=.36,pad=.3,slab_t=.36,band_t=1.2,slab_b=.36,band_b=1.2,sides=.36,face_t=1.2*HC,face_b=1.2*HC,pins=1.27,vent=.5)
+    rho=dict(cup=1.01,lid=1.01,rimlip=1.2,portlip=1.2,guard=1.01,gpad=.36,pad=.3,slab_t=.36,band_t=1.2,slab_b=.36,band_b=.36,sides=.36,face_t=1.2*HC,face_b=1.2*HC,pins=1.27,vent=.5)
     hm=(hb.volume()+ht.volume())*1.01e-3;base=300+19.9+st.volume()*8.9e-3+1.6+g.volume()*3.1e-3+hm+.6;ms={k:round(m.volume()*rho[k]/1000,2) for k,m in X.items()}
     bb=np.array([m.bounding_box() for m in X.values()]);print('mass',ms,'holders',round(hm,1),'gel',round(g.volume()*3.1e-3,1),'core',round(base,1),'TOTAL',round(base+sum(ms.values())+4.0,1),'size x y z',np.round(bb[:,3:].max(0)-bb[:,:3].min(0),1))
     up=(0,0,ZL-ZT); print('seated (core up against the lid): holder/lid',round(ov(ht.translate(up),X['lid']),3),'pins/lid rigid',round(ov(pins().translate(up),X['lid']),3),'pins squeeze in soft sockets',round(ov(pins().translate(up),X['portlip']),2),'crush ribs into board edge',round(ov(ht,pcb),3),'lid roof over pin %.2f'%(ZL+LIDT-ZL-SOCK))

@@ -40,3 +40,27 @@ A difference smaller than the change seen in set C counts as a tie.
 
 ## Checking the model against reality
 Drop a print with dummy cells of the right weight and a small accelerometer, from 0.3 m and then 1 m, onto the same faces. Compare peak g and pulse length with the model. Until that is done, use the numbers for ranking only.
+
+## Result 1: 1 m onto the back face, PA12 (2026-12-23, simulated)
+Flat pack at f52082a. In the model only, the holders' thin walls were trimmed (fixed in the parts at aced010) and the gap round the top bumper was evened out.
+
+| | Today's pack | Flat pack (f52082a) |
+|---|---|---|
+| Peak force on the floor | 6.3 kN | 3.1 kN |
+| Peak g, cells | 1,540-1,670 | 730-760 |
+| Peak g, board | 1,770 | 720 |
+| Board strain, worst 1 % at impact | 3,130 microstrain | 3,750 microstrain |
+| Board parts that hit the cup | C534 and C531 just reach the wall | C421, C556 (rib feet), L201 (front wall) |
+| Lid lift at the rim, peak | not compared | 0.63-0.74 mm for a moment, rim lips not modelled |
+
+Both boards bend past the 1,000-2,000 microstrain used here as the limit for ceramic capacitors. Parts can pass through walls in the model, so it shows that they hit, not how hard, and the flat pack's numbers after the first hit are rough. No finer-mesh check yet, and no real drop to compare with.
+
+### Changes made after it (not simulated yet)
+- Rib feet cut back beside C421 and C556: 0.7 mm of room to 1.9 mm, over z 40.4-50.6.
+- 0.6 mm pockets in the front wall at L201, L401 and L501.
+- Channel for the board's long edges (`lands()`), 0.6 mm away from the board. The cans reach the ribs after about 0.55 mm, so the cells don't push on the board. The front land runs full length only on the -y side, because the radio module fills the other edge.
+- Ribs start at z 5.6 instead of 14, so the bottom holder's end of the cells is cradled too.
+- The bottom bumper has the port end's outline (it was 2.5 mm shallower on the back and 1.9 mm on the narrow sides). Print the band at about 30 % fill, like the slab.
+- Lid lift left as it is until the level bumpers have been simulated.
+
+Checked: no clashes, core slides in, no wall under 0.4 mm. With the board pushed 1.8 mm toward the cells, or 1.2 mm toward the front, no part touches the cup (the lands stop it before that). `drop-fixes.png` shows the sections (`concepts/secfix.py`).
