@@ -184,3 +184,15 @@ Other shorts the study found, worst first, that the mount doesn't fix (nothing s
 4. Back joints and tall back parts (C456 0.93 mm, C521 0.97 mm from a can): insulating paper and Kapton on the cells behind them.
 
 Not simulated yet. To check in the drop: gap at C456 / C521 and the PACK+ joint to the cans, strain at C431 / C434, wall travel against the 2 mm of peg room, stress in the lower guides.
+
+## Result 6: flat pack 47f599d, 1 m onto the back face (2026-12-23, simulated, PA12, old board model)
+| | Today | 85e31c7 | 47f599d |
+|---|---|---|---|
+| Peak force on the floor | 6.3 kN | 4.1 kN | 2.0 kN |
+| Peak g, cells | 1,560-1,680 | 1,018-1,200 | 631-650 |
+| Peak g, board | 1,770 | 1,662 | 1,093 |
+| Board strain, worst 1 % / single peak | 3,130 / 4,250 | 3,151 / 3,511 | 2,526 / 2,682 microstrain |
+| Ceramics above 1,000 / 2,000 / 3,000 microstrain, of 111 | 111 / 46 / 4 | 102 / 34 / 12 | 68 / 15 / 0 |
+| Lid opening, worst 1 % / peak | - | 0.21 / 0.25 mm | 0.17 / 0.21 mm |
+
+Lands level (2.62 and 2.52 mm of sink) and nothing hits. Closest to a cell: C421 0.35, C556 0.36, C456 0.45, C521 0.49 mm. The board's middle sags 0.44 mm. This run still has the soft board and the glued screws, so use the strains for comparing only.
