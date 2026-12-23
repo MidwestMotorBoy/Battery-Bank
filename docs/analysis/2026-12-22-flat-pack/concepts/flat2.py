@@ -5,12 +5,20 @@ from concepts import *
 PI=22.35; YC=(-1.5*PI,-.5*PI,.5*PI,1.5*PI); FC=[(PR,y) for y in YC]
 fcells=[MF.cylinder(Zc1-Zc0,CR,CR,96).translate((x,y,Zc0)) for x,y in FC]
 fout=hull(*[circ(x,y,CR) for x,y in FC]); cansC=lambda g:csU(*[circ(x,y,CR+g) for x,y in FC])
-BK=3.45; FSCR=[(BK,0),(BK,-PI),(BK,PI),(25.7,-25.6),(25.7,25.6)]; BOSS=2.45
+LAND=4.2                 # rim width outside the cavity: two parallel soft lips
+EOFF=5.8; ER=2.2         # lid screws stand OUTSIDE the lips, in ears on the cup (M2 x 8, the same screw as the board's)
 WB,WFR=1.3,1.7; YBD,RF=28.0,2.0; XIN=XF+3.8
-cav=hull(*[circ(x,y,CR+CL) for x,y in FC],rrect(12,XIN,-YBD,YBD,RF))
-fsh=hull(cav.offset(WB,R_),rrect(12,XIN+WFR,-YBD-WB,YBD+WB,RF+WB))
-FL0,FL1=-.3,1.2; ZR=77.55; ZL=78.75; LIDT=2.4; MOUTH=1.5
-mouth=fsh.offset(MOUTH,R_)
+_mid=csU(*[circ(x,y,CR+CL) for x,y in FC[1:3]]).offset(6,R_).offset(-6,R_)      # the back wall follows the valley between the middle cells, so the fifth screw fits there
+cav=hull(*[circ(x,y,CR+CL) for x,y in FC],rrect(12,XIN,-YBD,YBD,RF))-(rect(-9,PR,-PI/2,PI/2)-_mid)
+fsh=csU(cav.offset(WB,R_),hull(*[circ(x,y,CR+CL+WB) for x,y in FC],rrect(12,XIN+WFR,-YBD-WB,YBD+WB,RF+WB))-rect(-9,PR,-60,60))
+def outl(y,off,front):    # x of the cavity outline grown by off, at this y
+    xs=[]
+    for p in cav.offset(off,R_).to_polygons():
+        P=np.asarray(p); xs+=[a[0]+(y-a[1])*(b[0]-a[0])/(b[1]-a[1]) for a,b in zip(P,np.roll(P,-1,0)) if (a[1]-y)*(b[1]-y)<=0 and a[1]!=b[1]]
+    return float(max(xs) if front else min(xs))
+FSCR=[(outl(0,EOFF,False),0.),(-2.5,-43.3),(-2.5,43.3),(outl(31,EOFF,True),-31.),(outl(31,EOFF,True),31.)]
+FL0,FL1=-.3,1.2; ZR=77.55; ZL=78.75; LIDT=2.4
+mouth=cav.offset(LAND,R_)
 def path2(pts,w): return csU(*[hull(circ(a[0],a[1],w),circ(b[0],b[1],w)) for a,b in zip(pts,pts[1:])])
 def fstrips():
     t=.2;o=[box(PR-5,PR+5,*sorted((s*(.5*PI-4),s*(1.5*PI+4))),Zc1,Zc1+t) for s in(-1,1)]
@@ -56,8 +64,7 @@ def fholder(top):
     else:
         ch=csU(rect(PR-5.6,PR+5.6,-.5*PI,.5*PI),*[rect(PR-4.1,PR+4.1,*sorted((q*(1.5*PI-5.6),q*(1.5*PI+5.6)))) for q in(-1,1)])
         pass
-    keep=csU(*[hull(circ(x,y,2.95),circ(x-3,y,2.6)) for x,y in FSCR[:3]],*([circ(x,y,2.95) for x,y in FSCR[3:]] if top else [ribs2(.5)]))
-    if not top: keep=csU(keep,*[circ(x,y,2.95) for x,y in FSCR[3:]])
+    keep=csU(rect(-9,PR,-PI/2,PI/2)-cav.offset(-.4,R_),*([] if top else [ribs2(.5),*[hull(circ(3.45,s*PI,2.95),circ(.45,s*PI,2.6)) for s in(-1,1)],*[circ(25.7,s*25.6,2.95) for s in(-1,1)]]))      # valley dent; at the bottom also the ribs and room for the thermistor wires
     plate=pz(fout-win-ch-keep,*zz(0,LIP)); skirt=pz(fout-cansC(CLR)-keep,*zz(-7,0)); m=[plate,skirt]
     for sy in(-1,1):
         y0,y1=sorted((sy*6.5,sy*11.3)); z0,z1=(57.0,Zc1+LIP-.2) if top else (7.6,24.0)
@@ -81,57 +88,82 @@ def fholder(top):
         for y0,y1 in STRUT: shelf=U(shelf,box(18.2,21.5,y0,y1,2.0,Zc0-.21))
         h=U(h,shelf)-U(*[wire(FW[k]['pts'],r28+.2) for k in('TS3','TS3 return','TS2','TS2 return')])
     return h
-# ---- cup: ribs, screw bosses that stand 1.2 over the rim (hard stop for the lid), rim land widened outward under the bumper
-fpil=lambda z0,z1,r:U(*[pz(circ(x,y,r),z0,z1) for x,y in FSCR])
-PIL=7.2                  # blind screw holes (M2.5 x 8), so a leaking screw can't reach the inside through the post
-def bosses2(z1,L=8.6):
+# ---- cup: ribs, rim that flares at 45 deg to carry two lips, five ears with blind screw holes outside the lips (hard stop for the lid)
+PIL=7.2; EH=8.4; RIMT=2.8        # screw hole depth, ear height, rim thickness
+fpil=lambda z0,z1,r,scr=None:U(*[pz(circ(x,y,r),z0,z1) for x,y in scr or FSCR])
+def inward(x,y,d):               # point d closer to the cavity
+    c=np.array([(PR,np.clip(y,-1.5*PI,1.5*PI)) if x<10 else (PR+6,.75*y)][0]); v=c-(x,y); return np.array([x,y])+v/np.hypot(*v)*d
+def ears2(g=0.,scr=None): return csU(*[hull(circ(x,y,ER+g),circ(*inward(x,y,3.2),ER+g)) for x,y in scr or FSCR])
+def ears(z1,g=0.,scr=None):
     o=[]
-    for x,y in FSCR:
-        d=np.array([-1.,0]) if x<10 else np.array([.75,np.sign(y)*.66]); foot=pz(circ(x+d[0]*3.4,y+d[1]*3.4,.3),z1-L-6,z1-L-5.9)
-        a=pz(circ(x,y,BOSS),z1-L,z1); b=pz(circ(x,y,BOSS),z1-L,ZR); o+=[a,MF.batch_hull([b,foot,pz(circ(x+d[0]*3.4,y+d[1]*3.4,1.2),z1-L,ZR)])]   # one gusset: no slot behind the post
+    for x,y in scr or FSCR:
+        q=inward(x,y,3.2); f=inward(x,y,EOFF-.6); top=hull(circ(x,y,ER+g),circ(*q,ER+g)); o+=[pz(top,ZL-EH-g,z1),MF.batch_hull([pz(top,ZL-EH-g,ZL-EH-g+.1),pz(circ(*f,ER+g),ZL-EH-7-g,ZL-EH-6.9-g)])]
     return U(*o)
-bites=lambda:fpil(ZL-.01,ZL+.25,2.1)-fpil(ZL-1,ZL+1,1.6)      # 0.25 mm ring on each post that bites into the lid's soft pad round the screw
+def rim(z1,g=0.,cv=None,wb=WB):
+    cv=cav if cv is None else cv; n=14; h=LAND-wb; return U(pz(cv.offset(LAND+g,R_),ZR-RIMT-g,z1),*[pz(cv.offset(wb+h*(i+1)/n+g,R_),ZR-RIMT-h*(n-i)/n-g,ZR-RIMT) for i in range(n)])
 def cup2():
-    m=U(pz(fsh,FL0,ZR),pz(mouth,ZR-4.5,ZR),*[pz(fsh.offset(MOUTH*(i+1)/5,R_),ZR-4.5-.3*(5-i),ZR-4.5) for i in range(4)])-pz(cav,FL1,ZR+1)
-    return U(m,bosses2(ZL)^pz(fsh,FL0,ZL),bites(),ribs())-liproot(cav)-fpil(ZL-PIL,ZL+1,1.05)
-# ---- lid: rigid plate, soft port membrane flush with its inner face, soft rings round the screw holes. Ports through a 0.8 mm lip
-LAP=1.2; LIPT,PORT_I,OPX=.8,.55,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
-opening2=csU(rrect(PX-OPX[1],PX+OPX[1],-6.5-OPX[0],6.5+OPX[0],2.6))-rect(PX-9,PX+9,-.5,.5)
-opening_all=rrect(PX-OPX[1],PX+OPX[1],-6.5-OPX[0],6.5+OPX[0],2.6)
-def lid2(): return pz(mouth,ZL,ZL+LIDT)-U(*[box(XB-1.2,XF+1.6,*sorted((q*14.4,q*15.7)),ZL-1,ZL+1.0) for q in(-1,1)])-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-fpil(ZL-1,ZL+9,1.6)-U(*[pz(circ(x,y,2.6),ZL+LIDT-1.2,ZL+9) for x,y in FSCR])-U(*[pz(circ(x,y,2.3),ZL-1,ZL+LIPT) for x,y in FSCR])
-def lips2():      # drawn as printed (flat); it bends 0.55 mm outward over the rings
-    m=pz(opening_all.offset(LAP,R_)-port_holes(-PORT_I),ZL,ZL+LIPT); r=U(*[pz(circ(x,y,2.3)-circ(x,y,1.55),ZL,ZL+LIPT) for x,y in FSCR]); return m,r
+    m=U(pz(fsh,FL0,ZR),rim(ZR),ears(ZL)-pz(cav.offset(LAND+.05,R_),ZR,ZL+1))-pz(cav,FL1,ZR+2)
+    return U(m,ribs())-liproot(cav)-fpil(ZL-PIL,ZL+1,.85)
+# ---- lid: rigid plate with a stiff edge, soft port lip flush with its inner face, seat for the port guard
+LAP=1.2; LIPT,PORT_I,OPX=.6,.55,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
+opening_all=rrect(PX-OPX[1],PX+OPX[1],-6.5-OPX[0],6.5+OPX[0],2.6); opening2=opening_all-rect(PX-9,PX+9,-.5,.5)
+ZC=80.35; GW,GH=.6,2.0; GA=.35      # port guard: underside, web thickness round the ports, frame height, clearance round the metal shell
+GX0,GX1=PX-5.3,PX+5.3; GY=14.7; HK=1.1
+def gplan(g=0.):    # guard outline: frame round both ports + two arms that run out to the two front lid screws
+    (xe,ye)=FSCR[4]; o=[rrect(GX0-g,GX1+g,-GY-g,GY+g,1.5)]
+    for s in(-1,1): o.append(hull(circ(GX1-1.8,s*(GY-1.8),1.8+g),circ(xe,s*ye,2.6+g)))
+    return csU(*o)
+def hook(g=0.):     # wedge along the back edge: 45 deg on top so it prints without support and can't lift out
+    return MF.batch_hull([box(GX0-.01-g,GX0+.01,-9-g,9+g,ZC-g*.5,ZC+HK+.25+g),box(GX0-HK-g,GX0,-9-g,9+g,ZC-g*.5,ZC+.25+g)])
+shellp=lambda g:csU(*[rrect(PX-3.869/2-g,PX+3.869/2+g,q*6.5-9.655/2-g,q*6.5+9.655/2+g,3.869/2+g-.01) for q in(-1,1)])
+def guard():
+    m=U(pz(gplan(),ZC,ZC+GH),hook())-pz(rrect(PX-4.0,PX+4.0,-13.4,13.4,1.2),ZC+GW,ZC+9)-pz(shellp(GA),ZC-1,ZC+9)
+    return m-U(*[pz(circ(x,y,1.2),ZC-1,ZC+9) for x,y in FSCR[3:]])
+def lid2(cv=None,scr=None,wires=True):
+    zt=ZL+LIDT; cv=cav if cv is None else cv; m=pz(csU(cv.offset(LAND,R_),ears2(0,scr)),ZL,zt)
+    m=U(m,pz(cv.offset(LAND,R_)-cv.offset(LAND-3.2,R_),zt,zt+2.0))      # stiff edge, so the lid presses both lips between the screws
+    m=U(m,box(GX0-3.0,GX0+.5,-10.5,10.5,zt-.1,ZC+HK+1.2))
+    m=m-pz(gplan(.15),ZC,zt+9)-hook(.12)-box(GX0-.2,GX0+1,-10.6,10.6,zt,zt+9)
+    if wires: m=m-U(*[box(XB-1.2,XF+1.6,*sorted((q*14.4,q*15.7)),ZL-1,ZL+1.0) for q in(-1,1)])
+    return m-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-fpil(ZL-1,ZL+9,1.2,scr)-fpil(zt,zt+9,2.15,scr)
+def lips2():      # drawn as printed (flat); it bends 0.55 mm outward over the rings and stops under the guard
+    return pz(opening_all.offset(LAP,R_)-port_holes(-PORT_I),ZL,ZL+LIPT)
 def lips2_bent():
-    o=[]; n=8
-    for i in range(n):    # flap follows the ring: rises toward the tip
-        a=1.4+PORT_I-(1.4+PORT_I)*i/n; b=max(0,1.4+PORT_I-(1.4+PORT_I)*(i+1)/n); up=1.0*((i+.5)/n)**2
-        o.append(pz(port_holes(a*1.4/(1.4+PORT_I))-port_holes(b*1.4/(1.4+PORT_I)),ZL+up,ZL+LIPT+up))
-    flat=pz(opening_all.offset(LAP,R_)-port_holes(1.4),ZL,ZL+LIPT); return U(flat,*o)
+    o=[]; n=10; L=1.4+PORT_I; rise=ZC-.03-(ZL+LIPT)
+    for i in range(n):    # flap rises over the ring's edge, then lies flat under the guard
+        a=1.4-1.4*i/n; b=max(0,1.4-1.4*(i+1)/n); up=rise*min(1,((i+.7)/n*1.25))**1.3; o.append(pz(port_holes(a+.02)-port_holes(b),ZL+up-(.12 if i else 0),ZL+LIPT+up))
+    return U(pz(opening_all.offset(LAP,R_)-port_holes(1.4),ZL,ZL+LIPT),*o)
 LIPH=1.85; FOOT=.25
-def liproot(cv,g=0.):   # keyed root in the rim: 0.85 wide at the top, 1.25 at the bottom, so the soft lip is held even if the bond is poor
-    return U(pz(cv.offset(1.7+g,R_)-cv.offset(.85-g,R_),ZR-.6,ZR+.01),pz(cv.offset(1.9+g,R_)-cv.offset(.65-g,R_),ZR-1.2-g,ZR-.6))
-def rimlip(bent=True,cv=None,scr=None,n=18):   # leans outward from the rim; free height 1.85, squeezed to 1.2 by the bosses
-    cv=cav if cv is None else cv; H=ZL-ZR if bent else LIPH; run=1.5 if bent else 1.25; o=[pz(cv.offset(1.7,R_)-cv.offset(.45,R_),ZR,ZR+FOOT)]
-    for i in range(n): a=.45+run*i/n; o.append(pz(cv.offset(a+.85,R_)-cv.offset(a,R_),ZR+H*i/n,ZR+H*(i+1)/n))
-    return U(U(*o)-U(*[pz(circ(x,y,BOSS+.15),ZR,99) for x,y in (scr or FSCR)]),liproot(cv))
+LIP0,LPIT=.35,1.5                       # first lip's foot, pitch of the two lips
+def liproot(cv,g=0.):   # one keyed root for both lips, wider at the bottom, so the soft part is held even if the bond is poor
+    b=LIP0+LPIT+.4; return U(pz(cv.offset(b+.95+g,R_)-cv.offset(.85-g,R_),ZR-.6,ZR+.01),pz(cv.offset(b+1.15+g,R_)-cv.offset(.65-g,R_),ZR-1.2-g,ZR-.6))
+def rimlip(bent=True,cv=None,n=18):     # two parallel lips that lean outward; free height 1.85, squeezed to 1.2 by the ears
+    cv=cav if cv is None else cv; H=ZL-ZR if bent else LIPH; run=1.5 if bent else 1.25; o=[pz(cv.offset(LIP0+LPIT+.4+.95,R_)-cv.offset(LIP0,R_),ZR,ZR+FOOT)]
+    for k in(0,1):
+        for i in range(n): a=LIP0+LPIT*k+run*i/n; o.append(pz(cv.offset(a+.85,R_)-cv.offset(a,R_),ZR+H*i/n,ZR+H*(i+1)/n))
+    return U(U(*o),liproot(cv))
 def pad2():
     ch=csU(*[path2(FW[k]['pts'][:6],FW[k]['r']+.6) for k in('PACK−','PACK+','1N','4P')],*[path2(FW[k]['pts'][2:7],.9) for k in('TS3','TS3 return','TS2','TS2 return')],rect(9,40,-20,20))
-    return pz(fout.offset(-1,R_)-rect(16.0,40,-31,31),FL1,Zc0-LIP)-pz(ch,FL1+.3,9)
+    return pz((fout.offset(-1,R_)^cav.offset(-.15,R_))-rect(16.0,40,-31,31),FL1,Zc0-LIP)-pz(ch,FL1+.3,9)
 # ---- bumpers: end slabs + bands, and crush strips down both narrow sides (they hold the label's edges too)
-SIDE=4.0; YS=1.5*PI+4.5
+SIDE=4.0; BZ=7.5; YS=1.5*PI+4.5
 side_cs=lambda t:(fsh.offset(t,R_)-fsh)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))
 def bump2(top):
     sl,bd=bump2_(top); return sl,bd-FC_(top)          # the cushions replace the solid band on the board face
+cupo=lambda g:U(pz(fsh,FL0-1,ZR),rim(ZL,g),ears(ZL,g))                       # everything of the cup a band must clear
 def bump2_(top):
     if top:
-        zt=ZL+LIDT; o=csU(mouth.offset(1.5,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))
-        slab=pz(o,zt,zt+6)-pz(rrect(PX-4.6,PX+4.6,-14,14,2),zt-1,zt+9); band=pz(o,ZL-5.5,zt)-U(pz(mouth.offset(.05,R_),ZR-4.5,zt+1),pz(fsh.offset(MOUTH,R_),ZR-6,zt),pz(fsh,0,zt)); return slab,band
+        zt=ZL+LIDT; lo=csU(mouth,ears2()).offset(.05,R_); o=csU(mouth.offset(1.5,R_),ears2(1.2),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))
+        slab=pz(o,zt,zt+SLAB)-pz(cav.offset(LAND+.05,R_)-cav.offset(LAND-3.25,R_),zt-1,zt+2.0)-pz(csU(gplan(.4),rect(GX0-3.2,GX0+1,-10.8,10.8),rect(PX,60,-33,33)),zt-1,zt+20)-fpil(zt-1,zt+20,2.3); slab=max(slab.decompose(),key=lambda b:b.volume())
+        band=pz(o,ZL-BZ,zt)-cupo(.05)-pz(lo,ZR-.1,zt+1)-pz(gplan(.2),ZC-.1,zt+1); return slab,band
     o=csU(fsh.offset(1.5,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))); return pz(o,FL0-3,FL0),pz(o-fsh,FL0,FL0+5)
-FACE=4.6; XO=XIN+WFR; HC=.26           # board-face cushions: TPU honeycomb bands, 4.6 mm on the wall and 3.4 mm on the wider rim (walls stand along x), sized in bump1d.py
-FC_=lambda top:pz(rrect(XO-4,XO+FACE,-26.5,26.5,2.5),*((ZL-5.5,ZL+LIDT) if top else (FL0,FL0+7)))
+def gpad():          # soft pad printed on the guard's frame; carries the slab's face across it, with windows for the plugs
+    return pz(gplan(),ZC+GH,ZL+LIDT+SLAB)-pz(rrect(PX-4.1,PX+4.1,-13.5,13.5,1.2),ZC,99)-U(*[pz(circ(x,y,2.3),ZC,99) for x,y in FSCR[3:]])
+FACE=6.3; XO=XIN+WFR; HC=.26; SLAB=7.0      # board-face cushions: TPU honeycomb bands, 6.3 mm on the wall and 3.8 mm on the rim (walls stand along x), sized in bump1d.py
+FC_=lambda top:pz(rrect(XO-4,XO+FACE,-26.5,26.5,2.5),*((ZL-BZ,ZL+LIDT) if top else (FL0,FL0+7)))
 def face(top):
-    return FC_(top)-pz(fsh,FL0-1,ZR)-(U(pz(mouth.offset(.05,R_),ZR-4.5,ZL+LIDT+1),pz(fsh.offset(MOUTH,R_),ZR-6,ZL)) if top else MF())
-def strips_side(): return pz(side_cs(SIDE)-mouth.offset(.05,R_),FL0+5,ZL-5.5)
+    return FC_(top)-pz(fsh,FL0-1,ZR)-(U(cupo(.05),pz(csU(mouth,ears2()).offset(.05,R_),ZR-.1,ZL+LIDT+1),pz(gplan(.2),ZC-.1,ZL+LIDT+1)) if top else MF())
+def strips_side(): return pz(side_cs(SIDE),FL0+5,ZL-BZ)-cupo(.05)
 if __name__=='__main__':
     ov=lambda a,b:(a^b).volume(); gap=lambda a,b,s=3.:a.min_gap(b,s)
     CA=U(*fcells);st=fstrips();g=gel()-CA;hb,ht=fholder(False),fholder(True)
@@ -147,13 +179,13 @@ if __name__=='__main__':
         r=ov(wm[k]-M.cylx(w['hole'][0],w['hole'][1],1.3 if w['r']>.5 else .8,XB-2,XF+2),pcb)
         if r>1e-3: print('  wire through FR4',k,round(r,3))
     print('min part-cell',min((round(gap(v,CA),2),k) for k,v in hu.items() if v.bounding_box()[0]<XB-.1))
-    mem,rg=lips2(); st_,bt_=bump2(True); sb_,bb_=bump2(False)
-    X=dict(cup=cup2(),lid=lid2(),rimlip=rimlip(),portlip=lips2_bent(),rings=rg,pad=pad2(),slab_t=st_,band_t=bt_,slab_b=sb_,band_b=bb_,sides=strips_side(),face_t=face(True),face_b=face(False))
+    st_,bt_=bump2(True); sb_,bb_=bump2(False)
+    X=dict(cup=cup2(),lid=lid2(),rimlip=rimlip(),portlip=lips2_bent(),guard=guard(),gpad=gpad(),pad=pad2(),slab_t=st_,band_t=bt_,slab_b=sb_,band_b=bb_,sides=strips_side(),face_t=face(True),face_b=face(False))
     others=U(hb,ht,CA,st,pcb,screws(),fbeads,*wm.values(),*[v for k,v in hu.items() if k not in('J401','J501')]);usb=U(hu['J401'],hu['J501'])
     for k,m in X.items(): print(f'  {k:7} bodies {len(m.decompose())} clash core {ov(m,others):.2f} usb {ov(m,usb):.2f} | cells {gap(m,CA):.2f} holders {min(gap(m,hb),gap(m,ht)):.2f} pcb {gap(m,pcb):.2f} wires {min(gap(m,v) for v in wm.values()):.2f} parts {min((round(gap(m,v),2),q) for q,v in hu.items() if q not in("J401","J501"))}')
     kk=list(X);print('  part-part',{(a,b):round(ov(X[a],X[b]),2) for i,a in enumerate(kk) for b in kk[i+1:] if ov(X[a],X[b])>.05})
     sl=[round(ov(U(X['cup'],X['rimlip']),others.translate((0,0,float(d)))),3) for d in(1,2,3,5,8,12,16,20,25,30,35,40,45,50,54,57,60,62,64,66,68,70,72,75,78,80)]; print('  slide-in',max(sl),sl)
-    rho=dict(cup=1.01,lid=1.01,rimlip=1.2,portlip=1.2,rings=1.2,pad=.3,slab_t=.36,band_t=1.2,slab_b=.36,band_b=1.2,sides=.36,face_t=1.2*HC,face_b=1.2*HC)
+    rho=dict(cup=1.01,lid=1.01,rimlip=1.2,portlip=1.2,guard=1.01,gpad=.36,pad=.3,slab_t=.36,band_t=1.2,slab_b=.36,band_b=1.2,sides=.36,face_t=1.2*HC,face_b=1.2*HC)
     hm=(hb.volume()+ht.volume())*1.01e-3;base=300+19.9+st.volume()*8.9e-3+1.6+g.volume()*3.1e-3+hm+.6;ms={k:round(m.volume()*rho[k]/1000,2) for k,m in X.items()}
     bb=np.array([m.bounding_box() for m in X.values()]);print('mass',ms,'holders',round(hm,1),'gel',round(g.volume()*3.1e-3,1),'core',round(base,1),'TOTAL',round(base+sum(ms.values())+4.0,1),'size x y z',np.round(bb[:,3:].max(0)-bb[:,:3].min(0),1))
     print('rib volume g',round(ribs().volume()*1.01e-3,2),'rib web area per side mm2',round(2.2*(RIB_Z[1]-RIB_Z[0])))

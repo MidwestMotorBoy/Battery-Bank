@@ -28,13 +28,14 @@ gb=U(*[pz(rect(-1,PR,y-5,y+5),12,69) for y in YC])^pz(cav,12,69)
 gb=gb-U(*fcells); gm=U(*[box(PR-4,PR+4,y-2,y+2,13.4,70.3) for y in(-PI,0,PI)])-U(*fcells)
 add('gel_mid',gm,'#f0a93a')
 PA,TPU,SOFT='#dcdcd6','#e07b39','#d8402a'
-mem,rg=lips2();st_,bt=bump2(True);sb,bb=bump2(False)
-add('cup',cup2(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('lips',U(lips2_bent(),rg.translate((0,0,0))),SOFT);add('pad',pad2(),TPU)
+st_,bt=bump2(True);sb,bb=bump2(False)
+add('cup',cup2(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('lips',lips2_bent(),SOFT);add('pad',pad2(),TPU)
 add('bumpt',U(st_,bt,face(True)).translate((0,0,.05)),TPU);add('bumpb',U(sb,bb,face(False)).translate((0,0,-.05)),TPU);add('sides',strips_side(),TPU)
-scr=lambda x,y,z,L=9:U(pz(circ(x,y,1.25),z-L,z),pz(circ(x,y,2.4),z,z+1.2)); add('screw',U(*[scr(x,y,ZL+LIDT-1.2) for x,y in FSCR]),'#5b6166')
+scr=lambda x,y,z,L=9:U(pz(circ(x,y,1.0),z-L,z),pz(circ(x,y,1.9),z,z+1.4)); SZ=lambda i:ZL+LIDT if i<3 else ZC+GH
+add('guard',guard(),'#4d7696');add('gpad',gpad(),TPU);add('screw',U(*[scr(x,y,SZ(i),8) for i,(x,y) in enumerate(FSCR)]),'#3c4146')
 import coupon as K     # seal test piece, moved so it sits centred on the origin
 kt=lambda m:m.translate((-15,0,-K.Z0))
-add('k_cup',kt(K.t_cup()),PA);add('k_rim',kt(K.t_rim(True)),SOFT);add('k_carrier',kt(K.carrier()),'#d9c48a');add('k_lid',kt(K.t_lid()),'#a9bccb');add('k_lips',kt(K.t_lips(True)),SOFT);add('k_screw',kt(U(*[scr(x,y,ZL+LIDT-1.2,8) for x,y in FSCR])),'#5b6166');add('k_bscrew',kt(screws()),'#8d9297')
+add('k_cup',kt(K.t_cup()),PA);add('k_rim',kt(K.t_rim(True)),SOFT);add('k_carrier',kt(K.carrier()),'#d9c48a');add('k_lid',kt(K.t_lid()),'#a9bccb');add('k_lips',kt(K.t_lips(True)),SOFT);add('k_guard',kt(guard()),'#4d7696');add('k_screw',kt(U(*[scr(x,y,SZ(i),8) for i,(x,y) in enumerate(K.TSCR)])),'#3c4146');add('k_bscrew',kt(screws()),'#8d9297')
 for id,T,c in list(Me):      # the same board meshes, moved with the test box
     if id=='board': Me.append(('k_board',np.asarray(T,float).reshape(-1,3)+[-15,0,-K.Z0],c))
 blob=bytearray();meta=[]

@@ -20,5 +20,9 @@ def run(t,A,rho,gap,h=1.,dt=5e-7,cr=.06,t2=None):
     return pk,em
 if __name__=='__main__':
     A0=2*7*53
-    for nm,t,A,r,t2 in [('today-style solid bands, 2 mm',2,A0,1.,None)]+[('honeycomb 3.4 mm rim + 4.6 mm wall',3.4,A0,q,4.6) for q in (.22,.24,.26,.28,.30)]:
-        print(f'{nm:36s} fill {r}',' '.join(f'play {g} mm: {p:5.0f} g, squash {e:.2f}' for g in (0.,.2,.4) for p,e in [run(t,A,r,g,t2=t2)]))
+    from concurrent.futures import ProcessPoolExecutor
+    J=[(a,b,q) for a,b in((3.0,5.5),(3.4,4.6),(3.4,5.9),(3.8,6.3),(3.8,4.8),(4.2,4.8)) for q in(.24,.26,.28)]
+    with ProcessPoolExecutor(4) as ex:
+        R=list(ex.map(run,*zip(*[(t,A0,q,g,1.,5e-7,.06,b) for t,b,q in J for g in(0.,.2,.4)])))
+    print('solid 2 mm bands',[round(run(2,A0,1.,g)[0]) for g in(0.,.4)])
+    for i,(a,b,q) in enumerate(J): print(f'cushion {a} mm on the rim, {b} on the wall, fill {q}:',' '.join(f'play {g}: {R[3*i+k][0]:5.0f} g' for k,g in enumerate((0.,.2,.4))),f'squash {R[3*i][1]:.2f}')
