@@ -267,7 +267,7 @@ CW2,CH2=[float(v) for v in os.environ.get('CORNER','5.5,2.8').split(',')]      #
 CHAM=1.2                 # the top outer edge of the lid's two ends is bevelled: that sharp edge is what lands first in a corner drop
 def stiff(cv=None,g=0.,z0=None):
     cv=cav if cv is None else cv; zt=ZL+LIDT; z0=zt if z0 is None else z0; end=csU(rect(-20,60,24-g,99),rect(-20,60,-99,-24+g))
-    return U(pz(cv.offset(LAND+g,R_)-cv.offset(LAND-3.2-g,R_),z0,zt+2.0+(g>0)*0.),pz((cv.offset(LAND+g,R_)-cv.offset(LAND-CW2-g,R_))^end,z0,zt+CH2-CHAM),
+    return U(pz((cv.offset(LAND+g,R_)-cv.offset(LAND-3.2-g,R_))-end,z0,zt+2.0),pz((cv.offset(LAND+g,R_)-cv.offset(LAND-CW2-g,R_))^end,z0,zt+CH2-CHAM),
              *[pz((cv.offset(LAND+g-CHAM*(i+1)/6,R_)-cv.offset(LAND-CW2-g,R_))^end,zt+CH2-CHAM*(1-i/6)-.01,zt+CH2-CHAM*(1-(i+1)/6)) for i in range(6)])
 # The three rear screws. In the 529af6c corner drop the lid tipped up round them (0.18 mm per mm just in front of the screw): the washer pockets
 # cut its stiff edge right there and only the 2.4 mm plate was left. So the plate fills the valley beside each screw, the washer sits SEATH higher
