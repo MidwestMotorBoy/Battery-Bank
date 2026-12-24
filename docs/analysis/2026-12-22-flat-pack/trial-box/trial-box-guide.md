@@ -22,7 +22,7 @@ The bumpers aren't in here. Their size can still change with the drop runs.
 ## Build it
 1. Follow the build steps on the [3D page](https://claude.ai/artifact/Rx1D29BBRCYbDvk4nPZB47), with dummy cells and a spare, unpowered board.
 2. Put the soft pad in the cup, columns up, then slide the core in with the lid on. It should go in by hand. If it sticks, look for rub marks on the blocks beside the board and sand those.
-3. Press the lid down by the ports. Put the port cover's lip under the front edge of the cup, then roll the back of the cover down until it sits flat. Fit the five M2 x 8 screws with a 5 mm washer under each head.
+3. Press the lid down by the ports. Put the port cover's lip under the front edge of the cup, then roll the back of the cover down until it sits flat. Fit the five M2 x 10 screws with a 5 mm washer under each head.
 
 ## What to write down
 - Whether the port cover rolls in by hand, and whether it then holds the lid down without a gap. The lip has 0.15 mm of play.

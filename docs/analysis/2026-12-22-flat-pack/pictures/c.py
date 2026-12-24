@@ -8,7 +8,7 @@ im=[Image.open(f'n{i}.png').convert('RGB') for i in (0,1,2,3,4)]
 BG=im[0].getpixel((5,5))
 W,H=4080,2560; o=Image.new('RGB',(W,H),BG); d=ImageDraw.Draw(o)
 d.text((70,50),'Flat pack, current design (model, nothing printed yet)',font=F(58),fill=(20,18,15))
-d.text((70,128),'48.3 × 105.2 × 91.4 mm, about 410 g with the 70P cells',font=F(38),fill=(80,74,66))
+d.text((70,128),'48.3 × 105.2 × 91.4 mm, about 411 g with the 70P cells',font=F(38),fill=(80,74,66))
 def put(i,box,xy,s,t):
     c=im[i].crop(box); c=c.resize((int(c.width*s),int(c.height*s)),Image.LANCZOS); o.paste(c,(xy[0],xy[1]+70)); d.text(xy,t,font=F(46),fill=(170,48,26)); return lambda x,y:(xy[0]+(x-box[0])*s,xy[1]+70+(y-box[1])*s)
 def lab(p,q,t):

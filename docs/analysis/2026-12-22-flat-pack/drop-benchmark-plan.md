@@ -395,3 +395,25 @@ Close on this end. The flat pack's strain peak is one spot at the board's edge b
 
 ## New cell (2026-12-24)
 Logan is adopting the Linkdata INR21700S-70P: 21.35 +-0.15 x 70.80 +-0.2 mm, 70.8 +-1.5 g (datasheet as quoted in Mooch's bench test, whose largest two were 21.37 x 70.79 mm with sleeve). The holders were drawn for the BAK 65E, so the smallest 70P would have had 1.25 mm of play. Now sized for it: bores 22.0 mm (0.5 to 0.8 mm of play), printed walls between the cells 0.95 mm instead of 0.7, same gel gap to the board (2.2 to 2.35 mm), last-stop shelf 0.3 mm lower for the shorter cells. 48.3 x 105.2 x 91.4 mm, about 410 g. Every run above this line used BAK-sized cells.
+
+## Port-end corner, 529af6c (2026-12-24; BAK-sized cells, PA12, simulated)
+The solver stalled at 1.94 of 3.5 ms, while the pack was still going down at 1.6 m/s, so these are "so far" values, not peaks.
+
+| | 2aacb42 at 1.94 ms | 529af6c at 1.94 ms |
+|---|---|---|
+| Lid opening across the ports | 2.15 mm | 0.61 mm |
+| Lid opening at the back, between the rear screws | 0.70 mm | 0.88 mm |
+| Share of the seal past 0.65 mm | 25 % | 10 % |
+
+The hook holds (107 N, 0.21 mm of slip, no plastic strain above 5 %). The back does not: the lid tips up around the three rear screws, 0.18 mm per mm between x 0 and 2, where the washer pockets cut its stiff edge. The cells push on the lid with about 1,000 N, and 58 % of that lands within 8 mm of the rear screws. Cells 558 to 763 g, board 697 g, no ceramic above 1,000 microstrain, cells 0.67 mm apart at the closest.
+
+Fix, not dropped yet: washer seats 1.2 mm thicker, two 2.4 x 2 mm ribs past each rear pocket to x 25, the lid fills the valley beside each rear screw, all five lid screws M2 x 10 (6.1 mm in the plastic, was 5.3 at the back and 4.1 at the front), and a 1.2 mm bevel on the outer top edge of the lid's two ends. Linear strength model (lidfe.py) with the drop's own push pattern, 1,030 N: back opening 0.64 to 0.39 mm, lid stress (99.9 %) 51 to 36 MPa. Thicker seats still (1.6 mm), taller ribs (2.8 mm) and a taller rear edge gave almost nothing more. The model has no plasticity, so use it to compare only. +0.7 g.
+
+### What would crack in PETG
+All runs use printed PA12 with no break limit. PETG HF is rated to break at 8.6 % along and 5.1 % across the layers. Spots pulled past 5 % in the finished runs, away from the screws:
+- Top holder's 1.2 mm plate over the landing cell in both corner drops: about 5 mm3. It is squashed between cell and lid. A crack there does not free the cell or the seal.
+- Cup rim's square lower corner in the 2aacb42 narrow-side drop: 6.8 mm3, peak 48 %. Rounded since 529af6c, not dropped on that side yet.
+- The lid's top edge at the landing corner: 2.7 mm3, peak 15 %. Now bevelled.
+- The screw ears and the lid at the screws are also past the limit in the corner drops (about 2 mm3 per ear), but the model ties each screw rigidly to the plastic, so those numbers are not reliable.
+- Port-end, back and board-side drops: under 1 mm3 in total, all at sharp corners.
+Next: the corner drop with the new lid in PA12, then the same drop with a cautious PETG card (E 1,810 MPa, yield 34 MPa, break at 5 %).

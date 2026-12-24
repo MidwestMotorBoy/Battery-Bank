@@ -1,7 +1,7 @@
 """linear voxel model of the lid, port cover and the top of the cup, pushed open by the cells (corner drop load)"""
 import sys,time,numpy as np,scipy.sparse as sp,scipy.sparse.linalg as sl
 from PIL import Image,ImageDraw
-import flat2 as F,flat2_2aacb42 as F0,mount as MT
+import flat2 as F,flat2_v20 as F0,mount as MT
 from flat2 import *
 H=.5; E,NU=1700.,.4
 x0,y0,z0=-5.,-51.,69.; nx,ny,nz=84,204,29      # x to 37
@@ -37,7 +37,7 @@ def solve(cup,lid,gd,name,jaw):
             p=3*np.asarray(a)+c;q=3*np.asarray(b)+c;kv=np.broadcast_to(k,p.shape); ii.extend([p,q,p,q]);jj.extend([p,q,q,p]);kk.extend([kv,kv,-kv,-kv])
     fpr=[]
     for i,(x,y) in enumerate(FSCR):
-        s=o+i; w=C.X; r=np.hypot(w[:,0]-x,w[:,1]-y); a=np.where((r<1.45)&(w[:,2]>ZL-6.5)&(w[:,2]<ZL-.6))[0]+C.off; b=G if i>=3 else L; zt=ZC+GH if i>=3 else ZL+LIDT
+        s=o+i; w=C.X; r=np.hypot(w[:,0]-x,w[:,1]-y); a=np.where((r<1.45)&(w[:,2]>ZL-6.5)&(w[:,2]<ZL-.6))[0]+C.off; b=G if i>=3 else L; zt=ZC+GH if i>=3 else ZL+LIDT+F.SEATH
         w=b.X; r=np.hypot(w[:,0]-x,w[:,1]-y); q=np.where((r<2.3)&(abs(w[:,2]-zt)<.3))[0]+b.off; tie(a,np.full(len(a),s),(0,1,2),kp/len(a)); tie(q,np.full(len(q),s),(0,1,2),kp/len(q)); fpr.append((len(a),len(q)))
         r=np.hypot(L.X[:,0]-x,L.X[:,1]-y); 
     def pairs(P,Q,zp,zq):      # node of P at height zp above/below node of Q at zq, same x,y
@@ -47,8 +47,16 @@ def solve(cup,lid,gd,name,jaw):
     act=[np.ones(len(a),bool) for a,b in cp]
     f=np.zeros(3*N); w=L.X; hold=vox(MT.mholder(True).translate((0,0,.3))); ht=hold[:,:,round((78.5-z0)/H)-0-0]
     qi=((w[:,0]-x0)/H).clip(0,nx-1).astype(int); qj=((w[:,1]-y0)/H).clip(0,ny-1).astype(int)
-    zmin=w[:,2]<=79.01; m1=np.where(zmin&ht[qi,qj]&(w[:,1]<22.75))[0]+L.off; f[3*m1+2]=1014./len(m1)
-    m2=np.where((w[:,2]>=81.)&(w[:,1]>43))[0]+L.off
+    zmin=w[:,2]<=79.01; 
+    # push of the top holder on the lid at 1.94 ms of the 529af6c corner drop (1,030 N), by cell and by x
+    LT={-34.125:(104,21,17,89,44),-11.375:(181,34,0,5,4),11.375:(97,76,0,1,0),34.125:(0,83,89,159,26)}; m1=np.where(zmin&ht[qi,qj])[0]; put=0
+    for yc,row in LT.items():
+        for (xa,xb),F_n in zip(((-9,3),(3,7),(7,17),(17,25),(25,40)),row):
+            q=m1[(abs(w[m1,1]-yc)<=11.375)&(w[m1,0]>=xa)&(w[m1,0]<xb)]
+            if len(q) and F_n: f[3*(q+L.off)+2]+=F_n/len(q); put+=F_n
+    print('load placed',put,flush=True)
+    m2=np.where((w[:,2]>=81.)&(w[:,1]>43))[0]+L.off      # the floor presses this edge down in the +y corner drop
+    ii.append(3*m2+2); jj.append(3*m2+2); kk.append(np.full(len(m2),500.))
     fix=np.where(C.X[:,2]<=z0+.01)[0]; free=np.ones(3*N,bool); free[(3*fix[:,None]+np.arange(3)).ravel()]=0; fr=np.where(free)[0]
     import pyamg; print('setup',N,len(con),round(time.time()-t0),flush=True)
     R=np.vstack([X,[[*p,ZL] for p in FSCR]]); nb=np.zeros((3*N,6)); 
@@ -76,8 +84,13 @@ def solve(cup,lid,gd,name,jaw):
         ue=u[(b.con[:,:,None]*3+np.arange(3)).reshape(-1,24)]; D=E/((1+NU)*(1-2*NU)); dN=np.array([[(-1,1)[i],(-1,1)[j],(-1,1)[k]] for i in(0,1) for j in(0,1) for k in(0,1)]).T/4/H; g=np.einsum('ea c,ba->ecb'.replace(' ',''),ue.reshape(-1,8,3),dN); e=(g+g.transpose(0,2,1))/2; tr=np.trace(e,axis1=1,axis2=2); s=E/(1+NU)*e; s[:,range(3),range(3)]+=E*NU/((1+NU)*(1-2*NU))*tr[:,None]; p=np.trace(s,axis1=1,axis2=2)/3; s[:,range(3),range(3)]-=p[:,None]; v=np.sqrt(1.5*(s**2).sum((1,2))); vm[nme]=(round(float(np.percentile(v,99)),1),round(float(np.percentile(v,99.9)),1))
     sf=[]
     for i,(x,y) in enumerate(FSCR):
-        b=G if i>=3 else L; zt=ZC+GH if i>=3 else ZL+LIDT; w=b.X; r=np.hypot(w[:,0]-x,w[:,1]-y); q=np.where((r<2.3)&(abs(w[:,2]-zt)<.3))[0]+b.off; sf.append(round(float((kp/len(q)*(u[3*q+2]-u[3*(o+i)+2])).sum())))
-    print(f'{name}: elements {len(con)} iters {dg[0]} contact {it} | open max {np.nanmax(op):.2f} front max {np.nanmax(op[fr_]):.2f} rear max {np.nanmax(op[ok&(seal[:,0]<5)]):.2f} | screw N rear(0,-,+) front(-,+) {sf} | jaw N {round(float(-2000*np.minimum(0,u[3*cp[2][0]+2]-u[3*cp[2][1]+2]).sum())) if jaw else 0} | stress p99/p99.9 {vm} | {time.time()-t0:.0f}s',flush=True); return u,B,op,seal
+        b=G if i>=3 else L; zt=ZC+GH if i>=3 else ZL+LIDT+F.SEATH; w=b.X; r=np.hypot(w[:,0]-x,w[:,1]-y); q=np.where((r<2.3)&(abs(w[:,2]-zt)<.3))[0]+b.off; sf.append(round(float((kp/len(q)*(u[3*q+2]-u[3*(o+i)+2])).sum())))
+    print(f'{name}: elements {len(con)} iters {dg[0]} contact {it} | open max {np.nanmax(op):.2f} front max {np.nanmax(op[fr_]):.2f} rear max {np.nanmax(op[ok&(seal[:,0]<5)]):.2f} | screw N rear(0,-,+) front(-,+) {sf} | jaw N {round(float(-2000*np.minimum(0,u[3*cp[2][0]+2]-u[3*cp[2][1]+2]).sum())) if jaw else 0} | stress p99/p99.9 {vm} | {time.time()-t0:.0f}s',flush=True); 
+    for nm,(xx,yy) in zip(('y0','y-','y+'),FSCR[:3]):
+        for tag,h in(('at',3.),('between',99)):
+            m=ok&(seal[:,0]<8)&(abs(seal[:,1]-yy)<h)&(abs(seal[:,1])<30)
+            if tag=='at': print('  seal opening near rear screw',nm,round(float(np.nanmax(op[m])),2),end='')
+    m=ok&(seal[:,0]<8)&(abs(seal[:,1])<30); i=np.nanargmax(np.where(m,op,-9)); print('  back max',round(float(op[i]),2),'at',np.round(seal[i],1),'share >.65 of back',round(float((op[m]>.65).mean()),2),'all',round(float((op[ok]>.65).mean()),2),'lid g',round(F.lid2().volume()*1.01e-3,2),flush=True); return u,B,op,seal
 if __name__=='__main__':
     print(sys.argv,F.lid2().volume()*1.01e-3,flush=True)
     if sys.argv[1]=='0': solve(F0.cup2(),F0.lid2(),F0.guard(),'now',False)

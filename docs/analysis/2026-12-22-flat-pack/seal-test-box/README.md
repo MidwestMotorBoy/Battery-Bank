@@ -26,7 +26,7 @@ The flat pack at full depth, cut down from 104 to 72 mm wide. It holds a real P0
 If the soft and rigid parts don't bond, print the soft STLs on their own and glue them in.
 
 ## Also needed
-Nine M2 x 8 screws (four for the board, five for the lid), five 5 mm washers for the lid screws, dry tissue and calipers. Try it dry first. If it leaks, try again with a thin smear of the Super Lube on the lips.
+Four M2 x 8 screws for the board, five M2 x 10 screws and five 5 mm washers for the lid, dry tissue and calipers. Try it dry first. If it leaks, try again with a thin smear of the Super Lube on the lips.
 
 ## Tune the fit first
 Print the lid, let it cool and measure one port opening in the soft part. It's drawn 9.25 x 3.47 mm. Bambu owners often report small holes on stock settings, so expect it to be a little small. If it's more than 0.2 mm off, use the lid from the other file that corrects it, or change the hole compensation in Bambu Studio and print again.
