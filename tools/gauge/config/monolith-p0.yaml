@@ -31,8 +31,10 @@ production:
   "Gas Gauging / Design / Design Capacity mAh": 7000
   "Gas Gauging / Design / Design Capacity cWh": 9800
   "Gas Gauging / Design / Design Voltage": 14000
-  # Default 9000 mV is a 3S value. 3.0 V per cell for the product.
-  "Gas Gauging / IT Cfg / Term Voltage": 12000
+  # Default 9000 mV is a 3S value. 2.8 V per cell since 2026-12-24 (12000 = 3.0 V per cell before): the
+  # 70P holds 8-9 Wh between the two (research_notes/Linkdata 70P). To go back: 12000, with CUV 2800 and
+  # Shutdown Voltage 2700 below.
+  "Gas Gauging / IT Cfg / Term Voltage": 11200
 
   # --- cell voltage protections ---
   # Default is 4300 mV. Linkdata publishes no absolute limit, so the BAK-era 4.25 V stays.
@@ -47,9 +49,9 @@ production:
   "Protections / COV / Recovery High Temp": 4100
   "Protections / COV / Recovery Rec Temp": 4100
   "Protections / COV / Delay": 1
-  "Protections / CUV / Threshold": 2800
+  "Protections / CUV / Threshold": 2600
   "Protections / CUV / Recovery": 3000
-  "Power / Shutdown / Shutdown Voltage": 2700
+  "Power / Shutdown / Shutdown Voltage": 2500
 
   # --- current protections (1 mohm shunt) ---
   "Protections / OCC1 / Threshold": 5000

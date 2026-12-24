@@ -42,7 +42,7 @@ def test_degc_conversion_and_corrections(cfg):
     assert prod["Protections / UTD / Threshold"] == 2532            # -20 degC
     assert prod["Settings / Configuration / FET Options"] == 0x44   # OTFET set (not 0x24, not default 0x20)
     assert prod["Settings / Configuration / DA Configuration"] & 0x03 == 0x03   # 4 cells
-    assert prod["Gas Gauging / IT Cfg / Term Voltage"] == 12000
+    assert prod["Gas Gauging / IT Cfg / Term Voltage"] == 11200
     covs = [v for k, v in prod.items() if k.startswith("Protections / COV / Threshold")]
     assert covs == [4250] * 5
     temps = [prod[f"Advanced Charge Algorithm / Temperature Ranges / {t} Temp"]

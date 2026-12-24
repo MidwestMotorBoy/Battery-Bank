@@ -72,7 +72,7 @@ def test_full_run_stays_inside_the_cell_limits(full):
 def test_full_run_ends_on_production_values_at_storage_level(full):
     sim, g, run, _ = full
     assert cfgmod.diff(g, run.cfg.items("production")) == []
-    assert g.df_get("Term Voltage") == 12000 and g.df_get("Protections / CUV / Threshold") == 2800
+    assert g.df_get("Term Voltage") == 11200 and g.df_get("Protections / CUV / Threshold") == 2600
     assert 0.35 < sim.soc() < 0.60
     assert json.loads((run.dir / "summary.json").read_text())["final"]["update_status"] == "0x0e"
 

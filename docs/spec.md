@@ -35,7 +35,7 @@ The pack is four Linkdata INR21700S-70P 7000 mAh cells in 4S1P, adopted on 2026-
 | --- | --- |
 | Capacity | 7000 mAh typical, 6860 mAh rated (7156 and 7214 mAh measured by Mooch); 3.5 V nominal, 24.5 Wh. The one-page sheet says 3.6 V / 25.2 Wh, which would put the pack at 100.8 Wh: buy cells printed 3.5 V / 24.5 Wh |
 | Charge | 4.20 V. 7 A standard (1C), 14 A max (2C), cell surface −10 to 60 °C. No absolute maximum voltage or temperature-stepped table is published, so firmware keeps the ramp below (0–45 °C, capped at 4.55 A = 0.65C) |
-| Discharge | 40 A max (fan-cooled; Mooch rates it 30 A in still air), cell surface −30 to 80 °C. End voltage 2.5 V; floor used: 2.8 V per cell |
+| Discharge | 40 A max (fan-cooled; Mooch rates it 30 A in still air), cell surface −30 to 80 °C. End voltage 2.5 V; floor used: 2.8 V per cell (the gauge's empty point since 2026-12-24; it was set to 3.0 V before). Usable at 1 A, modelled: 92 Wh, against 83 Wh at 3.0 V |
 | Resistance | AC ≤ 5.5 mΩ at 1 kHz (4.97 and 4.98 measured). DC ≤ 18 mΩ, 10 s at 1C (10.4 and 10.7 measured by Mooch) |
 | Size and mass | Ø21.35 ± 0.15 × 70.8 ± 0.2 mm, 70.8 ± 1.5 g (283 g for four) |
 | Cycle life | ≥ 60 % after 400 cycles at 7 A charge / 7 A discharge. Shorter than the 65E's rating (≥ 80 % after 501 at gentler currents); this pack's lower currents should help |
@@ -53,7 +53,7 @@ A TI BQ40Z50-R2 gauge is the pack's authority on cell voltage, current, temperat
 
 | Layer | What | Trips on |
 | --- | --- | --- |
-| 1. Gauge | BQ40Z50-R2 (SMBus 0x0B), BSC007N04LS6 CHG/DSG FETs, 1 mΩ 1206 shunt | COV 4.25 V per cell (TI default 4.30 V; 4.25 V was BAK's absolute limit, and Linkdata publishes none), OTC 45 °C, UTC 0 °C, OTD 60 °C, OCC ≈ 5 A, OCD1 ≈ 12 A, OCD2 ≈ 14 A, CUV at ≥ 2.8 V per cell. Full P0 data-flash list: `docs/production/p0-bringup-and-training.md` section 3 |
+| 1. Gauge | BQ40Z50-R2 (SMBus 0x0B), BSC007N04LS6 CHG/DSG FETs, 1 mΩ 1206 shunt | COV 4.25 V per cell (TI default 4.30 V; 4.25 V was BAK's absolute limit, and Linkdata publishes none), OTC 45 °C, UTC 0 °C, OTD 60 °C, OCC ≈ 5 A, OCD1 ≈ 12 A, OCD2 ≈ 14 A, CUV at 2.6 V per cell, below the 2.8 V empty point (Term Voltage 11.2 V). Full P0 data-flash list: `docs/production/p0-bringup-and-training.md` section 3 |
 | 2. Hardware | BQ294700 per-cell OVP firing a TLC WSFB1514 15 A chemical fuse (F102) through Q104 | Cell overvoltage at 4.35 V ± 24 mV, independent of the gauge. Kept on 2026-11-07 although the BAK cell's absolute limit was 4.25 V (Linkdata's sheet shows the 70P cycled to 4.4 and 4.5 V at reduced life): it is TI's usual pairing for 4.2 V cells, the gauge COV at 4.25 V acts first, and the 4.25 V BQ294701 would nuisance-blow F102 (about 5 mV of margin at 60 °C). BQ294702 (4.30 V) and BQ294703 (4.325 V) fit the same footprint if this changes |
 | 3. Firmware | MCU cross-checks and the charge/thermal policy | Everything above, with smoother limits |
 

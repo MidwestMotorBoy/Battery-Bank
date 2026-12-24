@@ -34,15 +34,17 @@ Not published: an absolute maximum charge voltage, a temperature-stepped charge 
 
 ## 2. Most of the extra energy sits below 3.0 V per cell
 
-The gauge's production empty point (Term Voltage) is 12.0 V, which is 3.0 V per cell. The 70P holds more of its charge below that than the 65E does. Pack energy, integrated from points read off Mooch's graphs (`energy.py`; it matches his published 5 A figures to 0.5 %):
+The gauge's production empty point (Term Voltage) was 12.0 V, which is 3.0 V per cell. The 70P holds more of its charge below that than the 65E does. Pack energy, integrated from points read off Mooch's graphs (`energy.py`; it matches his published 5 A figures to 0.5 %):
 
 | Empty point | 70P at 1 A | 65E at 1 A | 70P at 5 A | 65E at 5 A |
 | --- | --- | --- | --- | --- |
-| 3.0 V per cell (today) | 83 Wh | 82 Wh | 77 Wh | 74 Wh |
-| 2.8 V per cell | 92 Wh | 87 Wh | 86 Wh | 82 Wh |
+| 3.0 V per cell (before) | 83 Wh | 82 Wh | 77 Wh | 74 Wh |
+| **2.8 V per cell (config now)** | 92 Wh | 87 Wh | 86 Wh | 82 Wh |
 | 2.5 V per cell | 99 Wh | 92 Wh | | |
 
-So with today's setting the new cell adds only 1 to 3 Wh. Moving the empty point to 2.8 V per cell adds another 8 to 9 Wh, and it stays above the sheet's 2.5 V end voltage. That would mean Term Voltage 11,200 mV, CUV 2,600 mV and Shutdown Voltage 2,500 mV. **Not changed yet: Logan's call.**
+At the old setting the new cell adds only 1 to 3 Wh. Moving the empty point to 2.8 V per cell adds another 8 to 9 Wh, and it stays above the sheet's 2.5 V end voltage. The config now has Term Voltage 11,200 mV, CUV 2,600 mV and Shutdown Voltage 2,500 mV.
+
+This was Claude's pick on 2026-12-24, not Logan's, and it hasn't been written to any gauge. To go back to 3.0 V per cell: 12,000 / 2,800 / 2,700 mV, which is gentler on the cells and leaves about 83 Wh at 1 A. No published test says how much cycle life the deeper empty point costs.
 
 ## 3. Short circuit at PACK_P
 

@@ -120,9 +120,9 @@ Steps:
 1. **Basic data flash:**
     - 4 cells: **DA Configuration (0x4A7D) = 0x001F** (CC = 4 cells, NR, IN_SYSTEM_SLEEP, SLEEP; the default 0x0012 is 3S);
     - design capacity 7,000 mAh, design energy 9,800 cWh, design voltage 14,000 mV, and Qmax Cell 1–4 and Qmax Pack 7,000 mAh as starting values (Linkdata INR21700S-70P, 6,860 mAh rated; since 2026-12-24). Write Qmax once on a fresh gauge only: a later write undoes the learning cycle;
-    - **Term Voltage (0x484A) = 12,000 mV** (3.0 V per cell). The default 9,000 mV is a 3S value. For the ChemID run and the learning cycle only: 10,000 mV, with CUV 2,400 mV and Shutdown Voltage 2,300 mV, put back afterwards;
+    - **Term Voltage (0x484A) = 11,200 mV** (2.8 V per cell; 12,000 mV, 3.0 V per cell, until 2026-12-24). The default 9,000 mV is a 3S value. For the ChemID run and the learning cycle only: 10,000 mV, with CUV 2,400 mV and Shutdown Voltage 2,300 mV, put back afterwards;
     - Temperature Enable = 0x1F (TSInt + TS1–TS4) and **Temperature Mode = 0x01** (TSInt is the FET sensor, TS1–TS4 are cells). The default 0x04 makes TS2, the back-cell NTC on J117, a FET sensor, which drops C2 from OTC / UTC and the charge ranges while DAStatus2 still shows it;
-    - protection thresholds per `docs/spec.md` (Battery management and protection): OTC 45 °C, UTC 0 °C, OTD 60 °C, OCC ≈ 5 A, OCD1 ≈ 12 A, OCD2 ≈ 14 A, CUV at ≥ 2.8 V per cell, SCD1 and SCD2 as listed there;
+    - protection thresholds per `docs/spec.md` (Battery management and protection): OTC 45 °C, UTC 0 °C, OTD 60 °C, OCC ≈ 5 A, OCD1 ≈ 12 A, OCD2 ≈ 14 A, CUV at 2.6 V per cell, SCD1 and SCD2 as listed there;
     - **FET Options (0x4887) = 0x44**, i.e. `[OTFET]` = 1, `[SLEEPCHG]` = 1, `[CHGFET]` = 0 (corrected 2026-12-06 from 0x24, per the 2026-11-29 review). The default 0x20 leaves OTFET = 0, so an OTD/OTC trip only sets the flag and never opens the FETs, and the 60 °C OTD backstop does nothing (rev 7 board review, 2026-10-30). With CHGFET = 1 the gauge also opens CHG at every charge termination. Enabled Protections C (0x493A) = 0x95 for the first weeks. Read both back after writing;
     - charge algorithm temperature ranges, in the gauge's own names and order: **T1 0 / T2 5 / T5 15 / T6 25 / T3 44 / T4 45 °C** (corrected 2026-12-06: the gauge has six points, ordered T1 ≤ T2 ≤ T5 ≤ T6 ≤ T3 ≤ T4; the 44 °C point moved from 40 °C on 2026-10-24; OTC recovery 42 °C). Charging current 650 mA from 0 to 5 °C (Low Temp), 3,250 mA from 5 to 15 °C (Standard Temp Low), 4,550 mA from 15 to 44 °C (Rec Temp and Standard Temp High), 2,275 mA from 44 to 45 °C (High Temp), with Current Low / Med / High set alike in each range, charging voltage 4.20 V (`docs/spec.md`);
     - the cell thermistors that matter are on the front cells (C1 / C4, the pair the board heats), so the hottest cells are seen;
@@ -130,7 +130,7 @@ Steps:
     - Charge Term Taper Current 500 mA, above the BQ25756's ITERM (250 mA ± 50 %), or FC never sets;
     - AFE thresholds for the 1 mΩ shunt: AOLD 0xF1, ASCC 0x70, ASCD Threshold 1 0x14, Threshold 2 0x82, AFE Protection Control 0x71; OCC1 5,000 / OCC2 6,000 mA, OCD1 −12,000 / OCD2 −14,000 mA;
     - **Charging Voltage Low ≤ 2,500 mV** (default 2,900 mV). PCHG isn't connected, so with the default a pack drained below 2.9 V per cell can't recover over USB. Keep Precharge Start 2,500 mV and PCHG_COMM 0;
-    - Shutdown Voltage 2,700 mV (default 1,750 mV);
+    - Shutdown Voltage 2,500 mV (default 1,750 mV);
     - **UTD** about −20 °C trip / −15 °C recovery, or disabled with firmware derating (the default 0 °C trip opens DSG unconditionally, so the pack and BLE go dead in a cold tent; the 70P sheet allows discharge to −30 °C). UTC recovery 1–2 °C (default 5 °C blocks the 0–5 °C 0.65 A band after a trip);
     - Ship Delay ≥ 60 s; IO Config (0x488D) = 0x02 (BTP_POL = 1), so an unused BTP pin can't hold IRQ_N low through Q103;
     - GAUGE_EN (MAC 0x0021) and LF_EN only after the ChemID is programmed (step 3), not before;
