@@ -8,7 +8,7 @@ BRB,BRZ=1.5,.8               # half size of the barb behind the plate: .35 mm wi
 HY,HZ=1.15,1.05              # half size of the hole in the holder's 0.8 mm plate (z: plus the travel)
 FY,FZ=1.9,1.2                # half size of the room for the barb behind it
 CAPR=2.2; CRUSH=.15          # head radius, how far its tapered end rubs on the cup wall (no rattle)
-PT=7.8; GN=.22; SHELF=3.95   # top of the lower posts; play of the guides at the notches; last-stop shelf, high enough to keep the board off the PACK wires
+PT=7.8; GN=.22; SHELF=3.65   # top of the lower posts; play of the guides at the notches; last-stop shelf, high enough to keep the board off the PACK wires
 CX0,CX1,CYA,CYB=24.0,26.35,18.4,20.8; CPRE=.6; CGAP=.2; ARM=.6      # columns of the floor pad: footprint, squeeze when closed, room in the post, height of the strip that joins them to the pad
 BACK=.3; FP=.2      # gap of the side blocks to the cup; room round the barb (mountmc.py: 0.2 and 0.1 were too tight for stock print settings)
 RING=.25                     # recess in the holder plates for a 0.2 mm insulating ring on every cell end

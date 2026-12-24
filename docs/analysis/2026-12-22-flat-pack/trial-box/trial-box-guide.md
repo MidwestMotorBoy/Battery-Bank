@@ -2,6 +2,8 @@
 
 The real flat pack box at full size, to build once with dummy cells before any real cell goes in. Print the seal test box first: it's quicker, and it tells you which port opening fits.
 
+The holders and cup are sized for Linkdata 70P cells (21.35 +-0.15 x 70.8 +-0.2 mm). BAK 65E cells are wider and need the older version (529af6c).
+
 Nothing here has been printed or opened in Bambu Studio yet. Times are from PrusaSlicer with generic settings.
 
 | File | What's in it | Time |

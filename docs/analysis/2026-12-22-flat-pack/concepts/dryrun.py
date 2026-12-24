@@ -2,8 +2,8 @@
 import sys
 from coupon import *
 import mount as MT
-def dummy():      # same outside size as the cell in the model less 0.1 mm; + and - engraved 0.6 mm deep
-    m=MF.cylinder(Zc1-Zc0,CR-.05,CR-.05,96); H=Zc1-Zc0; bar=lambda a,z0,z1:pz(rect(-4,4,-.8,.8).rotate(a),z0,z1)
+def dummy():      # the 70P cell's usual size, 21.35 x 70.8 mm; + and - engraved 0.6 mm deep
+    H=70.8; m=MF.cylinder(H,CNOM,CNOM,96); bar=lambda a,z0,z1:pz(rect(-4,4,-.8,.8).rotate(a),z0,z1)
     return m-U(bar(0,H-.6,H+1),bar(90,H-.6,H+1),bar(0,-1,.6))
 if __name__=='__main__':
     out=sys.argv[1]; hb,ht=MT.mholder(False),MT.mholder(True); d=dummy(); pn=pins().decompose()[0]; b=pn.bounding_box()

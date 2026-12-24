@@ -392,3 +392,6 @@ Linear strength model (`lidfe.py`, 1,014 N from three cells, no floor, no bumper
 | Least gap between cells | 0.80 mm, still closing slowly at the end | 0.70 mm |
 
 Close on this end. The flat pack's strain peak is one spot at the board's edge by the ports, where it presses on the lid. Lid opening of today's pack was not measured.
+
+## New cell (2026-12-24)
+Logan is adopting the Linkdata INR21700S-70P: 21.35 +-0.15 x 70.80 +-0.2 mm, 70.8 +-1.5 g (datasheet as quoted in Mooch's bench test, whose largest two were 21.37 x 70.79 mm with sleeve). The holders were drawn for the BAK 65E, so the smallest 70P would have had 1.25 mm of play. Now sized for it: bores 22.0 mm (0.5 to 0.8 mm of play), printed walls between the cells 0.95 mm instead of 0.7, same gel gap to the board (2.2 to 2.35 mm), last-stop shelf 0.3 mm lower for the shorter cells. 48.3 x 105.2 x 91.4 mm, about 410 g. Every run above this line used BAK-sized cells.
