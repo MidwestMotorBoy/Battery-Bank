@@ -1,24 +1,35 @@
-"""All-plastic board mount for the flat pack (2026-12-23), on top of flat2.py. No metal: T-pegs stand in the holders and pass through the
-board's four slots, soft TPU caps push on from the front, and the closed cup stops the caps. Two soft dots in the cup back up the board over its
-big inductors. Shims under the lower corner notches set the board's height against the lid. Run: python3 mount.py -> checks"""
+"""All-plastic board mount for the flat pack (2026-12-23), on top of flat2.py. No metal and few small parts: four soft TPU buttons push in from
+the front, through the board's slots, and grip behind the holder's plate. The closed cup stops their heads. Two soft columns, printed with the floor pad,
+push the board up against the lid. Two soft dots, printed with the cup, back up the board over its big inductors. Run: python3 mount.py -> checks"""
 from flat2 import *
-FT=.9; UF,LF=.4,.7           # foot thickness (0.47 mm clear of the largest cell); travel of the upper / lower pegs along z
-FY,FZ=2.0,2.2                # half size of the foot
-SY,SZ=.9,.9                  # half size of the shank: 1.8 x 1.8 mm in the board's 2.6 x 2.2 mm slot, so the shoulders and guides meet the board first
-BY,BZ=1.1,.9; TIP=1.8      # barb that the cap grips; the peg ends 1.8 mm out of the board, so the wall can come in 2 mm without touching it
-CAPR=2.2; CY,CZ=.8,.7; CRUSH=.15     # cap radius, half size of its bore, how far its tapered tip rubs on the cup wall (no rattle)
-PT=7.8; GN=.22; SHELF=3.95   # top of the shim seat; play of the guides at the notches; last-stop shelf, high enough to keep the board off the PACK wires
-BACK=.3; FP=.2      # gap of the side blocks to the cup; room round a peg's foot (mountmc.py: 0.2 and 0.1 were too tight for stock print settings)
+UF,LF=.4,.7                  # travel of the upper / lower buttons along z, for cells and holders that come out longer or shorter
+SHK=.85                      # half size of the shank, in the board's 2.6 x 2.2 mm slot. The shoulders and guides meet the board first
+BRB,BRZ=1.5,.8               # half size of the barb behind the plate: .35 mm wider than the hole on each side
+HY,HZ=1.15,1.05              # half size of the hole in the holder's 0.8 mm plate (z: plus the travel)
+FY,FZ=1.9,1.2                # half size of the room for the barb behind it
+CAPR=2.2; CRUSH=.15          # head radius, how far its tapered end rubs on the cup wall (no rattle)
+PT=7.8; GN=.22; SHELF=3.95   # top of the lower posts; play of the guides at the notches; last-stop shelf, high enough to keep the board off the PACK wires
+CX0,CX1,CYA,CYB=24.0,26.35,17.8,20.2; CPRE=.6; CGAP=.2; ARM=.6      # columns of the floor pad: footprint, squeeze when closed, room in the post, height of the strip that joins them to the pad
+BACK=.3; FP=.2      # gap of the side blocks to the cup; room round the barb (mountmc.py: 0.2 and 0.1 were too tight for stock print settings)
 RING=.25                     # recess in the holder plates for a 0.2 mm insulating ring on every cell end
 ob=lambda y,z,hy,hz,r:rrect(y-hy,y+hy,z-hz,z+hz,r)
-def peg(y,z):
-    return U(px_(ob(y,z,FY,FZ,.4),XB-NUTP-FT,XB-NUTP-.02),px_(ob(y,z,SY,SZ,.7),XB-NUTP-.1,XF+1.3),
-        MF.batch_hull([px_(ob(y,z,SY,SZ,.8),XF+.95,XF+.96),px_(ob(y,z,BY,BZ,.8),XF+1.2,XF+1.45),px_(ob(y,z,.75,.65,.5),XF+TIP-.01,XF+TIP)]))
-def cap(y,z):
-    c=lambda r:CS.circle(r,48).translate((y,z))
-    return U(px_(c(CAPR),XF+.01,XIN-.3),MF.batch_hull([px_(c(CAPR),XIN-.31,XIN-.3),px_(c(CAPR-.4),XIN+CRUSH-.01,XIN+CRUSH)]))-px_(ob(y,z,CY,CZ,.7),XF-1,XIN+1)
-def pegs(): return U(*[peg(y,z) for y,z in S.CUP_PEGS])
-def caps(): return U(*[cap(y,z) for y,z in S.CUP_PEGS])
+def button(y,z):
+    c=lambda r:CS.circle(r,48).translate((y,z)); xp=XB-NUTP
+    return U(px_(ob(y,z,SHK,SHK,.6),xp-.1,XF+.1),MF.batch_hull([px_(ob(y,z,BRB,BRZ,.5),xp-.35,xp-.05),px_(ob(y,z,.6,.5,.4),22.5,22.51)]),
+        px_(c(CAPR),XF+.01,XIN-.3),MF.batch_hull([px_(c(CAPR),XIN-.31,XIN-.3),px_(c(CAPR-.4),XIN+CRUSH-.01,XIN+CRUSH)]))
+def buttons(): return U(*[button(y,z) for y,z in S.CUP_PEGS])
+def columns(free=False):     # printed with the floor pad; free = as printed, before the board squeezes them
+    zt=9.1+ZL-ZT+(CPRE if free else 0.); o=[]
+    for q in(-1,1):
+        ys=sorted((q*CYA,q*CYB)); a=sorted((q*17.6,q*19.6))
+        o+=[box(CX0,CX1,*ys,FL1,zt-.5),MF.batch_hull([box(CX0,CX1,*ys,zt-.51,zt-.5),box(CX0+.35,CX1-.35,ys[0]+.35,ys[1]-.35,zt-.01,zt)]),box(14.5,CX1,*a,FL1,FL1+ARM)]
+    return U(*o)
+def mpad(free=False): return U(pad2(),columns(free))
+def colholes():              # room for the columns in the bottom holder's posts, wider at the entry
+    o=[]
+    for q in(-1,1):
+        ys=sorted((q*(CYA-CGAP),q*(CYB+CGAP))); o+=[box(CX0-CGAP,CX1+CGAP,*ys,1.,9.2),MF.batch_hull([box(CX0-CGAP-.5,CX1+CGAP+.3,ys[0]-.4,ys[1]+.4,1.9,2.01),box(CX0-CGAP,CX1+CGAP,*ys,2.6,2.61)])]
+    return U(*o)
 KC=.1; KL=5.; KLEAD=1.2       # keepers: strips in the valleys between neighbouring cells, KC from each can. They stop two cans before they can touch
 KX=((-2.8,-4.6),(2.8,4.25))   # where they sit, measured from the line through the cell centres (back and front valley). At +4.25 the bottom holder still clears the cup's rib
 def keeper(top):
@@ -39,7 +50,7 @@ def mholder(top):
         if (z>40)!=top: continue
         f=UF if top else LF
         h=U(h,px_(rect(y-2.5,y+2.5,z-3.2,z+3.2),XB-NUTP,XB))                          # close the screw hole
-        h=h-px_(ob(y,z,SY+.35,SZ+.2+f,.9),20,XB+1)-(px_(rect(y-FY-FP,y+FY+FP,z-FZ-FP-f,z+FZ+FP+f),15,XB-NUTP)-U(*fcells))
+        h=h-px_(ob(y,z,HY,HZ+f,.8),20,XB+1)-(px_(rect(y-FY-FP,y+FY+FP,z-FZ-FP-f,z+FZ+FP+f),15,XB-NUTP)-U(*fcells))
     h=h-U(*[pz(circ(x,y,10.4),*((Zc1-.01,Zc1+RING) if top else (Zc0-RING,Zc0+.01))) for x,y in FC])
     h=U(h,keeper(top),shield(top))
     if top:
@@ -48,33 +59,32 @@ def mholder(top):
     if not top:
         h=h-box(19.4,XF,-15.7,14.9,SHELF,4.2)
         for q in(-1,1):
-            h=h-box(24.0,XF+.12,*sorted((q*16.7,q*24)),PT,9.2)                       # seat for the shim under the notch edge
-            h=U(h,box(24.3,XF+.1,*sorted((q*(16.6+GN),q*17.6)),4.6,9.0))              # guides the board sideways at the notch, over nearly its full height
+            h=h-box(24.0,XF+.12,*sorted((q*16.7,q*24)),PT,9.2)                       # flat top of the posts, under the notch edge
+            h=U(h,box(24.3,XF+.1,*sorted((q*(16.6+GN),q*17.6)),4.6,8.65))              # guides the board sideways at the notch, up to just below the lowest place its edge can sit
             h=U(h,pz(rect(23.4,28.2,*sorted((q*19.5,q*24)))-ribs2(BACK),2.2,6.4),pz(rect(XF+.15,28.2,*sorted((q*19.5,q*24)))-ribs2(BACK),6.3,8.5))    # the post leans on the cup's rib after BACK, so a side hit goes into the cup
-            h=h-pz(circ(25.2,q*19.2,.45),PT-.35,PT+.01)                              # dimple for the shim's bump
+        h=h-colholes()
     return h
-def shim(q,t=1.3):           # goes in from the side; the bump clicks into the dimple, the small hook is for pulling it out
-    b=MF.sphere(.45,32).translate((25.2,q*19.2,PT+.15))
-    return U(box(24.1,XF,*sorted((q*17.75,q*21.3)),PT,PT+t),box(24.1,XF-.1,*sorted((q*20.7,q*21.3)),PT-1.2,PT+.1),b)
-def shims(t=1.3): return U(shim(-1,t),shim(1,t))
 def wallpads():              # small pads that bring the stepped-out front wall back to the caps
     return U(*[MF.batch_hull([px_(rect(y-2.9,y+2.9,z-3.,z+3.),XIN,XIN+.01),px_(rect(y-4.6,y+4.6,z-4.7,z+4.7),XIN+1.65,XIN+1.75)]) for y,z in S.CUP_PEGS])
 def mcup(): return U(cup2(),wallpads()^U(pz(fsh,0,99),panel()[0]))
 XR=XIN+PANEL+.3; DOTX=29.6
-def dots(): return U(*[U(px_(rect(y-3,y+3,46,52),XR-.6,XR),px_(circ(y,49,1.2),DOTX,XR-.5)) for y in(-11.3,11.8)])      # TPU, glued into the pockets over L501 and L401, 0.2 mm in front of them
+def dots():                  # TPU, printed with the cup into its pockets over L501 and L401, 0.2 mm in front of them; the underside slopes so it prints without support
+    return U(*[U(px_(rect(y-3,y+3,46,52),XR-.6,XR),MF.batch_hull([px_(circ(y,49,1.2),DOTX,DOTX+.01),px_(csU(circ(y,49,1.2),rect(y-1.2,y+1.2,49-1.2-(XR-.5-DOTX),49)),XR-.51,XR-.5)])) for y in(-11.3,11.8)])
 def board(): return box(XB,XF,-21.6,21.6,4.3,78.65)-box(XB-1,XF+1,16.6,30,0,9.1)-box(XB-1,XF+1,-30,-16.6,0,9.1)-U(*[px_(hull(circ(y-.2,z,1.1),circ(y+.2,z,1.1)),XB-1,XF+1) for y,z in S.CUP_PEGS])
 if __name__=='__main__':
     V=lambda a,b:round((a^b).volume(),3); G=lambda a,b,s=4.:round(a.min_gap(b,s),2)
-    hb,ht=mholder(False),mholder(True); P,C,D,sh=pegs(),caps(),dots(),shims(); CA=U(*fcells); cup=mcup(); lid=lid2(); pcb=board(); H=U(hb,ht)
+    hb,ht=mholder(False),mholder(True); B,D,pd=buttons(),dots(),mpad(); CA=U(*fcells); cup=mcup(); lid=lid2(); pcb=board(); H=U(hb,ht); up=(0,0,ZL-ZT)
     hu={k:MF.hull_points(v.reshape(-1,3)) for k,v in BP.items()}; allp=U(*hu.values()); wm=U(*[U(wire(w['pts'],w['r']),wire(w['bare'],w['rb'])) for w in FW.values()])
-    print('bodies hb/ht/cup/pegs/caps/dots/shims',[len(x.decompose()) for x in(hb,ht,cup,P,C,D,sh)])
-    print('pegs: cells',V(P,CA),G(P,CA),'holders',V(P,H),'pcb',V(P,pcb),'cup',G(P,cup),'| caps: parts',V(C,allp),sorted((G(C,v),k) for k,v in hu.items())[:3],'pcb',V(C,pcb),'cup crush',V(C,cup),'wires',G(C,wm),'barb in cap',V(C,P))
+    print('bodies hb/ht/cup/buttons/dots/pad',[len(x.decompose()) for x in(hb,ht,cup,B,D,pd)])
+    print('buttons: cells',V(B,CA),G(B,CA),'holders',V(B,H),'pcb',V(B,pcb),'parts',V(B,allp),sorted((G(B,v),k) for k,v in hu.items())[:3],'cup crush',V(B,cup),'wires',G(B,wm))
     for n,top,f in(('upper',True,UF),('lower',False,LF)):
-        p=U(*[peg(y,z) for y,z in S.CUP_PEGS if (z>40)==top]); print(n,'peg travel along z, clash',{d:V(p.translate((0,0,d)),ht if top else hb) for d in(-f,f)})
-    print('side play: first to touch the board',{d:dict(shoulder_guide=V(pcb.translate((0,d,0)),H),pegs=V(pcb.translate((0,d,0)),P)) for d in(.1,.2,.25)})
-    print('holders vs cells',V(H,CA),'pcb',V(H,pcb),'parts',V(H,allp),'cup',V(H,cup),'lid',V(H.translate((0,0,ZL-ZT)),lid),'strips',V(H,fstrips()),'wires',V(H,wm))
-    print('shims vs hb pcb cup parts wires',[V(sh,x) for x in(hb,pcb,cup,allp,wm)],'to cup',G(sh,cup),'thick 1.0-1.6:',{t:V(shims(t),pcb.translate((0,0,t-1.3))) for t in(1.,1.6)})
-    print('board down to the shelf',{d:(V(pcb.translate((0,0,-d)),hb-U(*[box(24,27,*sorted((q*16.7,q*24)),PT,9.2) for q in(-1,1)])),V(pcb.translate((0,0,-d)),wm)) for d in(.3,.4)})
+        p=U(*[button(y,z) for y,z in S.CUP_PEGS if (z>40)==top]); print(n,'button travel along z, clash with its holder',{d:V(p.translate((0,0,d)),ht if top else hb) for d in(-f,f)})
+    print('side play: first to touch the board',{d:dict(shoulder_guide=V(pcb.translate((0,d,0)),H),buttons=V(pcb.translate((0,d,0)),B)) for d in(.1,.2,.25)})
+    print('holders vs cells',V(H,CA),'pcb',V(H,pcb),'parts',V(H,allp),'cup',V(H,cup),'lid',V(H.translate(up),lid),'strips',V(H,fstrips()),'wires',V(H,wm))
+    core=U(H,CA,allp,wm).translate(up); print('pad with columns: core',V(pd,H.translate(up)),'cells wires parts',V(pd,U(CA,allp).translate(up)),V(pd,wm.translate(up)),'pcb',V(pd,pcb.translate(up)),'gap to board',G(columns(),pcb.translate(up)),'cup',V(pd,cup),'free tip into board',V(columns(True),pcb.translate(up)))
+    print('columns slide into the posts',max(V(columns(True)-pcb.translate(up),U(H,wm).translate((0,0,ZL-ZT+float(d)))) for d in np.arange(0,9,.5)))
+    print('board down to the shelf',{d:V(pcb.translate((0,0,-d)),hb) for d in(.3,.4)},'wires',{d:V(pcb.translate((0,0,-d)),wm) for d in(0.,.3)})
     print('dots: parts',V(D,allp),G(D,allp),'cup',V(D,cup))
-    core=U(H,P,CA,pcb,allp,sh,wm); cp=U(cup,D); print('slide-in (caps rub by design)',max(V(core.translate((0,0,float(d))),cp) for d in(0,2,5,10,16,20,24,28,32,36,40,45,50,54,58,62,66,70,76)))
-    print('g pegs %.2f caps %.2f dots %.2f shims %.2f holders %.2f (were %.2f) cup +%.2f'%(P.volume()*1.01e-3,C.volume()*1.2e-3,D.volume()*1.2e-3,sh.volume()*1.01e-3,H.volume()*1.01e-3,(fholder(False).volume()+fholder(True).volume())*1.01e-3,(cup.volume()-cup2().volume())*1.01e-3))
+    core=U(H,B,CA,pcb,allp,wm); cp=U(cup,D); print('slide-in (button heads rub by design)',max(V(core.translate((0,0,float(d))),cp) for d in(0,2,5,10,16,20,24,28,32,36,40,45,50,54,58,62,66,70,76)))
+    k=26*(CX1-CX0)*(CYB-CYA)/(9.2-FL1); print('columns %.0f N/mm each, %.0f N each when closed, %.0f to %.0f N with +-0.35 mm of tolerance (E 26 MPa, as for the PR 81 posts)'%(k,k*CPRE,k*(CPRE-.35),k*(CPRE+.35)))
+    print('g buttons %.2f dots %.2f columns %.2f holders %.2f'%(B.volume()*1.2e-3,D.volume()*1.2e-3,columns().volume()*1.2e-3,H.volume()*1.01e-3))

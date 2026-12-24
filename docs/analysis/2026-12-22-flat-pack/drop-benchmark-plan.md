@@ -170,12 +170,15 @@ Logan saw the metal screws next to the cells as a short-circuit risk and asked f
 | Steel screws boxed in by plastic | Needs 2.8 mm behind the board, there is 2.2 |
 | Silicone, hot melt, heat staking, push rivets | Too short, weak when warm, or can't be reworked |
 
-Geometry in `concepts/mount.py` (picture: `board-mount.png`):
-- Four T-pegs in the holders, 0.47 mm clear of the largest cell. They only locate the board.
-- Four TPU caps. The closed cup presses lightly on them, so a drop onto the board side goes board, cap, cup. The wall can come in 2 mm before it touches a peg.
-- Two TPU dots in the cup, 0.2 mm in front of L401 and L501. In the plate model (330 N outward, compare only): four screws 1,550 microstrain at C431 / C434, caps alone 3,425, caps and dots 750.
-- Shims, 1.0 to 1.6 mm, under the lower corner notches set the height with the lid on the bare core. Guides at the notches and the top shoulders take side loads.
-- Room for a 0.2 mm insulating ring on every cell end.
+Built that way first (up to 6ec7561, picture: `board-mount.png`): 4 pegs, 4 caps, 2 dots, 2 shims, all loose. In the plate model (330 N outward, compare only): four screws 1,550 microstrain at C431 / C434, caps alone 3,425, caps and dots 750.
+
+**Fewer parts (2026-12-23, evening).** Logan doesn't want added parts, so the 12 loose pieces are now 4. Geometry in `concepts/mount.py`:
+- Four soft TPU buttons replace the pegs and caps. They push in from the front, through the board's slots, and grip behind the holder's 0.8 mm plate. The head is the old cap, without its bore. Nothing has to be fitted before the welding any more.
+- Two soft columns on the floor pad replace the shims. They push the board up against the lid with about 11 N each (5 to 17 N over +-0.35 mm, E 26 MPa), and the shelf stops the board after 0.35 mm if a plug is pushed hard. The lid sets the height by itself. Same idea as the posts in PR #81.
+- The two dots print with the cup, no glue.
+- The lower guides end at z 8.65. Before, a low board would have sat on them, so the thinnest shims could not have worked.
+- `mountmc.py`: 96 % of builds fit on stock print settings (was 88), tuned over 99, nylon service 96.
+- Not simulated: the buttons are softer sideways than the pegs, so the shoulders and guides must take the side load alone.
 
 Other shorts the study found, worst first, that the mount doesn't fix (nothing stops these: they bypass the FETs and the fuse):
 1. Nickel strip on a + end against its own can edge: insulating rings. The flat pack notes didn't mention them.

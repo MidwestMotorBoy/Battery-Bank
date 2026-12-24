@@ -37,12 +37,10 @@ A 24 mm box with the real double rim lip and a flat lid. It has no electronics i
 4. If it's wet, look at where. A wet line at one corner points to the seam. Damp walls point to gaps in the print, so raise the flow or the nozzle temperature.
 
 ## 3. Dry run
-Four light dummy cells with + and - marks, both holders and two pins. Before a holder goes on, drop two plastic pegs into its pockets and tape over them. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.
+Four light dummy cells with + and - marks, both holders, two pins and six soft buttons (two are spare). Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.
 
-No screws hold the board. Lay it over the four pegs and push on the four soft caps. Put the lid on the bare core, push the board up to it, then push a shim under each lower corner: use the thickest one that goes in by hand, the same on both sides. The notches cut in a shim's hook show its size: one notch is 1.0 mm, each extra notch is 0.1 mm more.
-
-`board_mount_parts.3mf` holds the pegs (6, two spare), shims (two of each size) in rigid plastic, and the caps (6) and dots (2) in TPU. About 15 minutes each, estimated. Print the pegs standing on their foot, solid.
+No screws hold the board. Lay it between the two shoulders and push a soft button through each of its four slots until it grips behind the holder. The buttons print in TPU 95A, head down.
 
 Two more things to try in the dry run:
-- **Taking the board out:** solder only the eight wires along the bottom edge and corner. Pull off the caps, lift the board 5 mm off its pegs and fold it down. Check that the thick PACK wires allow it.
+- **Taking the board out:** solder only the eight wires along the bottom edge and corner. Pull out the buttons, lift the board 5 mm and fold it down. Check that the thick PACK wires allow it.
 - **Sliding the core into the cup, once you have a cup:** there is 0.3 mm of room at the four side blocks. If it sticks, look for rub marks on the blocks beside the board and sand those, not the cup.

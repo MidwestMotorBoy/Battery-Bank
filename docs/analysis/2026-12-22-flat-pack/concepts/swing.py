@@ -1,6 +1,6 @@
 from mount import *
-hb,ht=mholder(False),mholder(True); P=pegs(); sh=shims(); CA=U(*fcells)
-b=U(board(),*[MF.hull_points(v.reshape(-1,3)) for v in BP.values()]); rest=U(hb,ht,P,CA)
+hb,ht=mholder(False),mholder(True);  CA=U(*fcells)
+b=U(board(),*[MF.hull_points(v.reshape(-1,3)) for v in BP.values()]); rest=U(hb,ht,CA)      # the soft buttons are out
 base=(b^rest).volume(); print('at rest',round(base,3))
 for d in(1,2,3,3.5,4,4.5,5.5): print('lift',d,round((b.translate((d,0,0))^rest).volume(),3),end=' ')
 print()
