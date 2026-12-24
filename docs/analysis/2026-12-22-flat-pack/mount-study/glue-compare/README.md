@@ -30,3 +30,5 @@ Real check: board-side drops with screws (e490808), pegs (3a152bb) and buttons (
 | Pull in the glue, worst 1 %, MPa | - | - | 32 | 11 |
 
 Buttons: lowest capacitor strain both ways, 0.1 mm more travel at the ports than screws. The glue is pulled harder than it could hold on nylon (the model lets it hold any load). Sideways, the shoulders and guides of the holders carry the board in every mount but hard glue and yield in small spots (one spot in the top holder 97 %). Slow push, no impact, holders cut near the board.
+
+330 N is milder than a drop: in the board-side drop with the pegs, the caps and dots carried about 530 N together. So these tests rank the mounts, they don't show drop behaviour.
