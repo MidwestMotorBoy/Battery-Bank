@@ -11,6 +11,7 @@ Simulated 1 m drops, for a 3-D viewer. Not checked against a real drop. One `.np
 | `replay_flat_85e31c7_back.npz` | flat pack 85e31c7 (second round of fixes) | back (cell) face |
 | `replay_flat_2577626_face.npz` | flat pack 2577626 (posts and rib seats added) | board face (+x) |
 | `replay_flat_47f599d_back.npz` | flat pack 47f599d (thicker, softer back cushions) | back (cell) face |
+| `replay_flat_3a152bb_face.npz` | flat pack 3a152bb (metal-free board mount: pegs, soft caps, shims, dots), corrected board model | board face (+x) |
 
 ## Axes
 Millimetres. x points from the cells to the board face, y across the pack, z along the cells with the ports up. `drop_dir` is the unit vector the pack falls along (back face: -x). The floor is the plane through `floor_point` with its normal along -`drop_dir`. The floor stays still and the pack starts 0.01 mm above it at 4.43 m/s.
