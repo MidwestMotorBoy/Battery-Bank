@@ -333,4 +333,19 @@ The upper nuts came within 0.09 mm of a cell (0.16 at the start), the lower ones
 - A rough 2D model (`mount-study/cell-walls/train.py`) showed why wedges to one side of the valley don't work: the cans push them out and still meet.
 - Energy balance 15 % in this run, so trust it less than the others.
 
-Next drops: 2aacb42 on its narrow side, port end and corner, then today's pack on the same sides, on its board side, and its back again with contact between all cells.
+## Flat pack 2aacb42, 1 m onto the narrow side (2026-12-24, simulated, PA12, corrected board): the cells stay apart
+| | Today's pack | 8132086 | 2aacb42 |
+|---|---|---|---|
+| Peak force on the floor | 4.6 kN | 3.5 kN | 4.1 kN |
+| Peak g, cells C1 to C4 | 3,141, 3,130, 1,984, 1,987 | 1,318, 2,311, 1,769, 1,336 | 1,964, 1,729, 1,264, 920 |
+| Peak g, board | 2,228 | 1,092 | 1,048 |
+| Board strain, worst 1 % / single peak, microstrain | 2,548 / 5,182 | 1,824 / 2,775 | 1,147 / 3,782 |
+| Ceramics above 1,000 / 2,000, of 111 | 107 / 0 | 29 / 0 | 1 / 0 (C443 1,192) |
+| Hardest hit between cells | 6.2 kN | 3.9 kN | none, 0.53 mm at least |
+
+- The walls carry up to 2.7 kN per pair of cells. They lose 0.03 mm at the worst moment and 0.01 mm for good. None slips out.
+- The peak of 3,782 is on two elements at the lower left mounting slot, in the rebound. The highest anywhere else is 2,552.
+- Open: the cup's rim beside the top bumper (x 8 to 13, y 49, z 74 to 75) dents: 2.7 mm3 above 10 % plastic strain, 0.4 mm3 above 20 %. The rim carries the main seal, so this needs a look once the corner drop is in.
+- Energy balance 15.5 %, so trust this side less than the others.
+
+Next drops: 2aacb42 on its port end and corner, then today's pack on its port end, corner and board side, and its back again with contact between all cells.
