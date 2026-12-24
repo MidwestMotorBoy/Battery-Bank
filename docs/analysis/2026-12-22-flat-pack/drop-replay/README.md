@@ -18,6 +18,7 @@ Simulated 1 m drops, for a 3-D viewer. Not checked against a real drop. One `.np
 | `replay_flat_8132086_side.npz` | flat pack 8132086, corrected board model with 1.6 mm edges; the cells hit each other between 0.6 and 1.0 ms | narrow side (+y) |
 | `replay_today_side.npz` | today's pack, corrected board model with 1.6 mm edges, with contact between the cells; stops at 1.69 ms because the solver stalled in the rebound | narrow side (+y) |
 | `replay_flat_2aacb42_side.npz` | flat pack 2aacb42 (0.7 mm walls between the cells, 0.9 mm between cans), corrected board model with 1.6 mm edges; the cells stay apart | narrow side (+y) |
+| `replay_flat_2aacb42_port.npz` | flat pack 2aacb42, corrected board model with 1.6 mm edges | port end (+z) |
 
 ## Axes
 Millimetres. x points from the cells to the board face, y across the pack, z along the cells with the ports up. `drop_dir` is the unit vector the pack falls along (back face: -x). The floor is the plane through `floor_point` with its normal along -`drop_dir`. The floor stays still and the pack starts 0.01 mm above it at 4.43 m/s.
