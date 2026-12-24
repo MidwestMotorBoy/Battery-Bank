@@ -222,3 +222,15 @@ Same drop as Result 1, only the board model changed (real copper layers instead 
 - Flat pack strains from the old board model must not be compared with this column. They need their own rerun.
 - Energy balance 14 %, added mass 0.84 %.
 - Solver speed: single precision takes 0.68 of the time. A 0.13 µs step adds too much mass, so it stays at 0.10 µs. A repeat of this drop in single precision has to match before the other drops use it.
+
+## Print tolerances of the plastic mount (2026-12-23, `concepts/mountmc.py`)
+Random scatter of print, board and cell sizes, using owners' numbers for Bambu's H2 printers (none exist for the H3C yet). Share of builds where everything fits without sanding:
+
+| | 3a152bb | New |
+|---|---|---|
+| H3C, stock settings | 27 % | 88 % |
+| H3C, tuned with one test print | 99 % | 99 % |
+| Nylon from a service | 83 % | 95 % |
+
+Tight spots were the peg feet in their pockets (0.1 mm of room, now 0.2) and the core sliding into the cup (side blocks 0.2, now 0.3; lower cell seats 0.15, now 0.25). The pegs also got slimmer (1.8 mm), so the board still meets the shoulders and guides first.
+Cost: in a side hit the core moves 0.1 mm further before the cup catches it.

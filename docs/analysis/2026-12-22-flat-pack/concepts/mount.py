@@ -4,11 +4,11 @@ big inductors. Shims under the lower corner notches set the board's height again
 from flat2 import *
 FT=.9; UF,LF=.4,.7           # foot thickness (0.47 mm clear of the largest cell); travel of the upper / lower pegs along z
 FY,FZ=2.0,2.2                # half size of the foot
-SY,SZ=1.0,.9                 # half size of the shank: 2.0 x 1.8 mm in the board's 2.6 x 2.2 mm slot, so the shoulders and guides meet the board first
-BY,BZ=1.15,1.0; TIP=1.8      # barb that the cap grips; the peg ends 1.8 mm out of the board, so the wall can come in 2 mm without touching it
-CAPR=2.2; CY,CZ=.9,.8; CRUSH=.15     # cap radius, half size of its bore, how far its tapered tip rubs on the cup wall (no rattle)
-PT=7.8; GN=.18; SHELF=3.95   # top of the shim seat; play of the guides at the notches; last-stop shelf, high enough to keep the board off the PACK wires
-BACK=.2
+SY,SZ=.9,.9                  # half size of the shank: 1.8 x 1.8 mm in the board's 2.6 x 2.2 mm slot, so the shoulders and guides meet the board first
+BY,BZ=1.1,.9; TIP=1.8      # barb that the cap grips; the peg ends 1.8 mm out of the board, so the wall can come in 2 mm without touching it
+CAPR=2.2; CY,CZ=.8,.7; CRUSH=.15     # cap radius, half size of its bore, how far its tapered tip rubs on the cup wall (no rattle)
+PT=7.8; GN=.22; SHELF=3.95   # top of the shim seat; play of the guides at the notches; last-stop shelf, high enough to keep the board off the PACK wires
+BACK=.3; FP=.2      # gap of the side blocks to the cup; room round a peg's foot (mountmc.py: 0.2 and 0.1 were too tight for stock print settings)
 RING=.25                     # recess in the holder plates for a 0.2 mm insulating ring on every cell end
 ob=lambda y,z,hy,hz,r:rrect(y-hy,y+hy,z-hz,z+hz,r)
 def peg(y,z):
@@ -25,7 +25,7 @@ def mholder(top):
         if (z>40)!=top: continue
         f=UF if top else LF
         h=U(h,px_(rect(y-2.5,y+2.5,z-3.2,z+3.2),XB-NUTP,XB))                          # close the screw hole
-        h=h-px_(ob(y,z,SY+.25,SZ+.2+f,.9),20,XB+1)-(px_(rect(y-FY-.1,y+FY+.1,z-FZ-.1-f,z+FZ+.1+f),15,XB-NUTP)-U(*fcells))
+        h=h-px_(ob(y,z,SY+.35,SZ+.2+f,.9),20,XB+1)-(px_(rect(y-FY-FP,y+FY+FP,z-FZ-FP-f,z+FZ+FP+f),15,XB-NUTP)-U(*fcells))
     h=h-U(*[pz(circ(x,y,10.4),*((Zc1-.01,Zc1+RING) if top else (Zc0-RING,Zc0+.01))) for x,y in FC])
     if top:
         w=csU(*[cup2().slice(z) for z in(71.,73.,75.,76.7)]).offset(BACK,R_)                      # the cup's wall beside the shoulders, plus BACK

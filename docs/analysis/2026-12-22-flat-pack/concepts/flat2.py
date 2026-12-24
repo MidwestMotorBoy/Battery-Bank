@@ -80,7 +80,7 @@ def capcut():
     return U(*o)
 def panel():             # (outer bump, inner recess), 45 deg slopes all round
     f=lambda y,z0,z1,x0,x1:MF.batch_hull([box(x0,x0+.01,-y-PANEL,y+PANEL,z0-PANEL,z1+PANEL),box(x1-.01,x1,-y,y,z0,z1)]); return f(22.3,8.6,69.2,XIN+WFR-.05,XIN+WFR+PANEL),f(20.7,10.2,67.6,XIN-.01,XIN+PANEL)
-SEAT,SEATZ=.15,(13.,16.)      # the last few mm of the cradle, where only the cans' bottom ends arrive, sit .15 from the cans (the rest .4): cells stop on the cup there, not on the board
+SEAT,SEATZ=.25,(13.,16.)      # the last few mm of the cradle, where only the cans' bottom ends arrive, sit .25 from the cans (the rest .4; .15 jammed too easily with print scatter): cells stop on the cup there, not on the board
 def seat():
     a=ribs2(0.,SEAT)^rect(14,24.5,-30,30); o=[pz(a,RIB_Z[0],SEATZ[0])]; n=6; h=(SEATZ[1]-SEATZ[0])/n
     return U(*o,*[pz(ribs2(0.,SEAT+(.4-SEAT)*(i+.5)/n)^rect(14,24.5,-30,30),SEATZ[0]+i*h-.01,SEATZ[0]+(i+1)*h) for i in range(n)])
