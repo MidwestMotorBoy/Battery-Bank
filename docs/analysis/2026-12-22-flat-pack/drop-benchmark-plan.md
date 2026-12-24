@@ -316,14 +316,16 @@ The upper nuts came within 0.09 mm of a cell (0.16 at the start), the lower ones
 **Correction (2026-12-24):** today's pack had no contact between C1-C4 and C2-C3 in the model. In this drop its C2 and C3 meet at 0.87 ms. Force, g and board strain above came earlier and stand. The 0.10 mm at L201 came later (1.45 ms), so it does not count until the rerun.
 
 ## Flat pack 8132086, 1 m onto the narrow side (2026-12-24, simulated, PA12, corrected board, real board edge): the cells hit each other
-| | 8132086 |
-|---|---|
-| Peak force on the floor | 3.5 kN |
-| Peak g, cells C1 to C4 / board | 1,318, 2,311, 1,769, 1,336 / 1,092 |
-| Board strain, worst 1 % / single peak | 1,824 / 2,775 microstrain |
-| Ceramics above 1,000 / 2,000, of 111 | 29 / 0 (worst C115 1,755) |
-| Cells hit: C1-C2 / C2-C3 / C3-C4 | 1.1 / 3.9 / 3.5 kN |
-| Lid opening, worst 1 % / peak | 0.44 / 0.56 mm |
+| | Today's pack | 8132086 |
+|---|---|---|
+| Peak force on the floor | 4.6 kN | 3.5 kN |
+| Peak g, cells C1 to C4 / board | 3,141, 3,130, 1,984, 1,987 / 2,228 | 1,318, 2,311, 1,769, 1,336 / 1,092 |
+| Board strain, worst 1 % / single peak, microstrain | 2,548 / 5,182 | 1,824 / 2,775 |
+| Ceramics above 1,000 / 2,000, of 111 | 107 / 0 (worst C103 1,931) | 29 / 0 (worst C115 1,755) |
+| Hardest hit between cells | 6.2 kN (C2-C3), 5.9 (C1-C4) | 3.9 kN (C2-C3), 3.5 (C3-C4), 1.1 (C1-C2) |
+| Lid opening, worst 1 % / peak | - | 0.44 / 0.56 mm |
+
+- Today's pack: contact between all cells was added for this run. It stalled at 1.81 ms on the rebound; results count up to 1.69 ms, and every peak comes before 1.2 ms.
 
 - No board part hits anything. The board goes 0.50 mm past the cup and leans on its long edge there (202 to 254 N).
 - C4 stops at 0.6 ms, the other three keep coming. The short strips yield at 0.4 to 1.0 kN per gap, about half to a third of what is needed.
