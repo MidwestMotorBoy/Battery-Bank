@@ -204,3 +204,21 @@ Lands level (2.62 and 2.52 mm of sink) and nothing hits. Closest to a cell: C421
 - Repeat with the new lower guides (51e45a3): the new block carries 100 N and the loaded lower guide bends 0.32 mm instead of 0.72. At the port end the shoulder still bends 0.48 mm, more than the pegs' 0.3 mm play, so the pegs take 84 N.
 - Second fix: the upper shoulders now also lean on the cup's wall after 0.2 mm, over about 22 mm2 per side at 0.3 mm of travel.
 - Repeat with 3a152bb: the port end moves 0.53 mm instead of 0.72 and the shoulder bends 0.12 mm instead of 0.48. Part of that gain comes from the test itself, because more of the holder was kept and held at its cut edge. The new block carried only 4 N, so it is not proven. The narrow-side drop is the real check.
+
+## Result 7: today's pack onto its back, corrected board (2026-12-23)
+
+Same drop as Result 1, only the board model changed (real copper layers instead of one soft plate). Simulated, 1 m, PA12. This is the baseline for the new design.
+
+| | Old board model | Corrected board |
+|---|---|---|
+| Force on the floor, kN | 6.3 | 6.4 |
+| Cells, peak g | 1,560 to 1,680 | 1,576 to 1,697 |
+| Board, peak g | 1,770 | 1,730 |
+| Board strain, max / worst 1 %, µε | 4,248 / 3,132 | 3,699 / 2,493 |
+| Ceramics above 1,000 / 2,000 / 3,000 µε, of 111 | 111 / 46 / 4 | 110 / 12 / 0 |
+
+- Worst ceramics: C549 2,848, C431 2,741, C520 2,592, C434 2,556 µε.
+- Nothing hits. Tightest on the rebound: L201 0.10, C534 0.15, C423 and C424 0.17 mm.
+- Flat pack strains from the old board model must not be compared with this column. They need their own rerun.
+- Energy balance 14 %, added mass 0.84 %.
+- Solver speed: single precision takes 0.68 of the time. A 0.13 µs step adds too much mass, so it stays at 0.10 µs. A repeat of this drop in single precision has to match before the other drops use it.
