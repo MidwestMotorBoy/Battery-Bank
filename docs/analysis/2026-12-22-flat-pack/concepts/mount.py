@@ -21,7 +21,7 @@ def buttons(): return U(*[button(y,z) for y,z in S.CUP_PEGS])
 def columns(free=False):     # printed with the floor pad; free = as printed, before the board squeezes them
     zt=9.1+ZL-ZT+(CPRE if free else 0.); o=[]
     for q in(-1,1):
-        ys=sorted((q*CYA,q*CYB)); a=sorted((q*18.,q*20.))
+        ys=sorted((q*CYA,q*CYB)); a=sorted((q*17.8,q*19.6))
         o+=[box(CX0,CX1,*ys,FL1,zt-.5),MF.batch_hull([box(CX0,CX1,*ys,zt-.51,zt-.5),box(CX0+.35,CX1-.35,ys[0]+.35,ys[1]-.35,zt-.01,zt)]),box(14.5,CX1,*a,FL1,FL1+ARM)]
     return U(*o)
 def mpad(free=False): return U(pad2(),columns(free))
