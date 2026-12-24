@@ -1,0 +1,17 @@
+pad area mm2 224.48903225806438
+four screws                                   330 | C431/4  1045 | other edge caps  1045 | at the mounts  2008 | worst  2008 | moves -0.05..0.37 mm | glue pull peak 0.00 MPa
+four screws                                  -330 | C431/4   371 | other edge caps   371 | at the mounts   664 | worst   664 | moves -0.09..0.00 mm | glue pull peak 0.00 MPa
+hard glue + dots                              330 | C431/4   411 | other edge caps   411 | at the mounts   943 | worst   943 | moves -0.00..0.08 mm | glue pull peak 34.43 MPa
+hard glue + dots                             -330 | C431/4   345 | other edge caps   345 | at the mounts   817 | worst   817 | moves -0.07..0.00 mm | glue pull peak 8.16 MPa
+buttons only                                  330 | C431/4  2244 | other edge caps  2244 | at the mounts  1613 | worst  2315 | moves -0.08..1.40 mm | glue pull peak 0.00 MPa
+buttons only                                 -330 | C431/4   371 | other edge caps   371 | at the mounts   655 | worst   655 | moves -0.09..0.01 mm | glue pull peak 0.00 MPa
+soft silicone 0.3 mm on the 4 pads            330 | C431/4   723 | other edge caps   723 | at the mounts   717 | worst   799 | moves -0.02..0.29 mm | glue pull peak 2.54 MPa
+soft silicone 0.3 mm on the 4 pads           -330 | C431/4   307 | other edge caps   307 | at the mounts   561 | worst   561 | moves -0.17..-0.01 mm | glue pull peak 0.00 MPa
+buttons + 2 dots (chosen)                     330 | C431/4   813 | other edge caps   813 | at the mounts   934 | worst  1080 | moves 0.13..0.70 mm | glue pull peak 0.00 MPa
+buttons + 2 dots (chosen)                    -330 | C431/4   371 | other edge caps   371 | at the mounts   655 | worst   655 | moves -0.09..0.01 mm | glue pull peak 0.00 MPa
+soft silicone + dots                          330 | C431/4   706 | other edge caps   706 | at the mounts   707 | worst   783 | moves -0.02..0.29 mm | glue pull peak 2.51 MPa
+soft silicone + dots                         -330 | C431/4   307 | other edge caps   307 | at the mounts   561 | worst   561 | moves -0.17..-0.01 mm | glue pull peak 0.00 MPa
+hard glue (epoxy/CA) on the 4 pads            330 | C431/4   411 | other edge caps   411 | at the mounts   943 | worst   943 | moves -0.00..0.08 mm | glue pull peak 34.43 MPa
+hard glue (epoxy/CA) on the 4 pads           -330 | C431/4   345 | other edge caps   345 | at the mounts   817 | worst   817 | moves -0.07..0.00 mm | glue pull peak 8.16 MPa
+silicone + buttons + dots                     330 | C431/4   734 | other edge caps   734 | at the mounts   699 | worst   811 | moves -0.03..0.29 mm | glue pull peak 2.47 MPa
+silicone + buttons + dots                    -330 | C431/4   307 | other edge caps   307 | at the mounts   561 | worst   561 | moves -0.17..-0.01 mm | glue pull peak 0.00 MPa
