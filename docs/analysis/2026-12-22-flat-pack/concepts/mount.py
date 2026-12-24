@@ -1,6 +1,6 @@
 """All-plastic board mount for the flat pack (2026-12-23), on top of flat2.py. No metal and few small parts: four soft TPU buttons push in from
 the front, through the board's slots, and grip behind the holder's plate. The closed cup stops their heads. Two soft columns, printed with the floor pad,
-push the board up against the lid. Two soft dots, printed with the cup, back up the board over its big inductors. Run: python3 mount.py -> checks"""
+push the board up against the lid. Two soft round dots, printed with the cup, back up the board over its big inductors. Run: python3 mount.py -> checks"""
 from flat2 import *
 UF,LF=.4,.7                  # travel of the upper / lower buttons along z, for cells and holders that come out longer or shorter
 SHK=.85                      # half size of the shank, in the board's 2.6 x 2.2 mm slot. The shoulders and guides meet the board first
@@ -67,9 +67,13 @@ def mholder(top):
 def wallpads():              # small pads that bring the stepped-out front wall back to the caps
     return U(*[MF.batch_hull([px_(rect(y-2.9,y+2.9,z-3.,z+3.),XIN,XIN+.01),px_(rect(y-4.6,y+4.6,z-4.7,z+4.7),XIN+1.65,XIN+1.75)]) for y,z in S.CUP_PEGS])
 def mcup(): return U(cup2(),wallpads()^U(pz(fsh,0,99),panel()[0]))
-XR=XIN+PANEL+.3; DOTX=29.6
-def dots():                  # TPU, printed with the cup into its pockets over L501 and L401, 0.2 mm in front of them; the underside slopes so it prints without support
-    return U(*[U(px_(rect(y-3,y+3,46,52),XR-.6,XR),MF.batch_hull([px_(circ(y,49,1.2),DOTX,DOTX+.01),px_(csU(circ(y,49,1.2),rect(y-1.2,y+1.2,49-1.2-(XR-.5-DOTX),49)),XR-.51,XR-.5)])) for y in(-11.3,11.8)])
+XR=XIN+PANEL+.3; DOTX=29.38-.1; DOTR,DOTB=4.,2.2      # tip of the dots: 0.1 mm of light squeeze on the inductors. Ball radius and body radius
+def dots():                  # TPU, printed with the cup into its pockets over L501 and L401. Round tips: soft where they first touch, so a tolerance of a few 0.1 mm only adds a few N, and stiffer the harder the board pushes. 45 deg underside, no support
+    f=lambda x:max(DOTR**2-(DOTX+DOTR-x)**2,0)**.5; xe=DOTX+DOTR-(DOTR**2-DOTB**2)**.5; o=[]; X=np.append(DOTX+(xe-DOTX)*np.linspace(.02,1,9)**2,XR-.5)
+    for y in(-11.3,11.8):
+        d=MF.batch_hull([px_(circ(y,49,min(f(x),DOTB) if x<=xe else DOTB),x,x+.01) for x in X]+[px_(rect(y-1.5,y+1.5,49-DOTB-(XR-.5-xe),49),XR-.51,XR-.5)])
+        o+=[px_(rect(y-3,y+3,45,52),XR-.6,XR),d]
+    return U(*o)
 def board(): return box(XB,XF,-21.6,21.6,4.3,78.65)-box(XB-1,XF+1,16.6,30,0,9.1)-box(XB-1,XF+1,-30,-16.6,0,9.1)-U(*[px_(hull(circ(y-.2,z,1.1),circ(y+.2,z,1.1)),XB-1,XF+1) for y,z in S.CUP_PEGS])
 if __name__=='__main__':
     V=lambda a,b:round((a^b).volume(),3); G=lambda a,b,s=4.:round(a.min_gap(b,s),2)
@@ -84,7 +88,7 @@ if __name__=='__main__':
     core=U(H,CA,allp,wm).translate(up); print('pad with columns: core',V(pd,H.translate(up)),'cells wires parts',V(pd,U(CA,allp).translate(up)),V(pd,wm.translate(up)),'pcb',V(pd,pcb.translate(up)),'gap to board',G(columns(),pcb.translate(up)),'cup',V(pd,cup),'free tip into board',V(columns(True),pcb.translate(up)))
     print('columns slide into the posts',max(V(columns(True)-pcb.translate(up),U(H,wm).translate((0,0,ZL-ZT+float(d)))) for d in np.arange(0,9,.5)))
     print('board down to the shelf',{d:V(pcb.translate((0,0,-d)),hb) for d in(.3,.4)},'wires',{d:V(pcb.translate((0,0,-d)),wm) for d in(0.,.3)})
-    print('dots: parts',V(D,allp),G(D,allp),'cup',V(D,cup))
-    core=U(H,B,CA,pcb,allp,wm); cp=U(cup,D); print('slide-in (button heads rub by design)',max(V(core.translate((0,0,float(d))),cp) for d in(0,2,5,10,16,20,24,28,32,36,40,45,50,54,58,62,66,70,76)))
+    print('dots: light squeeze on the inductors',V(D,allp),{n:G(D,U(*[v for k,v in hu.items() if k not in('L401','L501')])) for n in('other parts',)},'cup',V(D,cup))
+    print('slide-in: run slide.py 0, 1 and 2')
     k=26*(CX1-CX0)*(CYB-CYA)/(9.2-FL1); print('columns %.0f N/mm each, %.0f N each when closed, %.0f to %.0f N with +-0.35 mm of tolerance (E 26 MPa, as for the PR 81 posts)'%(k,k*CPRE,k*(CPRE-.35),k*(CPRE+.35)))
     print('g buttons %.2f dots %.2f columns %.2f holders %.2f'%(B.volume()*1.2e-3,D.volume()*1.2e-3,columns().volume()*1.2e-3,H.volume()*1.01e-3))

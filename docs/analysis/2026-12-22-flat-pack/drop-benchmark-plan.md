@@ -176,8 +176,10 @@ Built that way first (up to 6ec7561, picture: `board-mount.png`): 4 pegs, 4 caps
 - Four soft TPU buttons replace the pegs and caps. They push in from the front, through the board's slots, and grip behind the holder's 0.8 mm plate. The head is the old cap, without its bore. Nothing has to be fitted before the welding any more.
 - Two soft columns on the floor pad replace the shims. They push the board up against the lid with about 11 N each (5 to 17 N over +-0.35 mm, E 26 MPa), and the shelf stops the board after 0.35 mm if a plug is pushed hard. The lid sets the height by itself. Same idea as the posts in PR #81.
 - The two dots print with the cup, no glue.
+- Round, wider dots (2026-12-23, 9 PM): the tips were flat, 2.4 mm wide and 0.2 mm short of the inductors. They are now part of a 4 mm ball on a 4.4 mm post and touch L401 / L501 with 0.1 mm of light squeeze. Plate model, 330 N outward: C431 / C434 fall from 1,020 to 650 microstrain with the core centred and from 650 to 290 with the core against the front wall, board travel from 0.64 to 0.47 mm and 0.31 to 0.15 mm. With the dot 0.2 mm too short 590, too long 510. Still force on each inductor over print scatter: 3 N typical, under 33 N for 99.9 % (E 34 MPa).
 - The lower guides end at z 8.65. Before, a low board would have sat on them, so the thinnest shims could not have worked.
 - `mountmc.py`: 96 % of builds fit on stock print settings (was 88), tuned over 99, nylon service 96.
+- Compared with screws and glue in `mount-study/glue-compare/`. Buttons stay; real check is the board-side drop.
 - Not simulated: the buttons are softer sideways than the pegs, so the shoulders and guides must take the side load alone.
 
 Other shorts the study found, worst first, that the mount doesn't fix (nothing stops these: they bypass the FETs and the fuse):

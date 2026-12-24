@@ -19,8 +19,12 @@ def run(p,back=.3,cellg=.25,guide=.22,shk=.85,hole=1.15,brb=1.5,cpre=.6,shelf=.3
     c=.1-I; c2=.1-I[::-1]; r['cell strips keep 0.1 mm between cans']=.5-2*(np.maximum(c,0)+np.maximum(c2,0))/2>.1
     r['cells go in without shaving over 0.1 mm']=(cr+I-.1-10.925)<.1
     return r
+def dots(p,pre=.1,R=4.,E=34.):      # still force of one dot on its inductor, N (ball on a flat part, slow TPU 95A), core sitting in the middle of its 0.3 mm play
+    ib,isd,ob,osd,ps,w=P[p]; c=pre+N(.064)+N(.05)+N(ps*1.4)+N(.05)+N(w)/2
+    return 4/3*E*R**.5*np.maximum(c,0)**1.5
 if __name__=='__main__':
     R={p:run(p) for p in P}
     print(' '*44+' | '.join(f'{p:>14}' for p in R))
     for k in next(iter(R.values())): print(f'{k:42}',' | '.join(f'{100*v[k].mean():14.1f}' for v in R.values()))
     print(f"{'everything':42}",' | '.join(f'{100*np.all(list(v.values()),0).mean():14.1f}' for v in R.values()))
+    for p in P: f=dots(p); print(f'{p}: dot on inductor, still force N: median {np.median(f):.0f}, 95 % below {np.quantile(f,.95):.0f}, 99.9 % below {np.quantile(f,.999):.0f}')
