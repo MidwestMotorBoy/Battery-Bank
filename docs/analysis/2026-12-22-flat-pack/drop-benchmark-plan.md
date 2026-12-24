@@ -283,4 +283,20 @@ Weight: back wall, ribs and lid carry little in this direction (p99 8, 17, 22 MP
 - Stress for weight: as with the pegs. Back wall, ribs and lid carry little in this direction.
 - Not in the model: the dots' 0.1 mm squeeze and the columns' 11 N preload.
 
-Next drops: board side with real screws (e490808), then 8132086 on its back, narrow side, port end and corner, then today's pack on its board side. The last three directions use the board edge at its real 1.6 mm width.
+## Four real M2 screws, e490808, 1 m onto the board side (2026-12-24, simulated, PA12, corrected board)
+| | e490808, screws | 3a152bb, pegs | 7f80a74, soft buttons |
+|---|---|---|---|
+| Peak force on the floor | 2.6 kN | 2.7 kN | 2.7 kN |
+| Peak g, cells / board | 722-738 / 1,029 | 668-800 / 731 | 670-846 / 741 |
+| Board strain, worst 1 % / single peak, microstrain | 3,209 / 4,232 | 1,569 / 2,198 | 1,658 / 2,394 |
+| Ceramics above 1,000 / 2,000 / 3,000, of 111 | 102 / 62 / 3 | 0 / 0 / 0 | 1 / 0 / 0 |
+| C431 / C434, microstrain | 3,661 / 3,656 | 690 / 650 | 688 / 531 |
+| Parts reaching the front wall | 7 | 0 | 0 |
+| Board middle past the cup | 2.38 mm | 0.83 mm | 0.68 mm |
+| Middle cells | hit, 1,047 N | hit, 980 N | 0.22 mm apart |
+
+**Not a pure mount comparison.** The screw version has nothing between the middle of the board and the front wall. Pegs and buttons rest on the wall there, and the dots back up the inductors. Most of the gap likely comes from that. With equal surroundings the push tests (`mount-study/glue-compare/`) are the fair comparison: worst ceramic 25 to 32 % lower with the buttons, travel up to 0.4 mm larger.
+
+The upper nuts came within 0.09 mm of a cell (0.16 at the start), the lower ones 0.13 mm. The strain peak is beside J401, not at the screws.
+
+Next drops: 8132086 on its back, narrow side, port end and corner, then today's pack on its board side. The last three directions use the board edge at its real 1.6 mm width.
