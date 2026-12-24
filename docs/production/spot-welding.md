@@ -23,7 +23,7 @@ How the cells get welded: the welder, the strip, the recipe, and how to qualify 
 
 ## Weld qualification (before the real pack)
 
-1. **Test cells.** Two spare 65E cells from the same order, and the same strip roll. Weld both ends: the + cap and the can bottom behave differently.
+1. **Test cells.** Two spare 70P cells from the same order, and the same strip roll. Weld both ends: the + cap and the can bottom behave differently.
 2. **Find the window.** Start low and step up, with a double pulse and a short preheat. Note the lowest setting that passes the peel test, and the setting where the can blackens, dents or spits. Use a setting about a third of the way up from the lowest pass.
 3. **Peel test.** Pull the strip off at 90° with pliers. A pass tears the nickel around the nugget and leaves the nugget on the cell. A fail pops off clean.
 4. **Resistance.** Four-wire each test joint at 5 A and write down the mΩ, so the pack's joints can be compared with it.

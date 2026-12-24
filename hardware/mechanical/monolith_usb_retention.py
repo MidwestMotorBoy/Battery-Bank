@@ -10,7 +10,7 @@ INK, MUT, ACC, RED, GRN = RR.INK, (110, 112, 120), RR.ACCENT, (196, 52, 52), (40
 W, H = 2760, 1060
 img = Image.new('RGB', (W, H), (250, 249, 246)); d = ImageDraw.Draw(img)
 d.text((40, 24), 'What holds the USB-C ports in their seal bores', fill=INK, font=F(1, 34))
-d.text((40, 72), 'The seal is radial (the ring squeezes inside the bore), so the port has to stay deep enough in the bore. Pulling a plug has a hard stop; pushing one in only has the TPU pad behind it.', fill=MUT, font=F(0, 18))
+d.text((40, 72), 'The seal is radial (the ring squeezes inside the bore), so the port has to stay deep enough in the bore. Pulling a plug has a hard stop; pushing one in meets the board columns on the TPU pad.', fill=MUT, font=F(0, 18))
 def panel(x0, y0, w, h, title):
     d.rounded_rectangle([x0, y0, x0 + w, y0 + h], 8, outline=(214, 214, 210), width=1); d.text((x0 + 18, y0 + 14), title, fill=INK, font=F(1, 20))
 def cut(y, box, px, x0, y0, maxw, maxh):
@@ -37,7 +37,7 @@ for i, (pt, t) in enumerate(marks, 1):
     x, y = P1(*pt); d.ellipse([x-13, y-13, x+13, y+13], fill=ACC); d.text((x, y), str(i), fill=(255, 255, 255), font=F(1, 15), anchor='mm')
     d.ellipse([70-13, 640 + 34*i - 13, 70+13, 640 + 34*i + 13], fill=ACC); d.text((70, 640 + 34*i), str(i), fill=(255, 255, 255), font=F(1, 15), anchor='mm')
     d.text((95, 640 + 34*i - 9), t, fill=INK, font=F(0, 16))
-d.multiline_text((60, 640 + 34*6), f'Not in this cut (the board is cut away under the connector): beside it the board top\nedge sits {K.BOARD_ZFLOAT} mm under the top wall. That edge is the hard stop when you PULL a plug.\nPushing a plug in has no hard stop near the port: see 2 and 3.', fill=INK, font=F(1, 16), spacing=5)
+d.multiline_text((60, 640 + 34*6), f'Not in this cut (the board is cut away under the connector): beside it the board top\nedge sits {K.BOARD_ZFLOAT} mm under the top wall. That edge is the hard stop when you PULL a plug.\nPushing a plug in has no hard stop near the port: see 2 and 3. The board columns on the pad\nhold that edge on the wall up to ~{2*K.bcol_force(K.BCOL_PROUD):.0f} N of push (2026-12-20).', fill=INK, font=F(1, 16), spacing=5)
 p = P1(K.PORT_X, K.Z_TOP1 + 0.6); arrow((p[0] + 40, p[1] - 30), (p[0] + 40, p[1] + 40), RED)
 d.text((p[0] + 60, p[1] - 30), 'plug push 5-20 N', fill=RED, font=F(1, 16))
 # panel 2: load path, cut through the pegs
@@ -48,7 +48,7 @@ steps = [((K.PORT_X - 2, 84), 'USB plug pushes the receptacle\nand the board tow
          ((S.sb_xb0 + 1, 68), 'Board rides on 4 pegs in slots:\n0.2 mm of z play (2.2 slot, 2.0 peg)', MUT),
          ((24.5, 72), 'Pegs belong to the 2 clip-on\nrails, keyed into the carrier', MUT),
          ((0, 40), 'Carrier + cells (the whole core)\nslide as one block', MUT),
-         ((0, 0), f'TPU pad, {K.PAD_FILL:.0%} gyroid, printed\n{K.PAD_PROUD} mm proud: ~15-80 N preload.\nThe only thing resisting the push', RED),
+         ((0, 0), f'TPU pad, {K.PAD_FILL:.0%} gyroid, printed\n{K.PAD_PROUD} mm proud: ~15-80 N on the core.\nSince 2026-12-20 two TPU columns on it\npush the board itself onto the top\nwall, ~{2*K.bcol_force(K.BCOL_PROUD):.0f} N', RED),
          ((0, K.Z_MOUTH - 0.8), f'Cap. Overtravel posts (at y = 0, not\nin this cut) catch the core after {K.OT_GAP} mm', MUT)]
 ty = 200
 for (u, w), t, col in steps:
