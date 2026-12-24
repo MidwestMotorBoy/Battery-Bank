@@ -16,8 +16,9 @@ def run(p,back=.3,cellg=.25,guide=.22,shk=.85,hole=1.15,brb=1.5,cpre=.6,shelf=.3
     r['guides fit the notches']=2*guide-2*O-N(.08)-np.abs(N(ps*1.4))>0
     gap=N(.075)+N(ps*1.4)+N(ps*1.4)+N(.08)+N(.05)                 # cell length, holder plates top and bottom, board length, lid seat
     r['columns reach the board, 3 N or more']=cpre+gap>.16; r['board clears the last-stop shelf']=gap>-shelf
-    c=.1-I; c2=.1-I[::-1]; r['cell strips keep 0.1 mm between cans']=.5-2*(np.maximum(c,0)+np.maximum(c2,0))/2>.1
-    r['cells go in without shaving over 0.1 mm']=(cr+I-.1-10.925)<.1
+    w=.7+2*O; r['walls keep the cans 0.5 mm apart']=w>.5                       # printed wall between two cans, 0.9 mm between the largest cans
+    r['cells go in beside the walls']=.9+2*(10.925-cr)+N(ps*1.4)-w>0
+    r['cells go into the holes']=(10.925+.25-I)-cr>.02
     return r
 def dots(p,pre=.1,R=4.,E=34.):      # still force of one dot on its inductor, N (ball on a flat part, slow TPU 95A), core sitting in the middle of its 0.3 mm play
     ib,isd,ob,osd,ps,w=P[p]; c=pre+N(.064)+N(.05)+N(ps*1.4)+N(.05)+N(w)/2

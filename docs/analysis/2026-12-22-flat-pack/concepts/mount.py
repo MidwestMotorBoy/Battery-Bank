@@ -30,15 +30,15 @@ def colholes():              # room for the columns in the bottom holder's posts
     for q in(-1,1):
         ys=sorted((q*(CYA-CGAP),q*(CYB+CGAP))); o+=[box(CX0-CGAP,CX1+CGAP,*ys,1.,9.2),MF.batch_hull([box(CX0-CGAP-.5,CX1+CGAP+.3,ys[0]-.4,ys[1]+.4,1.9,2.01),box(CX0-CGAP,CX1+CGAP,*ys,2.6,2.61)])]
     return U(*o)
-KC=.1; KL=5.; KLEAD=1.2       # keepers: strips in the valleys between neighbouring cells, KC from each can. They stop two cans before they can touch
-KX=((-2.8,-4.6),(2.8,4.25))   # where they sit, measured from the line through the cell centres (back and front valley). At +4.25 the bottom holder still clears the cup's rib
-def keeper(top):
-    zi=Zc1-7 if top else Zc0+7; zo=Zc1-.3 if top else Zc0+.3; sg=1 if top else -1; o=[]      # zi = the open end where the cells go in
+KC,KCL,KLEAD=.1,.28,2.0       # walls between neighbouring cells: KC from each can, KCL at the open end, over the length KLEAD
+KX,KLEN=(-2.8,3.0),24.        # how deep they reach to each side of the line through the cell centres (the thermistor wires run behind), and how far up the cells
+def keeper(top):              # a 0.7 mm wall right between two cans, thicker to both sides, so it can't slip out. In a narrow-side drop the cells push on it and not on each other. The middle 23 mm stays open for the gel
+    zi=Zc1-KLEN if top else Zc0+KLEN; zo=Zc1-.3 if top else Zc0+.3; sg=1 if top else -1; o=[]      # zi = the open end where the cells go in
     for y in(-PI,0,PI):
-        for a,b in KX:
-            if not top and y and a<0: continue                                             # the thermistor wires run here
-            q=rect(*sorted((PR+a,PR+b)),y-1.7,y+1.7); full=q-cansC(KC); low=q-cansC(CLR)
-            o+=[pz(full,*sorted((zi+sg*KLEAD,zo))),MF.batch_hull([pz(p,*sorted((zi+sg*(KLEAD-.01),zi+sg*KLEAD))) for p in full.decompose()]+[pz(p,*sorted((zi,zi+sg*.01))) for p in low.decompose()])]
+        q=rect(PR+KX[0],PR+KX[1],y-1.7,y+1.7); full=q-cansC(KC)
+        o.append(pz(full,*sorted((zi+sg*KLEAD,zo)))); n=8
+        for k in range(n):
+            c=KCL+(KC-KCL)*(k+.5)/n; o.append(pz(q-cansC(c),*sorted((zi+sg*KLEAD*k/n,zi+sg*(KLEAD*(k+1)/n+.01)))))
     return U(*o)
 SH=(22.65,23.45)              # shields: a thin wall between the soldered wire ends on the board's back and the cells. 1.25 mm is left for the wire ends
 def shield(top):
@@ -62,7 +62,7 @@ def mholder(top):
             h=h-box(24.0,XF+.12,*sorted((q*16.7,q*24)),PT,9.2)                       # flat top of the posts, under the notch edge
             h=U(h,box(24.3,XF+.1,*sorted((q*(16.6+GN),q*17.6)),4.6,8.65))              # guides the board sideways at the notch, up to just below the lowest place its edge can sit
             h=U(h,pz(rect(23.4,28.2,*sorted((q*19.5,q*24)))-ribs2(BACK),2.2,6.4),pz(rect(XF+.15,28.2,*sorted((q*19.5,q*24)))-ribs2(BACK),6.3,8.5))    # the post leans on the cup's rib after BACK, so a side hit goes into the cup
-        h=h-colholes()
+        h=h-colholes()-U(*[wire(FW[k]['pts'],FW[k]['r']+.15) for k in('PACK−','PACK+','1N','4P')])      # the four end wires brush past the holder's feet
     return h
 def wallpads():              # small pads that bring the stepped-out front wall back to the caps
     return U(*[MF.batch_hull([px_(rect(y-2.9,y+2.9,z-3.,z+3.),XIN,XIN+.01),px_(rect(y-4.6,y+4.6,z-4.7,z+4.7),XIN+1.65,XIN+1.75)]) for y,z in S.CUP_PEGS])-box(XIN-1,XIN+3,-14,-11.,8,20)      # cut short beside L201: in a board-side drop it came within 0.12 mm of the corner of this pad

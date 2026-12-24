@@ -2,7 +2,7 @@
 the board, flexible printed lips in place of the flat seal and rigid port bores, thermistors in the back valleys, thinner cup over the
 cells, crush strips on the narrow sides, bumpers / pad / lips printable in one go with the cup and lid. Run: python3 flat2.py -> report"""
 from concepts import *
-PI=22.35; YC=(-1.5*PI,-.5*PI,.5*PI,1.5*PI); FC=[(PR,y) for y in YC]
+PI=22.75; YC=(-1.5*PI,-.5*PI,.5*PI,1.5*PI); FC=[(PR,y) for y in YC]
 fcells=[MF.cylinder(Zc1-Zc0,CR,CR,96).translate((x,y,Zc0)) for x,y in FC]
 fout=hull(*[circ(x,y,CR) for x,y in FC]); cansC=lambda g:csU(*[circ(x,y,CR+g) for x,y in FC])
 LAND=4.2                 # rim width outside the cavity: two parallel soft lips
