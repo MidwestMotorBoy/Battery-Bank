@@ -1,5 +1,9 @@
 # Board 1: programming the ChemID after TI answers
 
+> **2026-12-24: the pack cell is now the Linkdata INR21700S-70P.** This run was on BAK N21700CX-65E
+> cells, so TI's answer is for the BAK cell. Don't program it for 70P packs and don't resume this run
+> with the new config: start a new run folder on 70P cells (`research_notes/Linkdata 70P/`, section 5).
+
 This is a plan, prepared 2026-12-21. Nothing in it has been done. Each step that installs software
 or writes to the gauge waits for Logan's go.
 

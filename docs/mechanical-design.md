@@ -1,6 +1,6 @@
 # Mechanical design
 
-_Moved from the root README on 2026-10-18; rewritten 2026-10-21 for **the cup**, the current enclosure; cleaned up 2026-10-24 for the BAK N21700CX-65E cells, with the retired side tray and top-cap tube moved to [`archive/side-tray-mechanical.md`](archive/side-tray-mechanical.md). The models and renders live in `hardware/mechanical/`. Decisions and open items are in [`spec.md`](spec.md) (Boards and enclosure)._
+_Moved from the root README on 2026-10-18; rewritten 2026-10-21 for **the cup**, the current enclosure; cleaned up 2026-10-24 for the BAK N21700CX-65E cells (the cell since 2026-12-24 is the slightly smaller Linkdata INR21700S-70P; it needs 1.5 mm preload rings in this cup), with the retired side tray and top-cap tube moved to [`archive/side-tray-mechanical.md`](archive/side-tray-mechanical.md). The models and renders live in `hardware/mechanical/`. Decisions and open items are in [`spec.md`](spec.md) (Boards and enclosure)._
 
 ## Renders
 

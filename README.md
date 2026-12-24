@@ -1,6 +1,6 @@
 # Monolith
 
-An ultralight 91 Wh USB-C power bank for backpacking: 4S1P 21700 pack, two bidirectional USB-C PD ports designed for 100 W total, TI CC2340 Bluetooth LE MCU.
+An ultralight 98 Wh USB-C power bank for backpacking: 4S1P 21700 pack, two bidirectional USB-C PD ports designed for 100 W total, TI CC2340 Bluetooth LE MCU.
 
 <p align="center"><img src="hardware/mechanical/monolith_cup_exploded.png" alt="The Monolith cup: assembled and exploded views with the parts list" width="100%"></p>
 
@@ -27,11 +27,11 @@ Where to read more:
 
 ## Design overview
 
-The goal is a hiking power bank that is lighter and better behaved than the off-the-shelf ones: under the 100 Wh carry-on limit, able to charge or run 20 V USB-C PD loads, with a proper fuel gauge and a phone app. The pack is four BAK N21700CX-65E cells (6.5 Ah, 3.5 V nominal) in 4S1P: 91 Wh typical, spot-welded with pure nickel strip and managed by a TI BQ40Z50-R2 gauge/protector with hardware second-level protection (BQ294700 plus a chemical fuse). Each of the two USB-C ports has its own TPS25751 PD controller and BQ25756 bidirectional buck-boost converter, so either port can charge the pack (including from a 5 V solar panel) or source up to 20 V / 5 A, with the pair thermally limited to 100 W; a TPS62933 buck supplies each port's 5 V source rail and a TPS62177 buck supplies the 3.3 V rail. A CC2340R5MODA Bluetooth LE module runs the charge policy, port power sharing and a custom GATT service for an iPhone app. The electronics live on one 43 × 74 mm 6-layer board along one face of the cells, inside an MJF nylon cup closed on five sides and sealed by a bottom cap with one radial O-ring, with TPU bumpers at both ends. There is no metal enclosure: the power stage sheds its heat into the cells through thermal vias and a gap filler.
+The goal is a hiking power bank that is lighter and better behaved than the off-the-shelf ones: under the 100 Wh carry-on limit, able to charge or run 20 V USB-C PD loads, with a proper fuel gauge and a phone app. The pack is four Linkdata INR21700S-70P cells (7.0 Ah, 3.5 V nominal; adopted 2026-12-24 in place of the BAK 65E) in 4S1P: 98 Wh typical, spot-welded with pure nickel strip and managed by a TI BQ40Z50-R2 gauge/protector with hardware second-level protection (BQ294700 plus a chemical fuse). Each of the two USB-C ports has its own TPS25751 PD controller and BQ25756 bidirectional buck-boost converter, so either port can charge the pack (including from a 5 V solar panel) or source up to 20 V / 5 A, with the pair thermally limited to 100 W; a TPS62933 buck supplies each port's 5 V source rail and a TPS62177 buck supplies the 3.3 V rail. A CC2340R5MODA Bluetooth LE module runs the charge policy, port power sharing and a custom GATT service for an iPhone app. The electronics live on one 43 × 74 mm 6-layer board along one face of the cells, inside an MJF nylon cup closed on five sides and sealed by a bottom cap with one radial O-ring, with TPU bumpers at both ends. There is no metal enclosure: the power stage sheds its heat into the cells through thermal vias and a gap filler.
 
 | | |
 |---|---|
-| **Energy** | 91 Wh typical, 88.9 Wh minimum (4S1P, 14.0 V, 6.5 Ah, BAK N21700CX-65E cells), under the 100 Wh carry-on limit |
+| **Energy** | 98 Wh typical, 96 Wh rated (4S1P, 14.0 V, 7.0 Ah, Linkdata INR21700S-70P cells), under the 100 Wh carry-on limit |
 | **Ports** | 2 × USB-C, each bidirectional PD 5–20 V up to 5 A; 100 W total as a burst, then a linear thermal derate to a sustained ~40 W ([policy](docs/firmware/charge-and-thermal-policy.md)) |
 | **Gauge / protection** | BQ40Z50-R2 (Impedance Track, SMBus), Infineon BSC007N04LS6 CHG/DSG FETs, 1 mΩ shunt; BQ294700 + chemical fuse as the independent second level |
 | **MCU** | TI CC2340R5MODA (Cortex-M0+ Bluetooth LE module with integrated antenna) |
@@ -43,12 +43,12 @@ The goal is a hiking power bank that is lighter and better behaved than the off-
 
 **Done**
 
-- **Schematic:** six sheets, 290 footprints. Derived by script from an earlier bench design that went through four schematic reviews, with a netlist check that every surviving pin kept its net. Loss cuts, the BAK 65E cell change, the late part swaps (TVS2200 clone, KEMET T593V bulk caps, 2.0 mm inductors) and the UART_TX debug pin are in. ERC is clean (0 errors).
+- **Schematic:** six sheets, 290 footprints. Derived by script from an earlier bench design that went through four schematic reviews, with a netlist check that every surviving pin kept its net. Loss cuts, the FETs for the low-resistance cells (BAK 65E, still right for the Linkdata 70P), the late part swaps (TVS2200 clone, KEMET T593V bulk caps, 2.0 mm inductors) and the UART_TX debug pin are in. ERC is clean (0 errors).
 - **Board layout:** the script-built layout of 2026-11-10 (PR #66, commit `dd34285`), placed and routed by script into the outline the enclosure gives, DRC clean, and ahead of or level with the earlier hand-routed layout on loop inductance, copper loss and via current in the solver comparison. Logan made it the design on 2026-11-13. A whole-project pre-order review on 2026-11-07 found no wiring error in the schematic it implements. A second one on 2026-11-29 found no must-fix; nine of its eleven optional tweaks were made the same day ([record](hardware/Production/groundup/preorder/README.md)), on top of the track straightening and clean-up passes of 2026-11-16 / 17.
 - **Earlier hand-routed layout (history):** placed 2026-10-28, routed and reviewed revision by revision up to rev 12 on 2026-10-30, approved the same day (PR #44). It is the board file at commit `8dd9eb6`; its order files are in [`hardware/Production/retired/jlc-hand-routed/`](hardware/Production/retired/jlc-hand-routed/ORDER-NOTES.md).
 - **Mechanical:** parametric cup enclosure with 129 clearance, seal, sealed-pressure and drop load-path checks, all passing, STL print files by material, STEP export and an interactive viewer ([`docs/mechanical-design.md`](docs/mechanical-design.md)). The cup carries the drop loads since 2026-11-03 (edge lands, lips, cradles, spacers) and props the board at mid-span since 2026-11-11 (rail spines).
 - **Analysis:** thermal with both ports loaded, four drop studies ending in a full 3D explicit model, a bumper materials study, the inductance of every switching loop, and an inner copper weight study ([Analysis](#analysis)).
-- **Cells and pack build:** BAK N21700CX-65E, BSC007N04LS6 protection FETs sized for its short-circuit current ([options](research_notes/protection-fets/options.md)), P20B spot welding with 0.2 × 10 mm pure nickel and wire PACK tails ([welding](docs/production/spot-welding.md), [assembly](docs/production/p0-assembly.md)), Parker GEL 30 gap filler, front-cell NTCs as SMD parts on the board under the gap filler (TH101 / TH104).
+- **Cells and pack build:** Linkdata INR21700S-70P ([why and what changed](research_notes/Linkdata%2070P/README.md)), BSC007N04LS6 protection FETs sized for its short-circuit current ([options](research_notes/protection-fets/options.md)), P20B spot welding with 0.2 × 10 mm pure nickel and wire PACK tails ([welding](docs/production/spot-welding.md), [assembly](docs/production/p0-assembly.md)), Parker GEL 30 gap filler, front-cell NTCs as SMD parts on the board under the gap filler (TH101 / TH104).
 - **Firmware policy:** charge current and discharge power as linear ramps on the hottest cell temperature ([policy](docs/firmware/charge-and-thermal-policy.md)); a LaunchPad build of the firmware skeleton and TI's `basic_ble` runs.
 - **Ordering:** every part for five packs is in [`ordering/parts-tracker.csv`](ordering/README.md). The SiZ240DT, which LCSC does not stock, was pre-ordered at JLC on 2026-11-07. The TPS25751D pre-order was cancelled when it went out of stock, so P0 uses the pin-identical TPS25751ADREFR, hand-fitted (2026-12-05).
 
@@ -293,6 +293,6 @@ Board and enclosure reviews are in [`docs/reviews/`](docs/reviews/README.md), wi
 ├── ordering/              Parts tracker for the first five packs (CSV is the source, README is generated)
 ├── datasheets/            Manufacturer datasheets and app notes (README.md is the index)
 ├── reports/               Research reports (potting and drop protection; the 2026-10-21 enclosure concept study that led to the cup)
-├── research_notes/        Working notes and models: pack thermal model (BAK 65E), loss reduction, protection FETs, enclosure concepts
+├── research_notes/        Working notes and models: pack thermal model (BAK 65E), Linkdata 70P cell change, loss reduction, protection FETs, enclosure concepts
 └── tools/                 fetch_datasheets.sh; gauge/ = scripted BQ40Z50 setup, calibration and training (tools/gauge/README.md)
 ```

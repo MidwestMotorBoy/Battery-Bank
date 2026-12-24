@@ -56,7 +56,7 @@ maxinmicro-tvs2200drvr.pdf,Wuxi Maxinmicro TVS2200DRVR,VBUS flat-clamp TVS D401/
 aps0730.pdf,Coilank APS-F series (APS0730M2R2F),P0 L401/L501 land pattern (fitted: Coilcraft XGL7030-332MEC); dev L402/L502 APS0530,https://jlcpcb.com/partdetail/COILANKINTERNATIONAL-APS0730M2R2F/C49261221
 siz240dt.pdf,Vishay SiZ240DT (doc 77182) + PowerPAIR 3x3S land pattern (doc 78115),Production charger half-bridges Q401/Q402 (x2 ports),https://www.vishay.com/docs/77182/siz240dt.pdf
 tpd6s300.pdf,TI TPD6S300,USB-C CC/SBU short-to-VBUS + IEC ESD port protector U405/U505 (production),https://www.ti.com/lit/ds/symlink/tpd6s300.pdf
-bak-n21700cx-65e.pdf,BAK N21700CX-65E (spec A/00 2025-04-10),Pack cells (4S1P; adopted 2026-10-23),manual: from the Convoy store page (not scriptable)
+bak-n21700cx-65e.pdf,BAK N21700CX-65E (spec A/00 2025-04-10),History (pack cells 2026-10-23 to 2026-12-24; replaced by the Linkdata INR21700S-70P),manual: from the Convoy store page (not scriptable)
 tps7a4101.pdf,TI TPS7A4101 (SBVS183B),9 V gate-drive LDO U406/U506 (P0),https://www.ti.com/lit/ds/symlink/tps7a4101.pdf
 infineon-bsc007n04ls6-datasheet-en.pdf,Infineon BSC007N04LS6,Pack protection FETs Q101/Q102 (P0),manual: added by Logan 2026-11-12 (no link recorded)
 ABC EHE05023R3MFB.pdf,ABC EHE05023R3MFB,5 V buck inductor L402/L502 as fitted (P0; JLC C49248023),manual: added by Logan 2026-10-30 (no link recorded)

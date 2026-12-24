@@ -1,14 +1,14 @@
 # Charge and thermal policy (firmware notes)
 
-How firmware applies the charge ramp and the discharge derate. The thresholds themselves live in [`docs/spec.md`](../spec.md) (Ports, charging and power policy) and are changed there; this file explains the structure, so it doesn't repeat the tables. The pack is four BAK N21700CX-65E cells in 4S1P, 91 Wh typical. The numbers come from the 3-D pack model in `research_notes/Pack thermal BAK 65E/` and must be retuned on P0.
+How firmware applies the charge ramp and the discharge derate. The thresholds themselves live in [`docs/spec.md`](../spec.md) (Ports, charging and power policy) and are changed there; this file explains the structure, so it doesn't repeat the tables. The pack is four Linkdata INR21700S-70P cells in 4S1P, 98 Wh typical (since 2026-12-24; the model was run with the BAK 65E, whose resistance is about the same). The numbers come from the 3-D pack model in `research_notes/Pack thermal BAK 65E/` and must be retuned on P0.
 
 _First written 2026-10-21 for the FEB 21700G cells; rewritten 2026-10-24 for the BAK 65E and the front-cell NTCs on the cans' hot stripe; 2026-10-28, front-cell NTCs moved onto the board; 2026-11-13, the remaining threshold values moved out to the spec. The FEB version is in the git history._
 
 ## 1. The cell's limits
 
-BAK's datasheet (A/00, `datasheets/bak-n21700cx-65e.pdf`) gives only the outer charge and discharge limits (spec, Cells and pack). It has no temperature-stepped charge table (BAK supplies one on request).
+Linkdata's one-page sheet for the 70P gives only outer limits: 7 A standard, 14 A max, −10 to 60 °C at the cell surface (spec, Cells and pack). It has no temperature-stepped charge table.
 
-- Until BAK's table arrives, firmware keeps the charge ramp from the FEB table, capped at the spec's charge ceiling.
+- So firmware keeps the charge ramp first taken from the FEB table, capped at the spec's charge ceiling (4.55 A, 0.65C). A bench tester recommends 5 A or less for this cell in a pack.
 - The app's fast-charge toggle stays for future packs, but firmware always clamps it to the cell's datasheet table.
 - Discharge floor: the spec's per-cell floor, which sits above the datasheet's end voltage for cycle life.
 - 100 W at an empty pack is well inside the cell's discharge rating, so the cell rating doesn't limit output in the normal temperature range. The comfort ramp and the board ramp do.
@@ -63,7 +63,7 @@ The current values (retuned 2026-10-28 for the board NTCs), the model results an
 
 ## 6. Open items
 
-1. **BAK's temperature-stepped charge table:** ask BAK, then replace the FEB-derived ramp and revisit the charge ceiling.
-2. **Measure the 65E's DC resistance** on P0 and refit the thermal model (method in the spec, Testing).
-3. **Gauge chemistry ID** for the 65E (likely a GPCCHEM run).
+1. **Temperature-stepped charge table:** none is published for the 70P. Revisit the ramp only if one turns up.
+2. **Measure the 70P's DC resistance** on P0 and refit the thermal model (method in the spec, Testing).
+3. **Gauge chemistry ID** for the 70P (a new GPCCHEM run; the 2026-12-20 one was on BAK cells).
 4. **Tune the start temperature and sustain power** on P0 with real loads. Check TS1 / TS4 against thermocouples on the front cans' stripe, and move the discharge ramp if they differ from the model's offsets (the rule is in the spec).

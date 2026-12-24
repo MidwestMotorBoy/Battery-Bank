@@ -23,7 +23,7 @@ Use: **P0** = on the production board schematic, **Dev** = on the dev board sche
 
 | File | Part | Use | Where |
 |---|---|---|---|
-| `bak-n21700cx-65e.pdf` | BAK N21700CX-65E cell spec (A/00) | P0 | Pack cells (4S1P), adopted 2026-10-23 |
+| `bak-n21700cx-65e.pdf` | BAK N21700CX-65E cell spec (A/00) | History | Pack cells 2026-10-23 to 12-24, and the cells of board 1's ChemID run. The current cell, Linkdata INR21700S-70P, has only a watermarked one-page sheet, linked from `research_notes/Linkdata 70P/` |
 | `bq40z50-r2.pdf` | TI BQ40Z50-R2 | P0, Dev | U101 gauge / protection |
 | `bq40z50-r2-trm-sluubk0.pdf` | TI SLUUBK0 (BQ40Z50-R2 TRM) | P0 | U101 data flash and commands |
 | `slua660-bq40z50-circuit-design.pdf` | TI SLUA660 | P0 | U101 circuit design and layout |

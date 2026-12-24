@@ -53,7 +53,7 @@ def test_full_run_completes_and_learns(full):
     assert run.report["update_status"] == ["0x04", "0x05", "0x06", "0x0e"]
     true_cap = sum(c.capacity_mah for c in sim.cells) / 4
     assert g.df_get("Qmax Pack") == pytest.approx(true_cap, rel=0.015)
-    assert g.df_get("Qmax Pack") != 6500                       # the learned value survived the last apply
+    assert g.df_get("Qmax Pack") != 7000                       # the learned value survived the last apply
     assert holding(sim) and not run.fets_opened
     assert 40 * 3600 < sim.t < 60 * 3600                       # about two days with the check cycle
 
@@ -82,7 +82,7 @@ def test_gpcchem_zip_is_what_ti_asks_for(full):
     info = run.report["gpcchem"]
     assert info["problems"] == []
     assert info["rest_after_h"] >= 4.9 and 9 < info["discharge_h"] < 11
-    assert -660 <= info["mean_discharge_ma"] <= -640
+    assert -710 <= info["mean_discharge_ma"] <= -690
     with zipfile.ZipFile(info["zip"]) as z:
         assert sorted(z.namelist()) == ["config.txt", "roomtemp_rel_dis_rel.csv"]
         conf = z.read("config.txt").decode()

@@ -1,4 +1,6 @@
-# BQ40Z50-R2 data flash for the Monolith P0 pack (4S1P BAK N21700CX-65E).
+# BQ40Z50-R2 data flash for the Monolith P0 pack (4S1P Linkdata INR21700S-70P since 2026-12-24).
+# Board 1 was set up with the earlier BAK N21700CX-65E values: apply this file with --initial once
+# before its first run on 70P cells, and start that run in a new run folder.
 #
 # Names are "Class / Subclass / Name" exactly as in the TRM (SLUUBK0B, Table 15-1).
 # A value written as "45 degC" is converted to the gauge's units.
@@ -25,15 +27,15 @@ production:
   # The default, listed so the end of training (B13 production values back) restores CUVC.
   "Settings / Protection / Enabled Protections B": 0x7F
 
-  # --- design values (BAK datasheet: 6500 mAh typ, 3.5 V) ---
-  "Gas Gauging / Design / Design Capacity mAh": 6500
-  "Gas Gauging / Design / Design Capacity cWh": 9100
+  # --- design values (Linkdata 70P: 7000 mAh typ, 3.5 V and 24.5 Wh printed on the cell) ---
+  "Gas Gauging / Design / Design Capacity mAh": 7000
+  "Gas Gauging / Design / Design Capacity cWh": 9800
   "Gas Gauging / Design / Design Voltage": 14000
   # Default 9000 mV is a 3S value. 3.0 V per cell for the product.
   "Gas Gauging / IT Cfg / Term Voltage": 12000
 
   # --- cell voltage protections ---
-  # Default 4300 mV is past BAK's 4.25 V absolute limit.
+  # Default is 4300 mV. Linkdata publishes no absolute limit, so the BAK-era 4.25 V stays.
   "Protections / COV / Threshold Low Temp": 4250
   "Protections / COV / Threshold Standard Temp Low": 4250
   "Protections / COV / Threshold Standard Temp High": 4250
@@ -77,17 +79,18 @@ production:
   "Advanced Charge Algorithm / Temperature Ranges / T6 Temp": 25 degC
   "Advanced Charge Algorithm / Temperature Ranges / T3 Temp": 44 degC
   "Advanced Charge Algorithm / Temperature Ranges / T4 Temp": 45 degC
-  # 0 to 5 degC: 0.1C
+  # Currents carried over from the 65E, in mA; the 70P one-page sheet has no temperature table.
+  # 0 to 5 degC: 0.09C
   "Advanced Charge Algorithm / Low Temp Charging / Voltage": 4200
   "Advanced Charge Algorithm / Low Temp Charging / Current Low": 650
   "Advanced Charge Algorithm / Low Temp Charging / Current Med": 650
   "Advanced Charge Algorithm / Low Temp Charging / Current High": 650
-  # 5 to 15 degC: 0.5C
+  # 5 to 15 degC: 0.46C
   "Advanced Charge Algorithm / Standard Temp Low Charging / Voltage": 4200
   "Advanced Charge Algorithm / Standard Temp Low Charging / Current Low": 3250
   "Advanced Charge Algorithm / Standard Temp Low Charging / Current Med": 3250
   "Advanced Charge Algorithm / Standard Temp Low Charging / Current High": 3250
-  # 15 to 25 degC and 25 to 44 degC: 0.7C
+  # 15 to 25 degC and 25 to 44 degC: 0.65C
   "Advanced Charge Algorithm / Rec Temp Charging / Voltage": 4200
   "Advanced Charge Algorithm / Rec Temp Charging / Current Low": 4550
   "Advanced Charge Algorithm / Rec Temp Charging / Current Med": 4550
@@ -96,7 +99,7 @@ production:
   "Advanced Charge Algorithm / Standard Temp High Charging / Current Low": 4550
   "Advanced Charge Algorithm / Standard Temp High Charging / Current Med": 4550
   "Advanced Charge Algorithm / Standard Temp High Charging / Current High": 4550
-  # 44 to 45 degC: 0.35C
+  # 44 to 45 degC: 0.33C
   "Advanced Charge Algorithm / High Temp Charging / Voltage": 4200
   "Advanced Charge Algorithm / High Temp Charging / Current Low": 2275
   "Advanced Charge Algorithm / High Temp Charging / Current Med": 2275
@@ -114,11 +117,11 @@ production:
 # Starting values the gauge then learns for itself. Written once on a fresh gauge
 # (config apply --initial) and never again, so a later apply cannot undo the learning.
 initial:
-  "Gas Gauging / State / Qmax Cell 1": 6500
-  "Gas Gauging / State / Qmax Cell 2": 6500
-  "Gas Gauging / State / Qmax Cell 3": 6500
-  "Gas Gauging / State / Qmax Cell 4": 6500
-  "Gas Gauging / State / Qmax Pack": 6500
+  "Gas Gauging / State / Qmax Cell 1": 7000
+  "Gas Gauging / State / Qmax Cell 2": 7000
+  "Gas Gauging / State / Qmax Cell 3": 7000
+  "Gas Gauging / State / Qmax Cell 4": 7000
+  "Gas Gauging / State / Qmax Pack": 7000
 
 # Only for the ChemID run and the learning cycle on the bench. Written on top of
 # production, and put back to the production values at the end of the run.
@@ -134,11 +137,11 @@ training:
 
 # The automated run itself (pack 1). Currents in mA, voltages in mV, times in seconds.
 run:
-  charge_ma: 3175              # BAK standard charge, 0.5C
+  charge_ma: 3175              # 0.45C; the sheet allows 7 A, the bench supply is set to trip at 3.5 A
   charge_mv: 16800
-  charge_taper_ma: 100         # BAK standard charge cut-off
-  chemid_discharge_ma: 650     # C/10, TI GPCCHEM
-  learning_discharge_ma: 1300  # C/5, TI SLUA903; do not go higher
+  charge_taper_ma: 100         # below the 140 mA (0.02C) of the sheet's test charge
+  chemid_discharge_ma: 700     # C/10, TI GPCCHEM
+  learning_discharge_ma: 1400  # C/5, TI SLUA903; do not go higher
   discharge_cell_min_mv: 2500
   discharge_pack_min_mv: 10000
   rest_after_charge_s: 7500       # TI asks for at least 2 h; 5 min of margin
@@ -147,11 +150,11 @@ run:
   gpcchem_min_rest_since_charge_h: 2.0  #   ... and the whole rest since the charge, from the full log
   rest_min_s: 1800             # learning-cycle rests (B9, B11) end early once the gauge reports its
   rest_check_s: 300            #   update (Update Status + GaugingStatus REST), never before this; checked this often
-  storage_charge_mah: 3000     # leave the pack near half full when the run ends
+  storage_charge_mah: 3300     # leave the pack near half full when the run ends
   cal_current_ma: 2000
 
   charge_max_h: 5              # a charge that takes longer is stopped
-  discharge_max_mah: 7200      # so is a discharge that takes out more than this
+  discharge_max_mah: 8000      # so is a discharge that takes out more than this (tested 70P cells gave up to 7214)
   proof_ma: 500                # preflight: this much each way for proof_s, to check sign and size
   proof_s: 60
   poll_s: 2                    # sampling while current flows

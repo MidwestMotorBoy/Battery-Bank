@@ -2,6 +2,8 @@
 
 **Decision (2026-10-23):** Logan picked the BSC007N04LS6 for Q101/Q102. `docs/spec.md` carries it.
 
+> **2026-12-24:** the short-circuit numbers here are too low. They use BAK's 8 mΩ limit; the cells really measure about 5 mΩ, which gives about 565 A (BAK) and 583 A (Linkdata 70P). The recheck with the BSC007N04LS6's own thermal, SOA and gate curves is in [`../Linkdata 70P/`](../Linkdata%2070P/README.md). The choice of FET stands.
+
 Written 2026-10-23. Stock and prices are LCSC's pages on that day (JLC pulls extended parts from LCSC; all of these are extended parts). Datasheet figures are from the makers' datasheets. The SOA and transient-thermal curves are graphs that could not be read from this session, so the temperature rises below come from a model, described at the end, and one graph check per part remains (see "Still to check").
 
 ## The problem
