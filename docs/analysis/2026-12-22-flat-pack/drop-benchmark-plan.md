@@ -180,6 +180,7 @@ Built that way first (up to 6ec7561, picture: `board-mount.png`): 4 pegs, 4 caps
 - The lower guides end at z 8.65. Before, a low board would have sat on them, so the thinnest shims could not have worked.
 - `mountmc.py`: 96 % of builds fit on stock print settings (was 88), tuned over 99, nylon service 96.
 - Compared with screws and glue in `mount-study/glue-compare/`. Buttons stay; real check is the board-side drop.
+- Lower guides (2026-12-23, 10 PM): the push tests showed them yielding in a sideways push. The room for the soft column left only 0.6 mm of plastic behind the guide. The columns sit 0.6 mm further out now, so it is 1.2 mm.
 - Not simulated: the buttons are softer sideways than the pegs, so the shoulders and guides must take the side load alone.
 
 Other shorts the study found, worst first, that the mount doesn't fix (nothing stops these: they bypass the FETs and the fuse):

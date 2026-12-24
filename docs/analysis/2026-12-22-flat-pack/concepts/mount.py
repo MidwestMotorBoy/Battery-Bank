@@ -9,7 +9,7 @@ HY,HZ=1.15,1.05              # half size of the hole in the holder's 0.8 mm plat
 FY,FZ=1.9,1.2                # half size of the room for the barb behind it
 CAPR=2.2; CRUSH=.15          # head radius, how far its tapered end rubs on the cup wall (no rattle)
 PT=7.8; GN=.22; SHELF=3.95   # top of the lower posts; play of the guides at the notches; last-stop shelf, high enough to keep the board off the PACK wires
-CX0,CX1,CYA,CYB=24.0,26.35,17.8,20.2; CPRE=.6; CGAP=.2; ARM=.6      # columns of the floor pad: footprint, squeeze when closed, room in the post, height of the strip that joins them to the pad
+CX0,CX1,CYA,CYB=24.0,26.35,18.4,20.8; CPRE=.6; CGAP=.2; ARM=.6      # columns of the floor pad: footprint, squeeze when closed, room in the post, height of the strip that joins them to the pad
 BACK=.3; FP=.2      # gap of the side blocks to the cup; room round the barb (mountmc.py: 0.2 and 0.1 were too tight for stock print settings)
 RING=.25                     # recess in the holder plates for a 0.2 mm insulating ring on every cell end
 ob=lambda y,z,hy,hz,r:rrect(y-hy,y+hy,z-hz,z+hz,r)
@@ -21,7 +21,7 @@ def buttons(): return U(*[button(y,z) for y,z in S.CUP_PEGS])
 def columns(free=False):     # printed with the floor pad; free = as printed, before the board squeezes them
     zt=9.1+ZL-ZT+(CPRE if free else 0.); o=[]
     for q in(-1,1):
-        ys=sorted((q*CYA,q*CYB)); a=sorted((q*17.6,q*19.6))
+        ys=sorted((q*CYA,q*CYB)); a=sorted((q*18.,q*20.))
         o+=[box(CX0,CX1,*ys,FL1,zt-.5),MF.batch_hull([box(CX0,CX1,*ys,zt-.51,zt-.5),box(CX0+.35,CX1-.35,ys[0]+.35,ys[1]-.35,zt-.01,zt)]),box(14.5,CX1,*a,FL1,FL1+ARM)]
     return U(*o)
 def mpad(free=False): return U(pad2(),columns(free))
