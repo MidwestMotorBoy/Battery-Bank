@@ -28,6 +28,7 @@ def prof(X, Y, off):
         _mask[k] = Path(hull_pts(off)).contains_points(np.c_[xx.ravel(), yy.ravel()]).reshape(xx.shape)[:, :, None]
     return _mask[k]
 P.K_ISO[17] = 200.0; P.RHOC[17] = 2.43e6
+KMID = {}      # insulating strip between neighbouring cans: gel there gets the strip's share of the heat path (from the gap profile over the 8 mm wide gel line)
 def materials(X, Y, Zz):
     Z_ = Zz; shp = np.broadcast_shapes(X.shape, Y.shape, Z_.shape)
     m = np.full(shp, P.OUT, np.uint8); ci = np.full(shp, -1, np.int8)
@@ -56,7 +57,7 @@ def materials(X, Y, Zz):
     if GEL['back']:
         for y in YC: put((np.abs(Y - y) <= 5.0) & (X < CX) & (Z_ >= 12) & (Z_ <= 71.5) & (m == P.AIR), P.FILL)
     if GEL['mid']:
-        for y in (-PITCH, 0.0, PITCH): put((np.abs(Y - y) <= 2.0) & (np.abs(X - CX) <= 4.0) & (Z_ >= 13.4) & (Z_ <= 70.3) & (m == P.AIR), P.FILL)
+        for y in (-PITCH, 0.0, PITCH): put((np.abs(Y - y) <= 2.0) & (np.abs(X - CX) <= 4.0) & (Z_ >= 13.4) & (Z_ <= 70.3) & (m == P.AIR), 18 if KMID.get('s') else P.FILL)
     zone = (np.abs(Y) >= P.FILL_Y[0]) & (np.abs(Y) <= P.FILL_Y[1]) & (Z_ >= P.FILL_Z[0]) & (Z_ <= P.FILL_Z[1])
     brd = (X >= P.BOARD_X[0]) & (X < P.BOARD_X[1]) & (np.abs(Y) <= P.BOARD_HW) & (Z_ >= P.BOARD_Z[0]) & (Z_ < P.BOARD_Z[1])
     brd &= ~((np.abs(Y) > 16.6) & (Z_ < 9.1))
@@ -81,11 +82,12 @@ def materials(X, Y, Zz):
     for a in (0, 3): put(bot & (np.abs(X - CX) <= 3.5) & (np.abs(Y - YC[a]) <= 5), P.NI)
     return m, ci
 _orig = dict(materials=P.materials, CELLS=P.CELLS, FRONT=P.FRONT, BOX=P.BOX, defaults=P.Grid.__init__.__defaults__, ntc=P.ntc_points)
-VAR = {'flat_air': {}, 'flat_mid': dict(mid=1), 'flat_back': dict(back=1), 'flat_both': dict(mid=1, back=1), 'flat_both_al': dict(mid=1, back=1, al=1)}
+VAR = {'flat_paper': dict(mid=1, share=.19), 'flat_paper4': dict(mid=1, share=.42), 'flat_pad': dict(mid=1, share=.74), 'flat_air': {}, 'flat_mid': dict(mid=1), 'flat_back': dict(back=1), 'flat_both': dict(mid=1, back=1), 'flat_both_al': dict(mid=1, back=1, al=1)}
 def setup(v):
     RC.setup('fix'); P.OUT_DIR = os.path.join(HERE, 'results', 'fp'); P.GRID_TAG = '_' + v; C.ON[0] = True
     if v == 'today': return
-    GEL.update(mid=False, back=False, al=0); GEL.update(VAR[v])
+    GEL.update(mid=False, back=False, al=0); GEL.update(VAR[v]); KMID['s'] = VAR[v].get('share')
+    if KMID['s']: P.K_ISO[18] = P.K_ISO[P.FILL]*KMID['s']; P.RHOC[18] = P.RHOC[P.FILL]
     P.materials = materials
     P.CELLS = [(n, CX, y, e) for n, y, e in zip(('C1', 'C2', 'C3', 'C4'), YC, ('top', 'bottom', 'top', 'bottom'))]
     # same voxel size AND same grid lines as today's box, so the board and its loss boxes are cut identically in both

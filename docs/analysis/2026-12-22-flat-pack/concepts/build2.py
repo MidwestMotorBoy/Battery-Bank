@@ -17,7 +17,7 @@ Me=[]
 def add(id,m,c): Me.append((id,M.tris(m) if hasattr(m,'to_mesh') else m,c))
 for x,y in FC: add('cells',MF.cylinder(Zc1-Zc0-.06,CR-.03,CR-.03,96).translate((x,y,Zc0+.03)),'#3f6fb5')
 add('strips',fstrips(),'#858b91');add('hold_t',MT.mholder(True)-shoulders(22.6)-posts(),'#d9c48a');add('hold_b',MT.mholder(False)-posts_b(),'#d9c48a');add('beads',fbeads,'#111111')
-add('gel',gel()-U(*fcells),'#e58fc0');add('bscrew',MT.caps(),'#7a4fc0');add('pegs',MT.pegs(),'#d8662a');add('shims',MT.shims(),'#2f6fd0');add('dots',MT.dots(),'#7a4fc0');add('sheet',U(*[box(PR-6,PR+6,y-.1,y+.1,Zc0+.5,Zc1-.5) for y in(-PI,0,PI)]),'#c9b48a');add('board',PCB,'#1f7a4d');by={}
+add('gel',gel()-U(*fcells),'#e58fc0');add('bscrew',MT.caps(),'#7a4fc0');add('pegs',MT.pegs(),'#d8662a');add('shims',MT.shims(),'#2f6fd0');add('dots',MT.dots(),'#7a4fc0');add('sheet',U(*[box(PR-6.35,PR+6.35,y-.076,y+.076,13.35+i*19.02,13.35+i*19.02+18.95) for y in(-PI,0,PI) for i in range(3)]),'#c9b48a');add('board',PCB,'#1f7a4d');by={}
 for k,v in BP.items():
     if k in('J401','J501'): add('board',v,'#b9bdc3'); continue
     by.setdefault('#%02x%02x%02x'%tuple(V.comp_color(k,str(B['_model_'+k]))),[]).append(v)

@@ -179,7 +179,7 @@ Geometry in `concepts/mount.py` (picture: `board-mount.png`):
 
 Other shorts the study found, worst first, that the mount doesn't fix (nothing stops these: they bypass the FETs and the fuse):
 1. Nickel strip on a + end against its own can edge: insulating rings. The flat pack notes didn't mention them.
-2. Neighbouring cans: 0.5 mm apart, but each can move 0.3 mm: 0.2 mm insulating paper between them, full length.
+2. Neighbouring cans: 0.5 mm apart, but each can move 0.3 mm: three 0.152 mm heat pads between them (12.7 x 19.05 mm, z 13.3 to 70.4). 0.2 mm paper cut to 57 mm also works and costs little heat, see `thermal/results-2026-12-23.md`. The holders' own plastic fills the gap at both ends (z 6.3 to 13.3 and 70.4 to 77.4), so a full-length strip never fitted.
 3. The 4P wire in the wrong thermistor hole shorts all four cells: check against the hole map, PACK- first, PACK+ last.
 4. Back joints and tall back parts (C456 0.93 mm, C521 0.97 mm from a can): insulating paper and Kapton on the cells behind them.
 
