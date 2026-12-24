@@ -46,7 +46,7 @@ def fwires():
     return W,U(*[cyl((bx,s*by,40),(bx,s*by,43),.9) for s in(1,-1)])
 FW,fbeads=fwires()
 # ribs: a web beside each long edge of the board, with a foot that cradles the two cans under it. Constant section, so the core slides past
-RIB_Z=(5.6,69.4)         # from just above the wires that cross under the core: the bottom holder is cradled too
+RIB_Z=(1.15,69.4)        # from the cup's floor, so they print without support; the wires that cross under the core pass 0.6 mm behind them
 W2=(20.2,24.2,30.6,27.6); WEBY=25.6; W2R=1.4; FIL=2.5
 PANEL=1.6                 # the wall in front of the board steps out by this much between the two board-face cushions, so nothing on the board reaches it on the rebound
 def ribs2(g=0.,c=.4):

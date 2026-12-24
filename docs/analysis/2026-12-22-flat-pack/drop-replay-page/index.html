@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power bank drop replay</title>
+<meta name="claude:search" content="Slow-motion 3D replay of simulated 1 m drops for power bank enclosures, onto the back or the board side, with a switch between two versions of the new one. Play, scrub or jump to a moment, cut the packs open, zoom in on the parts that hit, and see the circuit board colored by how far it bends. A crash-test viewer for the battery pack.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#14110f,#f1ece5);--soft:light-dark(#57504a,#b5aca2);--panel:light-dark(#fff,#24201d);--rule:light-dark(#14110f,#6b625a);--hair:light-dark(#d2ccc4,#3b3530);--hot:light-dark(#b8321a,#ff7a57);--stage:light-dark(#cfcac2,#2a2622);--today:light-dark(#257de0,#338ced);--flat:light-dark(#f47230,#e76624)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header,section,main{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding-top:26px}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+header p,section p{max-width:68ch;margin:0 0 18px;color:var(--soft)}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 10px}
+section{padding-top:36px}section:last-of-type{padding-bottom:56px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;min-height:44px;padding:0 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:-3px}
+#view{background:var(--panel);border-top:3px solid var(--rule)}
+.row{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--hair)}
+.row[hidden]{display:none}.row span{padding:10px 14px;color:var(--soft)}.row button{border-right:1px solid var(--hair);font-weight:600}
+.row button[aria-pressed=true]{background:light-dark(#b8321a,#ff7a57);color:light-dark(#fff,#171513)}
+#stage{position:relative;height:clamp(380px,58vh,600px);background:var(--stage);touch-action:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tag{position:absolute;padding:3px 9px;background:var(--panel);font-weight:600;font-size:15px;pointer-events:none}
+.tag small{font-weight:500;font-size:14px;color:var(--hot);display:block}
+#wait{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:var(--stage);padding:20px}
+#wait progress{width:min(320px,70vw);accent-color:var(--hot)}
+#bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:6px 14px;background:#14110f;color:#f1ece5}
+#bar button{background:#ff7a57;color:#171513;font-weight:700;min-width:84px}
+input[type=range]{width:100%;accent-color:#ff7a57;height:32px;margin:0}
+#clock{font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:10px 14px;font-size:15px;color:var(--soft)}
+.ramp{display:inline-grid;grid-template-columns:repeat(4,58px);text-align:center;font-size:13.5px}
+.ramp i{height:12px;display:block}
+.sw{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+#plot{width:100%;height:270px;display:block;background:var(--panel);touch-action:pan-y}
+svg text{font:14px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--soft)}svg .n{font-weight:600;fill:var(--ink)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--panel)}td,th{text-align:left;padding:9px 14px;border-bottom:1px solid var(--hair)}td{font-variant-numeric:tabular-nums}thead th{border-bottom:2px solid var(--rule)}tbody th{font-weight:500}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--hair)}.stack th,.stack td{display:block;border:0;padding:2px 12px}.stack td::before{color:var(--soft)}.stack td::before{content:attr(data-h)}}
+@media(max-width:700px){header,section,main{padding-inline:16px}#view{margin-inline:-16px}#stage{height:620px}.row button{flex:1 1 auto;padding:0 10px;font-size:15px}table{font-size:14px}td,th{padding:8px}.ramp{grid-template-columns:repeat(4,50px)}}
+</style></head><body>
+<header><h1>The flat pack lands softer, but its board still bends too far</h1><p>Simulated 1 m drops in slow motion. Pick which side it lands on. Drag to turn the view, scroll or pinch to zoom.</p></header>
+<main><div id="view">
+<div class="row" id="drops" role="group" aria-label="Side it lands on"><span>Lands on</span></div>
+<div class="row" id="vers" role="group" aria-label="Flat pack version"></div>
+<div class="row" id="modes" role="group" aria-label="View"></div>
+<div id="stage"><canvas id="gl" aria-label="Battery packs hitting the floor, in 3D"></canvas><div class="tag" id="ta">Today's pack</div><div class="tag" id="tb">Flat pack</div>
+<div id="wait"><b id="wmsg">Loading the replay</b><progress id="prog" max="1" value="0"></progress></div></div>
+<div id="bar"><button id="play">Play</button><input id="time" type="range" min="0" max="1000" value="0" aria-label="Time in the drop"><span id="clock">0.00 ms</span></div>
+<div class="row" id="moments" role="group" aria-label="Jump to a moment"></div>
+<div class="key"><span>Circuit board, bending strain in microstrain</span><span class="ramp" id="ramp"></span><span><i class="sw" style="background:#7a1fd0"></i>Parts that reach the cup</span></div>
+</div></main>
+<section><h2>Force on the floor</h2><p id="why"></p><svg id="plot" role="img" aria-label="Floor force over time for both packs"></svg></section>
+<section><h2>The numbers</h2><div class="scroll"><table class="stack"><thead id="th2"></thead><tbody id="tb2"></tbody></table></div><p style="margin-top:16px"><strong>These drops used a board that was too soft in bending and, in the flat pack, screws that were glued to the board. Treat every board strain here as provisional. New drops with the real copper layers and the new plastic mount will replace them.</strong> Every board here bends past the 1,000 to 2,000 microstrain I use as the limit for ceramic capacitors. Nothing here has been checked against a real drop, so trust it for comparing the packs, not for exact numbers. Board parts can pass through walls in this model, so it shows that they hit, not how hard. The replay leaves out the seals, gel, wires and screws, and the color and the chart are smoothed, so their peaks read a little lower than the table.</p></section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=i=>document.getElementById(i), BACK=[['Peak force on the floor','6.3 kN','3.1 kN','3.4 kN','4.1 kN','2.0 kN'],['Peak jolt on the cells','1,560 to 1,680 g','740 to 760 g','830 to 930 g','1,020 to 1,200 g','630 to 650 g'],['Peak jolt on the board','About 1,770 g','About 1,300 g','About 1,400 g','About 1,660 g','About 1,090 g'],['Board strain, worst 1 %','3,130 microstrain','3,930 microstrain','4,590 microstrain','3,150 microstrain','2,530 microstrain'],['Lid opening at the rim','Not compared','0.6 to 0.7 mm','0.4 to 0.5 mm','0.2 to 0.3 mm','About 0.2 mm'],['Board parts that reach the cup','C531 and C534, only just','C421, C556 and L201','None','None','None']];
+const DROPS={
+ back:{h:['1 m onto the back, nylon',"Today's pack",'First flat pack','Second flat pack','Third flat pack','Fifth flat pack'],rows:BACK,why:'The flat pack spreads the hit over two smaller bumps. In the first version the port end landed first because its bumper stuck out 2.5 mm further. In the second, both ends touch together, but the port end\'s solid bumper sinks only 0.75 mm while the other end sinks 3.5 mm, so the pack still tips over. The third lands level, with 1.75 and 1.45 mm of sink. That bends the board less, but it stops in a shorter distance, so the jolt is higher. The fifth has thicker, softer back cushions. It sinks 2.6 mm at both ends, so the force on the floor halves and the board bends least of all.'},
+ face:{h:['1 m onto the board side, nylon','Second flat pack','Fourth flat pack'],why:'Both versions land level and softly. In the second one the cells pushed the middle of the board forward, through the cell holders, while the cup held its edges. In the fourth, two posts on the top holder push on the cup instead, so the board bends less. It still moves about 2.2 mm toward the front wall, and there is only 1.8 mm of room. The next version has posts at both ends and more room. Today\'s pack hasn\'t been dropped on this side yet.',
+  rows:[['Peak force on the floor','2.4 kN','2.5 kN'],['Peak jolt on the cells','625 to 730 g','660 to 720 g'],['Peak jolt on the board','About 700 g','About 980 g'],['Board strain, worst 1 %','7,080 microstrain','4,080 microstrain'],['Lid opening at the rim','About 0.2 mm','0.1 to 0.2 mm'],['Board parts that reach the cup','20','15, first L401']]}};
+const VERS={back:[['Fifth (47f599d)','flat5-back.json',1,[[0.82,'Board bends most']]],['Third (85e31c7)','flat3-back.json',1,[[.77,'Board bends most']]],['Second (ede752e)','flat2-back.json',1,[[1.0,'Bottom end slaps down']]],['First (f52082a)','flat-back.json',1,[[1.0,'Bottom end slaps down']]]],
+ face:[['Fourth (2577626)','flat4-face.json',2,[[1.29,'Board bends most']]],['Second (ede752e)','flat2-face.json',2,[[1.28,'Board bends most']]]]};
+// today's pack for each side it has been dropped on: file, which parts the close-up looks at, extra moments
+const TODAY={back:['today-back.json',0,[]]};
+const SIDES={back:'Its back',face:'The board side',side:'A narrow side',port:'The port end',corner:'A corner'};
+$('drops').innerHTML='<span>Lands on</span>'+Object.keys(SIDES).filter(d=>VERS[d]).map(d=>`<button data-d="${d}" aria-pressed="${d==='back'}">${SIDES[d]}</button>`).join('');
+function words(d){const D=DROPS[d];$('why').textContent=D.why;$('th2').innerHTML='<tr>'+D.h.map(x=>`<th>${x}</th>`).join('')+'</tr>';$('tb2').innerHTML=D.rows.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map((v,i)=>`<td data-h="${D.h[i+1]}: ">${v}</td>`).join('')}</tr>`).join('')}
+function versions(d,v){$('vers').innerHTML='<span>Flat pack version</span>'+VERS[d].map((x,i)=>`<button data-v="${i}" aria-pressed="${i===v}">${x[0]}</button>`).join('')}
+words('back');versions('back',0);
+// strain ramp: gray while it's fine, then one warm hue that darkens; 1,000 to 2,000 is the range used as the capacitor limit
+const STEPS=[[0,'#bdb8ae','under 1,000'],[1000,'#f6b26b','1,000'],[2000,'#dd5a22','2,000'],[3000,'#8f1509','over 3,000']];
+$('ramp').innerHTML=STEPS.map(s=>`<span><i style="background:${s[1]}"></i>${s[2]}</span>`).join('');
+const RC=STEPS.map(s=>new THREE.Color(s[1]));
+const ramp=(v,o)=>{const x=Math.max(0,Math.min(2.999,v/1000-.5)),i=Math.floor(x);return o.lerpColors(RC[i],RC[i+1],x-i)};
+const COL={cup:'#7f97ab',lid:'#9fb0bf',bumper:'#e2934c',holder:'#6d6a66',cells:'#d9cfa6',parts:'#3a3a3a',board:'#ffffff',seal:'#b8321a',other:'#a7a29a'}, HIT='#7a1fd0';
+async function inflate(s){const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()}
+const got=[0,0], SIZE=[2756828,4229268];
+async function load(f,k){const r=await fetch(f);if(!r.ok)throw Error(f);const rd=r.body.getReader(),c=[];for(;;){const {done,value}=await rd.read();if(done)break;c.push(value);got[k]+=value.length;if($('prog'))$('prog').value=Math.min(.95,(got[0]+got[1])/(SIZE[0]+SIZE[1]))}
+ const R=JSON.parse(await new Blob(c).text()),q=n=>R.find(x=>x.k===n),h=q('head'),tr=q('tri'),tb=await inflate(tr.d);
+ const D={...h,hist:q('hist'),events:q('events').list,tri:tr.w===2?new Uint16Array(tb):new Uint32Array(tb),ref:new Int16Array(await inflate(q('ref').d)),fr:[],st:[]};
+ let p=new Int16Array(h.n*3);for(const x of R.filter(x=>x.k==='frame')){const d=new Int16Array(await inflate(x.d)),n=new Int16Array(p.length);for(let i=0;i<n.length;i++)n[i]=p[i]+d[i];D.fr.push(n);p=n;D.st.push(new Uint8Array(await inflate(x.s)))}
+ return D}
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim(), probe=document.createElement('i');document.body.append(probe);
+const color=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+const ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.localClippingEnabled=true;ren.setScissorTest(true);
+const cam=new THREE.PerspectiveCamera(28,1,1,2000),ctl=new OrbitControls(cam,$('stage'));ctl.enablePan=false;ctl.minDistance=25;ctl.maxDistance=600;
+// solid-looking cut faces: the inside of each closed part is painted flat. bias pulls it toward the viewer (never past the cut), so a wall the cell presses into doesn't show through it
+const capMat=(c,vc,bias)=>new THREE.ShaderMaterial({side:THREE.BackSide,vertexColors:vc,uniforms:{col:{value:c},pl:{value:new THREE.Vector4()},cx:{value:0},bias:{value:bias}},vertexShader:`varying vec3 p;varying float wx;varying vec3 k;void main(){vec4 w=modelMatrix*vec4(position,1.);wx=w.x;vec4 v=viewMatrix*w;p=v.xyz;k=${vc?'color':'vec3(1.)'};gl_Position=projectionMatrix*v;}`,fragmentShader:`uniform vec3 col;uniform vec4 pl;uniform float cx,bias;uniform mat4 projectionMatrix;varying vec3 p;varying float wx;varying vec3 k;void main(){if(wx>cx)discard;float f=clamp(-pl.w/dot(pl.xyz,p),0.,1.),g=1.-bias/length(p);vec3 q=p*(bias>0.?max(f,g):1.);vec4 c=projectionMatrix*vec4(q,1.);gl_FragDepth=clamp(c.z/c.w*.5+.5,0.,1.);gl_FragColor=vec4(col*k,1.);
+#include <colorspace_fragment>
+}`});
+class Pack{constructor(D){this.D=D;this.sc=new THREE.Scene();this.pos=new Float32Array(D.n*3);this.m={};
+  this.sc.add(new THREE.HemisphereLight(0xffffff,0x8a8378,1.9));const l=new THREE.DirectionalLight(0xffffff,2.2);l.position.set(80,160,120);this.sc.add(l);
+  const fl=new THREE.Mesh(new THREE.BoxGeometry(150,3,150),new THREE.MeshLambertMaterial({color:'#8b8378'}));fl.position.y=-1.5;this.sc.add(fl);this.floor=fl;
+  const at=this.at=new THREE.BufferAttribute(this.pos,3);at.setUsage(THREE.DynamicDrawUsage);const hit=new Set(D.events.map(e=>e.p));
+  this.col=new Float32Array(D.n*3).fill(1);this.ca=new THREE.BufferAttribute(this.col,3);
+  for(const [n,a,c] of D.parts){const g=new THREE.BufferGeometry();g.setAttribute('position',at);g.setIndex(new THREE.BufferAttribute(D.tri.subarray(a*3,(a+c)*3),1));const b=n==='board';if(b)g.setAttribute('color',this.ca);
+   const kind=hit.has(n)?HIT:COL[n]||(/^[CLUQR]\d/.test(n)?COL.parts:COL.other);const o=new THREE.Group();
+   for(const back of [0,1]){const M=back?new THREE.MeshBasicMaterial({color:kind,side:THREE.BackSide,vertexColors:b}):new THREE.MeshLambertMaterial({color:kind,flatShading:true,vertexColors:b,side:THREE.FrontSide});if(back&&!b)M.color.multiplyScalar(.82);const s=new THREE.Mesh(g,M);s.frustumCulled=false;if(back){s.userData.plain=M;s.userData.cap=capMat(new THREE.Color(kind).multiplyScalar(b?1:.86),b,n==='cells'?4:0)}o.add(s)}
+   this.sc.add(o);this.m[n]=o}
+  let x0=1e9,x1=-1e9;for(let i=0;i<D.n;i++){x0=Math.min(x0,D.ref[i]);x1=Math.max(x1,D.ref[i])}this.len=(x1-x0)/200;this.c=new THREE.Color()}
+ set(t){const D=this.D,T=D.t;let i=0;while(i<T.length-2&&T[i+1]<=t)i++;const f=Math.max(0,Math.min(1,(t-T[i])/(T[i+1]-T[i]))),a=D.fr[i],b=D.fr[i+1],n=D.n,p=this.pos,r=D.ref;
+  for(let k=0;k<3;k++)for(let j=0;j<n;j++){const q=k*n+j;p[j*3+k]=r[q]/200+(a[q]+(b[q]-a[q])*f)/500}this.at.needsUpdate=true;
+  const sa=D.st[i],sb=D.st[i+1];for(let j=0;j<D.ns;j++){ramp((sa[j]+(sb[j]-sa[j])*f)*25,this.c);const q=(D.strain0+j)*3;this.col[q]=this.c.r;this.col[q+1]=this.c.g;this.col[q+2]=this.c.b}this.ca.needsUpdate=true}
+ where(n){const p=this.D.parts.find(q=>q[0]===n);if(!p)return null;const v=new THREE.Vector3(),b=new THREE.Box3();for(let i=p[1]*3;i<(p[1]+p[2])*3;i++){const j=this.D.tri[i],N=this.D.n,r=this.D.ref;b.expandByPoint(v.set(r[j]/200,r[N+j]/200,r[2*N+j]/200))}return b.getCenter(new THREE.Vector3())}}
+let P=[],t=0,playing=false,mode='cut',dirty=true,tmax=3;
+const MODES={whole:'Whole pack',cut:'Cut open',close:'Close-up of the hit',board:'Board only'};
+$('modes').innerHTML=Object.entries(MODES).map(([k,n])=>`<button data-m="${k}" aria-pressed="false">${n}</button>`).join('');
+const narrow=()=>$('stage').clientWidth<700;
+function setMode(m){mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+ P.forEach((p,i)=>{const cx=p.cx=m==='close'?p.near.x:m==='cut'?p.near.x:0;for(const [n,o] of Object.entries(p.m)){const shell=/cup|lid|bumper|seal|holder|other|cells/.test(n);o.visible=m!=='board'||!shell;for(const s of o.children){if(s.userData.cap){s.material=(m==='cut'||m==='close')?s.userData.cap:s.userData.plain;if(s.material===s.userData.cap)continue}s.material.clippingPlanes=(m==='cut'||m==='close')?[p.plane]:[];s.material.needsUpdate=true}}p.plane.constant=cx;p.floor.visible=m!=='board';p.focus=m==='close'?p.near.clone():m==='board'?p.mid.clone():new THREE.Vector3(m==='cut'?cx:0,p.h/2,0)});
+ ctl.target.set(0,0,0);const s=narrow()?1:1.08;cam.position.set(...({whole:[210,120,190],cut:[182,22,0],close:[82,12,0],board:[115,-110,95]})[m]).multiplyScalar(s);ctl.update();dirty=true}
+function draw(){const w=$('stage').clientWidth,h=$('stage').clientHeight,n=narrow();ren.setSize(w,h,false);
+ const N=P.length;$('ta').hidden=N<2;P.forEach((p,i)=>{const vw=n?w:w/N,vh=n?h/N:h,x=n?0:i*vw,y=n?(N-1-i)*vh:0;ren.setViewport(x,y,vw,vh);ren.setScissor(x,y,vw,vh);ren.setClearColor(new THREE.Color(color('--stage')));
+  p.sc.position.copy(p.focus).multiplyScalar(-1);p.plane.constant=p.cx-p.focus.x+ (0);cam.aspect=vw/vh;cam.fov=vw<vh*1.05?34:28;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  const wx=p.plane.constant,nv=new THREE.Vector3(1,0,0).transformDirection(cam.matrixWorldInverse),pv=new THREE.Vector3(wx,0,0).applyMatrix4(cam.matrixWorldInverse),W=-nv.dot(pv);for(const o of Object.values(p.m))for(const s of o.children)if(s.userData.cap){const u=s.userData.cap.uniforms;u.pl.value.set(nv.x,nv.y,nv.z,W);u.cx.value=wx}
+  ren.render(p.sc,cam);
+  const e=p.D.events.filter(e=>t>=e.t).map(e=>e.s).filter(Boolean),el=p.k?$('tb'):$('ta');el.innerHTML=(p.k?'Flat pack':"Today's pack")+(t>p.D.t.at(-1)+.01?`<small style="color:var(--soft)">Simulation ends at ${p.D.t.at(-1).toFixed(1)} ms</small>`:'')+(e.length?`<small>${e.join('<br>')}</small>`:'');el.style.left=(n?10:i*w/N+10)+'px';el.style.top=(n?i*h/N+10:10)+'px'})}
+function go(v,ui=true){t=Math.max(0,Math.min(tmax,v));P.forEach(p=>p.set(Math.min(t,p.D.t.at(-1))));if(ui)$('time').value=t/tmax*1000;$('clock').textContent=t.toFixed(2)+' ms';const c=$('cur');if(c){const x=X(t);c.setAttribute('x1',x);c.setAttribute('x2',x)}dirty=true}
+let X=v=>v;
+function plot(){const s=$('plot'),w=s.clientWidth,h=s.clientHeight,L=42,R=14,B=34,U=26,mx=Math.ceil(Math.max(...P.map(p=>Math.max(...p.D.hist.floor)))+.4);X=v=>L+v/tmax*(w-L-R);const Y=v=>h-B-v/mx*(h-B-U);let o='';
+ for(let v=0;v<=mx;v+=mx>5?2:1)o+=`<line x1="${L}" x2="${w-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--hair)"/><text x="${L-8}" y="${Y(v)+5}" text-anchor="end">${v}</text>`;
+ for(let v=0;v<=tmax+1e-6;v+=.5)o+=`<text x="${X(v)}" y="${h-10}" text-anchor="${v>tmax-.2?'end':'middle'}">${v?v+' ms':0}</text>`;o+=`<text x="${L}" y="16">Force, kN</text>`;
+ P.forEach((p,i)=>{const f=p.D.hist.floor,T=p.D.hist.t,c=p.k?'var(--flat)':'var(--today)';o+=`<path d="M${T.map((q,j)=>X(q).toFixed(1)+' '+Y(f[j]).toFixed(1)).join('L')}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`;const k=f.indexOf(Math.max(...f)),x=X(T[k]);o+=`<circle cx="${x}" cy="${Y(f[k])}" r="4.5" fill="${c}" stroke="var(--panel)" stroke-width="2"/><text class="n" x="${x+10}" y="${Y(f[k])-2}">${p.k?'Flat pack':"Today's pack"}, ${f[k].toFixed(1)} kN</text>`});
+ o+=`<line id="cur" y1="${U}" y2="${h-B}" stroke="var(--ink)" stroke-width="1.5"/>`;s.innerHTML=o;go(t,false)}
+let last=0;function loop(n){const d=Math.min(60,n-last);last=n;if(playing){go(t+d/1000*tmax/14);if(t>=tmax){playing=false;$('play').textContent='Replay'}}if(dirty&&P.length){dirty=false;draw()}requestAnimationFrame(loop)}
+const HOT=[['C534','C531'],['C421','C556'],['L401'],['board']];
+function make(d,i,k=1){const p=new Pack(d);p.plane=new THREE.Plane(new THREE.Vector3(-1,0,0),0);p.k=k;p.near=HOT[i].map(n=>p.where(n)).find(Boolean)||new THREE.Vector3(0,25,0);p.mid=p.where('board');let y=0;for(let j=0;j<d.n;j++)y=Math.max(y,d.ref[d.n+j]);p.h=y/200;return p}
+const stop=()=>{playing=false;$('play').textContent='Play'}, pk=p=>{const f=p.D.hist.floor;return p.D.hist.t[f.indexOf(Math.max(...f))]};
+function moments(){const M=[[0,'First contact'],...P.map(p=>[pk(p),p.k?"Flat pack's peak force":"Today's peak force"]),...P.flatMap(p=>p.D.slap||[]),...P.flatMap(p=>p.D.events.filter(e=>e.s).map(e=>[Math.min(e.t+.12,p.D.t.at(-1)),e.s]))].sort((a,b)=>a[0]-b[0]);$('moments').innerHTML=M.map(m=>`<button data-t="${m[0]}">${m[1]}</button>`).join('')}
+const kept={};let ver=0,drop='back',busy=false;
+async function show(d,v){if(busy)return;const [,file,hot,marks]=VERS[d][v],key=d+v,T=TODAY[d],tk='T'+d;if(!kept[key]||T&&!kept[tk]){const b=document.querySelector(d===drop?`[data-v="${v}"]`:`[data-d="${d}"]`),w=b.textContent;b.textContent='Loading';busy=true;try{if(T&&!kept[tk]){kept[tk]=make(await load(T[0],0),T[1],0);kept[tk].D.slap=T[2]}if(!kept[key]){kept[key]=make(await load(file,1),hot);kept[key].D.slap=marks}}catch(e){b.textContent='Failed, tap to retry';return}finally{busy=false}b.textContent=w}
+ const ch=d!==drop;drop=d;ver=v;P=T?[kept[tk],kept[key]]:[kept[key]];versions(d,v);document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===d));
+ words(d);tmax=Math.max(...P.map(p=>p.D.t.at(-1)));moments();setMode(mode);go(ch?0:t);plot()}
+try{const D=await Promise.all([load(TODAY.back[0],0),load(VERS.back[0][1],1)]);kept.Tback=make(D[0],TODAY.back[1],0);kept.Tback.D.slap=TODAY.back[2];kept.back0=make(D[1],VERS.back[0][2]);kept.back0.D.slap=VERS.back[0][3];await show('back',0);
+ $('moments').onclick=e=>{const b=e.target.closest('button');if(b){stop();go(+b.dataset.t)}};$('vers').onclick=e=>{const b=e.target.closest('button');if(b){stop();show(drop,+b.dataset.v)}};$('drops').onclick=e=>{const b=e.target.closest('button');if(b){stop();if(b.dataset.d!==drop)show(b.dataset.d,0)}};
+ $('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};$('wait').remove();
+ $('time').oninput=e=>{stop();go(e.target.value/1000*tmax,false)};$('play').onclick=()=>{if(t>=tmax-.001)go(0);playing=!playing;$('play').textContent=playing?'Pause':'Play'};ctl.addEventListener('change',()=>dirty=true);
+ const ro=new ResizeObserver(()=>{dirty=true;plot()});ro.observe($('stage'));ro.observe($('plot'));const mo=new MutationObserver(()=>dirty=true);mo.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>dirty=true);
+ requestAnimationFrame(loop);window.__r={go,setMode,show,ready:1}}catch(e){console.error(e);$('wmsg').textContent="The replay didn't load. Reload the page to try again.";$('prog').remove()}
+</script></body></html>
