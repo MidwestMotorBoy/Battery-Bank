@@ -380,3 +380,15 @@ The solver stopped at 2.15 ms with the pack still going down at 0.6 m/s, so all 
 - Now 48.6 x 105.5 x 91.4 mm, about 427 g.
 
 Linear strength model (`lidfe.py`, 1,014 N from three cells, no floor, no bumpers, compare only): opening across the ports 1.25 mm before, closed now apart from the play. Lid's free corner 3.3 before, 2.8 now. The hook carries about 630 N.
+
+## Port end, both packs, 1 m (2026-12-24, simulated, PA12, corrected board)
+| | Today's pack | 2aacb42 |
+|---|---|---|
+| Floor | 2.0 kN | 2.2 kN |
+| Cells | 701 to 723 g | 613 to 618 g |
+| Board | 1,288 g | 855 g |
+| Board strain, highest / worst 1 % | 2,248 / 1,032 microstrain | 3,034 / 466 microstrain |
+| Ceramics above 1,000 | 0 (highest 878) | 0 (highest 435) |
+| Least gap between cells | 0.80 mm, still closing slowly at the end | 0.70 mm |
+
+Close on this end. The flat pack's strain peak is one spot at the board's edge by the ports, where it presses on the lid. Lid opening of today's pack was not measured.
