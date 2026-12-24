@@ -242,3 +242,26 @@ Cost: in a side hit the core moves 0.1 mm further before the cup catches it.
 
 ## Faster solver settings: not used (2026-12-23)
 Today's pack onto its back again in single precision: floor force, cell and board jolt within 0.3 %, worst 1 % strain within 0.4 %, gaps within 0.03 mm. C434, one of the parts we watch most, came out 5.6 % higher (2,700 against 2,556 µε), and the limit set beforehand was 5 %. So all drops stay in double precision. It costs about five hours overnight. It also shows that a single part's strain is only good to about 5 %.
+
+## Flat pack 3a152bb, 1 m onto the board side (2026-12-23, simulated, PA12, corrected board, pegs and caps)
+| | 2577626 (old board model, glued screws) | 3a152bb |
+|---|---|---|
+| Peak force on the floor | 2.5 kN | 2.7 kN |
+| Peak g, cells / board | 662-717 / 979 | 668-800 / 731 |
+| Board strain, worst 1 % / single peak | 4,082 / 6,201 | 1,569 / 2,198 microstrain |
+| Same without 4 mm round the slots | 3,657 / 5,322 | 1,013 / 1,687 microstrain |
+| Ceramics above 1,000 / 2,000 microstrain, of 111 | 111 / 78 | 0 / 0 (worst C111 900) |
+| C431 / C434 | 3,752 / 3,952 | 690 / 650 microstrain |
+| Parts reaching the front wall | 15 | 0 |
+| Lid opening, worst 1 % / peak | 0.12 / 0.17 mm | 0.13 / 0.16 mm |
+
+Everything changed between the two columns counts, the board model too, so the gain is not from the mount alone. Mount: caps 119 N upper and 95 N lower at most, dots 35 N each, wall never reaches a peg, ports move -0.03 to +0.26 mm.
+
+Found, and what was done:
+- The two middle cells hit each other at 1.33 ms with 980 N. 3a152bb had no strips between the cells; 7f80a74 has them, next drop.
+- Upper pegs came within 0.01 mm of a cell (0.46 at the start). The buttons' tails started at 0.13 mm. They are now shorter: 0.46 mm.
+- L201 came within 0.12 mm of the corner of a wall pad. The pad is cut short there: 0.98 mm at rest, before 0.82.
+
+Weight: back wall, ribs and lid carry little in this direction (p99 8, 17, 22 MPa; PA12 yields near 40 to 48). Decide after the back, narrow-side, port-end and corner drops.
+
+Next drops: board side with 7f80a74, board side with real screws (e490808), back, narrow side, port end, corner, then today's pack on its board side.

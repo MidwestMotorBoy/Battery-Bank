@@ -15,7 +15,7 @@ RING=.25                     # recess in the holder plates for a 0.2 mm insulati
 ob=lambda y,z,hy,hz,r:rrect(y-hy,y+hy,z-hz,z+hz,r)
 def button(y,z):
     c=lambda r:CS.circle(r,48).translate((y,z)); xp=XB-NUTP
-    return U(px_(ob(y,z,SHK,SHK,.6),xp-.1,XF+.1),MF.batch_hull([px_(ob(y,z,BRB,BRZ,.5),xp-.35,xp-.05),px_(ob(y,z,.6,.5,.4),22.5,22.51)]),
+    return U(px_(ob(y,z,SHK,SHK,.6),xp-.1,XF+.1),MF.batch_hull([px_(ob(y,z,BRB,BRZ,.5),xp-.35,xp-.05),px_(ob(y,z,.7,.55,.4),22.85,22.86)]),
         px_(c(CAPR),XF+.01,XIN-.3),MF.batch_hull([px_(c(CAPR),XIN-.31,XIN-.3),px_(c(CAPR-.4),XIN+CRUSH-.01,XIN+CRUSH)]))
 def buttons(): return U(*[button(y,z) for y,z in S.CUP_PEGS])
 def columns(free=False):     # printed with the floor pad; free = as printed, before the board squeezes them
@@ -65,7 +65,7 @@ def mholder(top):
         h=h-colholes()
     return h
 def wallpads():              # small pads that bring the stepped-out front wall back to the caps
-    return U(*[MF.batch_hull([px_(rect(y-2.9,y+2.9,z-3.,z+3.),XIN,XIN+.01),px_(rect(y-4.6,y+4.6,z-4.7,z+4.7),XIN+1.65,XIN+1.75)]) for y,z in S.CUP_PEGS])
+    return U(*[MF.batch_hull([px_(rect(y-2.9,y+2.9,z-3.,z+3.),XIN,XIN+.01),px_(rect(y-4.6,y+4.6,z-4.7,z+4.7),XIN+1.65,XIN+1.75)]) for y,z in S.CUP_PEGS])-box(XIN-1,XIN+3,-14,-11.,8,20)      # cut short beside L201: in a board-side drop it came within 0.12 mm of the corner of this pad
 def mcup(): return U(cup2(),wallpads()^U(pz(fsh,0,99),panel()[0]))
 XR=XIN+PANEL+.3; DOTX=29.38-.1; DOTR,DOTB=4.,2.2      # tip of the dots: 0.1 mm of light squeeze on the inductors. Ball radius and body radius
 def dots():                  # TPU, printed with the cup into its pockets over L501 and L401. Round tips: soft where they first touch, so a tolerance of a few 0.1 mm only adds a few N, and stiffer the harder the board pushes. 45 deg underside, no support
