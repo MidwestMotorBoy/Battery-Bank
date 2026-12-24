@@ -348,4 +348,7 @@ The upper nuts came within 0.09 mm of a cell (0.16 at the start), the lower ones
 - Open: the cup's rim beside the top bumper (x 8 to 13, y 49, z 74 to 75) dents: 2.7 mm3 above 10 % plastic strain, 0.4 mm3 above 20 %. The rim carries the main seal, so this needs a look once the corner drop is in.
 - Energy balance 15.5 %, so trust this side less than the others.
 
-Next drops: 2aacb42 on its port end and corner, then today's pack on its port end, corner and board side, and its back again with contact between all cells.
+## Flat pack 2aacb42, 1 m onto the port end (2026-12-24, simulated, PA12, corrected board)
+2.2 kN on the floor, cells 613 to 618 g, board 855 g. Board strain 466 microstrain for the worst 1 %; the highest is 3,034 on two elements at the board's port-end edge. No ceramic above 435. Cells stay 0.70 mm apart. The USB shells move out 0.44 mm and stay 4.4 mm off the floor, the lid 1.6 mm. No cable plugged in. Energy balance 0.8 %. No comparison with today's pack yet.
+
+Next drops: 2aacb42 on a corner, then today's pack on its port end, corner and board side, and its back again with contact between all cells.
