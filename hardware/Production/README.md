@@ -17,7 +17,7 @@ The dev board was skipped on 2026-10-18, so P0 is the first build (gauge trainin
 
 The current design is in `docs/spec.md`, which wins where this file disagrees. The sections below are a dated design log: the newest entries (2026-10-28 to 2026-11-10) come right after the tools table, the older ones follow. Sections that a later decision replaced say so and are kept as history. In short, as of 2026-11-13:
 
-- **Cells:** four BAK N21700CX-65E (6500 mAh) in 4S1P, 14.0 V nominal, 91 Wh (since 2026-10-23; the FEB 21700G section below is history).
+- **Cells:** four Linkdata INR21700S-70P (7000 mAh) in 4S1P, 14.0 V nominal, 98 Wh (since 2026-12-24, no board change; BAK N21700CX-65E from 2026-10-23; the FEB 21700G section below is history).
 - **Enclosure:** the MJF PA12 cup, vented by a 12 mm ePTFE patch on the cap since 2026-10-31 (no hole in the cup or label; the side tray, its aluminium cover and the top-cap tube are retired; their outputs were removed on 2026-10-29 and are in git history at `5cf521e`).
 - **Loss cuts:** Q101/Q102 BSC007N04LS6, a 9 V gate drive per port (U406/U506), L401/L501 XGL7030-332 at 500 kHz.
 - **Late part swaps:** L402/L502 ABC EHE05023R3MFB (2.0 mm, since 2026-10-30), D401/D501 Maxinmicro TVS2200DRVR C55616459 and C421/C456/C521/C556 KEMET T593V686M035APE070 (both 2026-10-31).

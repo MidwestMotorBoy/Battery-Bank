@@ -1,0 +1,165 @@
+# P0 board 1: current calibration (charge direction), 2026-12-20 ~01:45Z
+# Logan's decision card 01:36Z (2.0 A ~30 s, 14.6 V max, OCP 2.5 A) and PC permission for this run.
+# CUVC alone (SafetyStatus 0x4000) tolerated during 2 A: untrained Ra table, grid 14 = 658 mOhm.
+# Raw run output:
+  start                          CHG 0 DSG 0 cells (3456, 3455, 3455, 3457) PACK 13825 | gauge     0 mA | supply 13.825 V     0.0 mA | T [21.4, 20.7, 20.5, 20.6, 21.0] | S 0x0 PF 0x0
+  before {'CC Gain': 3.5842199325561523, 'Capacity Gain': 1069035.25, 'CC Offset': 159, 'Board Offset': -133}
+  DSG on, CHG off, supply 14.6 V CHG 0 DSG 1 cells (3458, 3455, 3455, 3456) PACK 14594 | gauge     0 mA | supply 14.599 V     0.0 mA | T [21.4, 20.7, 20.4, 20.6, 20.9] | S 0x0 PF 0x0
+  board draw from PACK: 0.00 mA
+  supply set: 14.600 V 02.0000 A, OCP 02.5000 OVP 17.200
+  2 A, before cal                CHG 1 DSG 1 cells (3545, 3567, 3569, 3562) PACK 14300 | gauge  2022 mA | supply 14.453 V  1999.4 mA | T [21.5, 20.7, 20.4, 20.5, 21.0] | S 0x4000 PF 0x0
+  pre-check: reference 1999.2 mA, uncalibrated gauge 2020.7 mA (+1.07 %), 5.7 s at 2 A
+  cal current: {'written': {'CC Gain': 3.5608791322965714, 'Capacity Gain': 1062073.5707890356}, 'reference_ma': 1999.2333333333333, 'after_ma': 2008.75, 'error_pct': 0.4760158060589885}
+  2 A, after cal                 CHG 1 DSG 1 cells (3566, 3587, 3589, 3582) PACK 14378 | gauge  2007 mA | supply 14.530 V  1999.5 mA | T [21.6, 20.7, 20.4, 20.5, 21.0] | S 0x4000 PF 0x0
+  verify 2 A: reference 1999.5 mA (cal used 1999.2), gauge after cal 2008.8 mA (+0.48 %)
+  end: Mfg 0x0000 Op 0x00006181 Safety 0x0 PF 0x0 gauge 0 mA; supply output ON set 13.934 V 00.1000 A OCP 00.2000 OVP 17.200 meas (13.934, 0.0); load input 0
+  end state                      CHG 0 DSG 0 cells (3481, 3481, 3481, 3482) PACK 13931 | gauge     0 mA | supply 13.934 V     0.0 mA | T [21.5, 20.7, 20.4, 20.5, 21.0] | S 0x0 PF 0x0
+  dump saved; bytes differing from board1-cal-df.bin: 0x4006 0x4007 0x4008 0x400a 0x400b 0x400c
+  Traceback (most recent call last):
+    File "C:\Users\Logan\AppData\Local\Temp\claude\s\137296561434\scratchpad\calI2.py", line 65, in <module>
+      toggle("CHG", 0); t_end = time.time(); sup.set(14.6, 0.1); sup.protect(17.2, 0.2)
+                                                                 ^^^^^^^^^^^^^^^^^^^^^^
+    File "C:\Users\Logan\Documents\BatteryBank\tools\gauge\monolith_gauge\instruments.py", line 123, in protect
+      raise InstrumentError(f"supply protection did not read back: OVP {got_v} V "
+  monolith_gauge.instruments.InstrumentError: supply protection did not read back: OVP 17.2 V (on), OCP 2.5 A (on)
+Result: CC Gain 3.58422 -> 3.56088 (-0.65 %), Capacity Gain 1069035.25 -> 1062073.57.
+  Reference = supply's measured current minus board draw from PACK (0.0 mA): 1999.2 mA.
+  Gauge before 2020.7 mA (+1.07 %), right after the write 2008.8 mA (+0.48 %, an 8-sample
+  average that still includes readings from before the new gain settled).
+  Dump vs board1-cal-df.bin: only 0x4006-0x4008 (CC Gain) and 0x400A-0x400C (Capacity Gain) changed.
+The script then stopped on a supply readback (OCP read 2.5 A right after it was set to 0.2 A;
+  the end-state set read back 0.2 A), so the CUVC clear timing, the 0 A / 100 mA checks and the
+  supply-sink test did not run. CUVC was clear (SafetyStatus 0) at the end-state read, about 6 s
+  after the current stopped. End: FETs off, Mfg 0x0000, PF 0, gauge 0 mA, supply ON 13.934 V /
+  0.1 A, OCP 0.2 A, OVP 17.2 V, load input off.
+
+# Follow-up checks, 2026-12-20 ~01:48Z (nothing written to the gauge). Raw output:
+  start                          CHG 0 DSG 0 cells (3473, 3473, 3473, 3474) PACK 13932 | gauge     0 mA | supply 13.933 V    0.00 mA | T [21.5, 20.7, 20.5, 20.6, 21.0] | S 0x0 PF 0x0
+  supply OCP 00.2000 limit 00.1000
+  0 A: DSG on, CHG off, 14.6 V   CHG 0 DSG 1 cells (3473, 3472, 3472, 3473) PACK 14595 | gauge     0 mA | supply 14.599 V    0.00 mA | T [21.5, 20.7, 20.4, 20.5, 21.0] | S 0x0 PF 0x0
+  0 A: gauge avg 0.00 mA (min 0, max 0); supply 0.00 mA (board draw)
+  100 mA: both on, 14.6 V / 0.1 A CHG 1 DSG 1 cells (3478, 3478, 3478, 3479) PACK 13910 | gauge   109 mA | supply 13.917 V  100.00 mA | T [21.5, 20.7, 20.4, 20.5, 21.0] | S 0x0 PF 0x0
+  100 mA: reference 100.02 mA, gauge avg 109.20 mA (+9.18 mA)
+  sink test limit 5.0 mA (reads back 00.0050): gauge avg 5.71 mA (min 5, max 7), AvgCurrent 15 mA; supply 13.887 V, meter 5.00 mA (min 4.9, max 5.1)
+  end of 5.0 mA step             CHG 1 DSG 1 cells (3473, 3473, 3473, 3474) PACK 13885 | gauge     6 mA | supply 13.886 V    5.00 mA | T [21.5, 20.7, 20.4, 20.5, 21.0] | S 0x0 PF 0x0
+  sink test limit 2.0 mA (reads back 00.0020): gauge avg 2.57 mA (min 0, max 5), AvgCurrent 4 mA; supply 13.885 V, meter 2.11 mA (min 2.0, max 2.3)
+  end of 2.0 mA step             CHG 1 DSG 1 cells (3474, 3472, 3473, 3473) PACK 13883 | gauge     3 mA | supply 13.884 V    2.10 mA | T [21.4, 20.7, 20.4, 20.5, 20.9] | S 0x0 PF 0x0
+  sink test limit 1.0 mA (reads back 00.0010): gauge avg 1.25 mA (min 0, max 4), AvgCurrent 1 mA; supply 13.884 V, meter 0.00 mA (min 0.0, max 0.0)
+  end of 1.0 mA step             CHG 1 DSG 1 cells (3473, 3472, 3472, 3473) PACK 13883 | gauge     0 mA | supply 13.883 V    0.00 mA | T [21.4, 20.7, 20.2, 20.5, 20.9] | S 0x0 PF 0x0
+  sink test limit 0.0 mA (reads back 00.0000): gauge avg -145.69 mA (min -147, max -144), AvgCurrent -142 mA; supply 13.830 V, meter 0.00 mA (min 0.0, max 0.0)
+  end of 0.0 mA step             CHG 1 DSG 1 cells (3463, 3461, 3461, 3463) PACK 13836 | gauge  -146 mA | supply 13.824 V    0.00 mA | T [21.5, 20.7, 20.2, 20.5, 20.9] | S 0x0 PF 0x0
+  Traceback (most recent call last):
+    File "C:\Users\Logan\AppData\Local\Temp\claude\s\137296561434\scratchpad\checks.py", line 71, in <module>
+      if chg: toggle("CHG", 0)
+              ^^^^^^^^^^^^^^^^
+    File "C:\Users\Logan\AppData\Local\Temp\claude\s\137296561434\scratchpad\checks.py", line 32, in toggle
+      if (chg if fet == "CHG" else dsg) != want: raise Stop(f"{fet} did not go {'on' if want else 'off'}")
+                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  Stop: CHG did not go off
+Notes:
+  The end-state CHG toggle read back "on" 0.8 s after the command, so the script stopped with the
+  supply still at 14.3 V / 0 mA (sinking ~146 mA) for about a minute. A re-read showed CHG had gone
+  off; I then set the supply to the cell sum and switched DSG off by hand.
+  Supply sink: with the limit at 1-5 mA and the setpoint above the pack the supply only sources its
+  limit (gauge +1.3 / +2.6 / +5.7 mA). With the limit at 0 mA it sinks ~146 mA like with output off.
+  100 mA check: gauge 109.2 mA vs supply 100.0 mA; 2 A: gauge ~2008 vs 1999.5 mA. Both are ~9 mA high,
+  within the UDP6942B's own current accuracy, so the load should cross-check the gain later.
+Final: both FETs off, Mfg 0x0000, Safety 0, PF 0, gauge 0 mA; supply ON 13.877 V (cell sum) / 0.1 A,
+  OCP 0.2 A, OVP 17.2 V; load input off.
+
+# Instruments-only cross-check, 2026-12-20 ~01:50Z: gauge FETs off, supply CV at the cell sum feeds the load (CC).
+  {'CC Offset': 159, 'Board Offset': -133, 'Coulomb Counter Offset Samples': 64, 'CC Auto Offset': 161, 'Deadband': 3, 'Coulomb Counter Deadband': 9, 'CC Gain': 3.5608792304992676, 'Capacity Gain': 1062073.625}
+  before: CHG 0 DSG 0 Safety 0x0 PF 0x0 Current 0 mA
+  supply set 13.881 V 02.3000 A, OCP 02.5000 | idle meas (13.88, 0.0)
+  load CC 100 mA: supply meter 97.0 mA, load meter 99.5 mA, supply-load -2.5 mA; load V 13.867, supply V 13.880; gauge Current [0, 0, 0, 0, 0]
+  load CC 500 mA: supply meter 496.1 mA, load meter 499.9 mA, supply-load -3.9 mA; load V 13.859, supply V 13.880; gauge Current [0, 0, 0, 0, 0]
+  load CC 2000 mA: supply meter 1997.1 mA, load meter 1999.6 mA, supply-load -2.5 mA; load V 13.830, supply V 13.880; gauge Current [0, 0, 0, 0, 0]
+  end: supply out ON set 13.881 V 00.1000 A, OCP 00.2000 OVP 17.200 meas (13.88, 0.0) | load input 0
+  after: CHG 0 DSG 0 Safety 0x0 PF 0x0 Current 0 mA
+  -> the UDP6942B meter reads 2.5-3.9 mA below the DL3021A at 0.1-2 A, so the cal reference (1999.2 mA) was about
+     2001.7 mA true: CC Gain is about 0.13 % low from that, negligible. The gauge's ~+6-7 mA excess at 100 mA is not explained by it.
+
+# Discharge check (Logan's card 01:51Z), ~01:55Z: FETs on, supply 14.3 V / 1 mA trickle, load CC. Raw output:
+  start                            CHG 0 DSG 0 cells (3470, 3470, 3469, 3470) PACK 13879 | gauge      0 mA | T [21.2, 20.6, 20.2, 20.4, 20.9] | S 0x0 PF 0x0
+  Board Offset -133 CC Offset 159 CC Gain 3.5608792304992676
+  supply now 14.300 V 00.0010 A
+  rest, 1 mA trickle               CHG 1 DSG 1 cells (3470, 3470, 3469, 3470) PACK 13873 | gauge      3 mA | T [21.4, 20.6, 20.2, 20.2, 20.9] | S 0x0 PF 0x0
+  rest reading 1.61 mA (range (0, 4))
+  100 mA discharge                 CHG 1 DSG 1 cells (3465, 3464, 3464, 3465) PACK 13847 | gauge    -97 mA | T [21.2, 20.6, 20.2, 20.2, 20.9] | S 0x0 PF 0x0
+    100 mA discharge: load 99.6 mA -> true -97.9 mA, gauge -94.2 mA (range (-97, -92)), gauge - true +3.7 mA; 2 A total 0 s
+  2 A discharge                    CHG 1 DSG 1 cells (3375, 3352, 3350, 3359) PACK 13364 | gauge  -1985 mA | T [21.4, 20.6, 20.2, 20.2, 20.9] | S 0x0 PF 0x0
+    2 A discharge: load 1999.6 mA -> true -1998.0 mA, gauge -1985.3 mA (range (-1986, -1984)), gauge - true +12.7 mA; 2 A total 11 s
+  offset NOT a simple 4-11 mA offset: +3.7 mA at 100 mA, +12.7 mA at 2 A
+  STOPPED: not a consistent offset: nothing written
+  end: Mfg 0x0000 Op 0x00006181 Safety 0x0 PF 0x0 gauge 0 mA; Board Offset -133; supply out ON set 13.829 V 00.1000 A OCP 00.2000 OVP 17.200 meas (13.829, 0.0); load input 0; reset False
+  end state                        CHG 0 DSG 0 cells (3456, 3456, 3456, 3457) PACK 13829 | gauge      0 mA | T [21.2, 20.6, 20.2, 20.2, 20.9] | S 0x0 PF 0x0
+  -> discharge error +3.7 mA at 100 mA and +12.7 mA at 2 A: fits gauge = 0.9953 x true + 3.2 mA, i.e. the
+     discharge direction reads 0.47 % low, which is the -0.65 % CC Gain change from the charge-direction
+     cal. With the old CC Gain (3.58422) discharge would read within ~0.2 %. Not a simple offset; Board
+     Offset left at -133, nothing written. Suspect: the supply's true CC-mode current at "2.000 A" was
+     ~1 % high (its meter reads ~setpoint in CC), so the charge-direction reference was off.
+
+# Supply CC accuracy, instruments only (load CV 13.0 V, gauge FETs off), ~01:58Z:
+  before: CHG 0 DSG 0 Safety 0x0 PF 0x0 Current 0 mA
+  load: CV CV 13.000 err 0,"No error"
+  supply CC 100 mA: supply meter 100.1 mA, load meter 102.0 mA, load - supply +1.9 mA (+1.92 %); V supply 13.005 load 12.992
+    gauge at 100 mA: CHG 0 DSG 0 Safety 0x0 PF 0x0 Current 0 mA
+  supply CC 500 mA: supply meter 499.7 mA, load meter 503.0 mA, load - supply +3.3 mA (+0.67 %); V supply 13.013 load 12.992
+    gauge at 500 mA: CHG 0 DSG 0 Safety 0x0 PF 0x0 Current 0 mA
+  supply CC 2000 mA: supply meter 1999.5 mA, load meter 2001.0 mA, load - supply +1.5 mA (+0.07 %); V supply 13.043 load 12.993
+    gauge at 2000 mA: CHG 0 DSG 0 Safety 0x0 PF 0x0 Current 0 mA
+  end: supply out ON set 13.847 V 00.1000 A, OCP 00.2000 OVP 17.200 meas (13.847, 0.0) | load CC input 0
+  after: CHG 0 DSG 0 Safety 0x0 PF 0x0 Current 0 mA
+  -> the supply's CC output is right (+1.5 mA at 2 A), so the charge-direction reference was good to ~0.1 %.
+     The gauge itself reads differently by direction: with the original CC Gain, charge +0.98 % at 2 A
+     (2020.7 vs ~2001) and +9 mA at 100 mA; discharge +0.02 % at 2 A and +3 mA at 100 mA.
+
+# Discharge-direction current calibration against the DL3021A (Logan's card 01:55Z), ~02:00Z. Raw output:
+  start                            CHG 0 DSG 0 cells (3462, 3462, 3462, 3462) PACK 13845 | gauge      0 mA | T [21.2, 20.6, 20.2, 20.4, 20.9] | S 0x0 PF 0x0
+  before {'CC Gain': 3.5608792304992676, 'Capacity Gain': 1062073.625, 'CC Offset': 159, 'Board Offset': -133}
+  supply now 14.300 V 00.0010 A
+  rest, 1 mA trickle               CHG 1 DSG 1 cells (3464, 3462, 3462, 3463) PACK 13842 | gauge      3 mA | T [21.4, 20.6, 20.2, 20.4, 20.9] | S 0x0 PF 0x0
+  rest reading 2.07 mA (range (0, 4))
+  2 A discharge, before cal        CHG 1 DSG 1 cells (3376, 3352, 3349, 3358) PACK 13364 | gauge  -1987 mA | T [21.4, 20.6, 20.2, 20.4, 20.9] | S 0x0 PF 0x0
+  pre-check: load 1999.7 mA -> reference -1997.6 mA, gauge -1985.7 mA (-0.60 %), 6.1 s at 2 A
+  cal current: {'CC Gain': 3.5655557698140887, 'Capacity Gain': 1063468.4322608744} reference -1997.6
+  read back {'CC Gain': 3.5655558109283447, 'Capacity Gain': 1063468.375} (-0.521 % vs factory)
+  2 A discharge, after cal         CHG 1 DSG 1 cells (3347, 3325, 3322, 3331) PACK 13253 | gauge  -1988 mA | T [21.5, 20.6, 20.2, 20.4, 21.0] | S 0x0 PF 0x0
+  verify 2 A (fresh): load 1999.7 mA (load during cal 1999.7) -> true -1997.6 mA, gauge -1988.0 mA, gauge - true +9.6 mA (-0.48 %)
+  2 A off after 27.5 s
+  100 mA discharge, after cal      CHG 1 DSG 1 cells (3428, 3427, 3426, 3428) PACK 13698 | gauge    -96 mA | T [21.5, 20.7, 20.2, 20.4, 21.0] | S 0x0 PF 0x0
+    100 mA discharge, after cal: load 99.6 mA -> true -97.5 mA, gauge -94.9 mA (range (-98, -89)), gauge - true +2.6 mA; 2 A total 0 s
+  rest reading after 0.80 mA (range (0, 3))
+  gauge - true: +2.6 mA at 100 mA, +9.6 mA at 2 A -> intercept about +2.3 mA
+  end: Mfg 0x0000 Op 0x00006181 Safety 0x0 PF 0x0 gauge 0 mA; CC Gain 3.5655558109283447, Capacity Gain 1063468.375, Board Offset -133; supply out ON set 13.742 V 00.1000 A OCP 00.2000 OVP 17.200 meas (13.741, 0.0); load input 0
+  end state                        CHG 0 DSG 0 cells (3438, 3437, 3436, 3437) PACK 13742 | gauge      0 mA | T [21.5, 20.7, 20.4, 20.4, 20.9] | S 0x0 PF 0x0
+  dump saved; bytes differing from board1-cal-current-df.bin: 0x4006 0x4007 0x4008 0x400a 0x400b
+  -> CC Gain 3.56088 -> 3.56556 (-0.52 % vs factory 3.58422), Capacity Gain 1062074 -> 1063468.
+     After the write the CAL-mode path matches the load, but normal-mode Current() still reads +9.6 mA
+     (0.48 %) less negative at 2 A, +2.6 mA at 100 mA. All runs together fit: gain now right, plus an
+     offset of about +9.7 mA at 2 A in both directions (smaller at 100 mA). See tools/gauge/README.md.
+
+# Factory current gain restored and verified (Logan's card 02:01Z), ~02:04Z. Raw output:
+  start                            CHG 0 DSG 0 cells (3443, 3441, 3441, 3442) PACK 13741 | gauge      0 mA | T [21.2, 20.5, 20.2, 20.4, 20.8] | S 0x0 PF 0x0
+  read back CC Gain 3.5842199325561523 Capacity Gain 1069035.25 | bytes 0x4006-0x400D dc6365405a7f8249 factory dc6365405a7f8249 | differ from current2 dump: 0x4006 0x4007 0x4008 0x400a 0x400b 0x400c
+  supply now 14.300 V 00.0010 A
+  rest, 1 mA trickle               CHG 1 DSG 1 cells (3443, 3441, 3441, 3442) PACK 13760 | gauge      0 mA | T [21.2, 20.5, 20.2, 20.4, 20.8] | S 0x0 PF 0x0
+  rest reading 2.07 mA (range (0, 4))
+  2 A discharge, factory gain      CHG 1 DSG 1 cells (3346, 3323, 3321, 3329) PACK 13248 | gauge  -1999 mA | T [21.2, 20.5, 20.2, 20.4, 20.9] | S 0x0 PF 0x0
+    2 A discharge, factory gain: load 1999.7 mA -> true -1997.6 mA, gauge -1998.6 mA (range (-2000, -1997)), gauge - true -1.0 mA; 2 A total 11 s
+  100 mA discharge, factory gain   CHG 1 DSG 1 cells (3424, 3423, 3423, 3424) PACK 13686 | gauge    -97 mA | T [21.4, 20.6, 20.2, 20.4, 20.9] | S 0x0 PF 0x0
+    100 mA discharge, factory gain: load 99.5 mA -> true -97.4 mA, gauge -95.0 mA (range (-98, -91)), gauge - true +2.4 mA; 2 A total 11 s
+  end: Mfg 0x0000 Op 0x00006181 Safety 0x0 PF 0x0 gauge 0 mA; supply out ON set 13.726 V 00.1000 A OCP 00.2000 OVP 17.200 meas (13.725, 0.0); load input 0
+  end state                        CHG 0 DSG 0 cells (3430, 3429, 3429, 3430) PACK 13726 | gauge      0 mA | T [21.4, 20.6, 20.2, 20.4, 20.9] | S 0x0 PF 0x0
+  calibration values differing from the factory dump:
+    Calibration / Voltage / Cell Gain: 12101 -> 12152
+    Calibration / Voltage / Pack Gain: 49669 -> 49491
+    Calibration / Voltage / BAT Gain: 48936 -> 49147
+    Calibration / Current Offset / CC Offset: 0 -> 159
+    Calibration / Current Offset / Board Offset: 0 -> -133
+    Calibration / Current Offset / CC Auto Config: 3 -> 7
+    Calibration / Current Offset / CC Auto Offset: 0 -> 161
+  -> CC Gain 3.58422 / Capacity Gain 1069035.25 back, bit-identical to board1-fresh-df.bin.
+     Discharge: -1.0 mA at 2 A (0.05 %), +2.4 mA at 100 mA. Final dump: board1-cal-final-df.bin.
+     CC Auto Config 3 -> 7 and CC Auto Offset 0 -> 161 were changed by the gauge itself (already in the
+     training dump; not in the training profile).

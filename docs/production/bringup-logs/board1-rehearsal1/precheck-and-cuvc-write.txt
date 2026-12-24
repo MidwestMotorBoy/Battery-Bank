@@ -1,0 +1,7 @@
+before: cells [3434, 3433, 3433, 3435] BAT 13711 PACK 13726 | I 0 mA | Tint 20.2 TS1-4 [19.4, 18.9, 19.1, 19.8] | CHG 0 DSG 0 Op 0x00006181 Safety 0x0 PF 0x0 Mfg 0x0000
+before: supply out ON set 13.726 V 00.1000 A OCP 00.2000 OVP 17.200 meas (13.725, 0.0) | load input False mode CC meas (13.714031, 0.0)
+Settings / Protection / Enabled Protections B before: 0x7F
+Settings / Protection / Enabled Protections B after:  0x3F  (OK)
+training profile diff: none
+after: cells [3434, 3434, 3433, 3435] BAT 13712 PACK 13727 | I 0 mA | Tint 20.2 TS1-4 [19.4, 18.9, 19.1, 19.8] | CHG 0 DSG 0 Op 0x00006181 Safety 0x0 PF 0x0 Mfg 0x0000
+after: supply out ON set 13.726 V 00.1000 A OCP 00.2000 OVP 17.200 meas (13.725, 0.0) | load input False mode CC meas (13.714031, 0.0)

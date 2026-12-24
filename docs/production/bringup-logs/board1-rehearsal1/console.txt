@@ -1,0 +1,3 @@
+[1/6] R0 preflight
+[2/6] R1 charge
+aborted: gauge not answering for 10 s in a charge (EV2400 WriteSMBusBlock(0x44) failed, status 8) | could not open the gauge FETs (EV2400 WriteSMBusBlock(0x44) failed, status 8)

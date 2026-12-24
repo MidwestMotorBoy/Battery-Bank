@@ -1,0 +1,24 @@
+{
+ "state": "aborted",
+ "reason": "gauge not answering for 10 s in a charge (EV2400 WriteSMBusBlock(0x44) failed, status 8) | could not open the gauge FETs (EV2400 WriteSMBusBlock(0x44) failed, status 8)",
+ "step_index": 1,
+ "step": "R1 charge",
+ "clock": 1797733917.5507658,
+ "wall": 1797733917.5507658,
+ "pid": 97580,
+ "pack_mv": 14343,
+ "current_ma": 2023,
+ "cells_mv": [
+  3571,
+  3591,
+  3593,
+  3588
+ ],
+ "temps_c": [
+  19.6,
+  19.0,
+  19.2,
+  20.0
+ ],
+ "rsoc": 0
+}

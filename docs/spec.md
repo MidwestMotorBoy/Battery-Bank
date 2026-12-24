@@ -1,17 +1,17 @@
 # Monolith Battery Bank: Current Design Spec
 
-Last updated 2026-11-13. This file is the single source of truth for the Monolith design; it replaces `docs/project/monolith-next-actions.md`. Update it when a decision changes.
+Last updated 2026-12-24 (cell change to the Linkdata 70P; the rest is as of 2026-11-13). This file is the single source of truth for the Monolith design; it replaces `docs/project/monolith-next-actions.md`. Update it when a decision changes.
 
 ## Overview
 
-Monolith is an ultralight 91 Wh backpacking power bank: four BAK N21700CX-65E cells in 4S1P, two identical bidirectional USB-C PD ports (100 W burst, about 40 W sustained), a BQ40Z50-R2 gauge, and a TI CC2340 Bluetooth LE MCU that talks to an iPhone app. The design of record is the production P0 board inside the MJF nylon "cup" enclosure. Nothing has been built or bench-tested yet, so every number here is a design value.
+Monolith is an ultralight 98 Wh backpacking power bank: four Linkdata INR21700S-70P cells in 4S1P, two identical bidirectional USB-C PD ports (100 W burst, about 40 W sustained), a BQ40Z50-R2 gauge, and a TI CC2340 Bluetooth LE MCU that talks to an iPhone app. The design of record is the production P0 board inside the MJF nylon "cup" enclosure. Nothing has been built or bench-tested yet, so every number here is a design value.
 
 This spec was first written from the repo's `master` at commit a490f98 (2026-10-21) and was last checked against `master` at 415007f (2026-11-12): the mechanical model, the schematic, `ordering/parts-tracker.csv` and the dated decisions. Where sources disagree, the newest one wins and the conflict is listed under Contradictions. In order of authority: the repo README and `hardware/Production/README.md` (10-21), `docs/firmware/charge-and-thermal-policy.md` (10-21), the `app` branch GATT spec (10-16), the project's `monolith-next-actions.md` (10-16), then older notes and memory.
 
 | Item | Current design |
 | --- | --- |
-| Energy | 91 Wh typical, 88.9 Wh minimum (about 93 Wh measured at 1 A), under the 100 Wh carry-on limit |
-| Pack voltage | 14.0 V nominal (4 × 3.5 V, BAK datasheet), 16.8 V full, 11.2 V floor (2.8 V per cell) |
+| Energy | 98 Wh typical (4 × 24.5 Wh as printed on the cells), 96 Wh rated, under the 100 Wh carry-on limit |
+| Pack voltage | 14.0 V nominal (4 × 3.5 V, printed on the cells), 16.8 V full, 11.2 V floor (2.8 V per cell) |
 | Ports | 2 × USB-C PD, each bidirectional, 5–20 V, up to 5 A |
 | Output | 100 W while the hottest cell NTC (the front cells' NTCs are on the board, over the gap filler) is at or below 44 °C, then a linear derate to about 40 W sustained |
 | Charging | Up to 4.55 A into the pack, following a temperature ramp. About 1.6 h from 5 % to 95 % on one 100 W charger at 25 °C (modelled) |
@@ -19,7 +19,7 @@ This spec was first written from the repo's `master` at commit a490f98 (2026-10-
 | Board | One 43.2 × 74.35 mm 6-layer board along one face of the cells. The layout is the script-built board on `master` (commit dd34285), which Logan chose as the design on 2026-11-13; the earlier hand-routed layout (approved 2026-10-30) is history (see Boards and enclosure) |
 | Enclosure | MJF PA12 cup with an O-ring bottom cap and TPU bumpers. No metal, no potting |
 | Size and mass | 60.9 × 52.7 × 95.5 mm, about 402.2 g (modelled 2026-11-13 with the parts of the script-built board, the same figure as with the hand-routed board on 2026-11-12; 399.6 g on 2026-10-31, before the 2026-11-03 cup ribs and the 2026-11-11 rail spines) |
-| Cost (estimate) | About $105 per board at 5 boards, about $165 per finished pack with the 65E cells |
+| Cost (estimate) | About $105 per board at 5 boards, about $205 per finished pack with the 70P cells at $19.78 each |
 
 ## System architecture
 
@@ -29,22 +29,22 @@ The gauge sits between the cells and a shared pack bus; each port's BQ25756 can 
 
 ## Cells and pack
 
-The pack is four BAK N21700CX-65E 6500 mAh cells in 4S1P, adopted on 2026-10-23 in place of the FEB 21700G (which was chosen on 10-21 over the EVE 58E and Tenpower 60XG). At the same mass the 65E has about a third of the FEB's AC resistance and about 1.5× its discharge rating. The cell figures come from BAK's product specification N21700CX-65E, version A/00, dated 2025-04-10 ([PDF hosted by Convoy](https://convoylight.com/uploads/72553/cart/resources/20250901/e7772d4426c2842dadb5e9466e077fbc.pdf)), with measured values from BatteryRealData via [diy500amp](https://diy500amp.com/products/bak-65e-21700-6500mah-25a-battery-high-capacity-energy-cell). A copy is in `datasheets/bak-n21700cx-65e.pdf`.
+The pack is four Linkdata INR21700S-70P 7000 mAh cells in 4S1P, adopted on 2026-12-24 (Logan) in place of the BAK N21700CX-65E, which replaced the FEB 21700G on 2026-10-23. Only published figures are used: Linkdata's one-page data sheet and [Mooch's bench test](https://www.e-cigarette-forum.com/threads/bench-test-results-linkdata-70p-40a-60a-7000mah-21700.996042/). Sources, the comparison with the 65E and every check made for the change are in [`research_notes/Linkdata 70P/`](../research_notes/Linkdata%2070P/README.md).
 
 | Item | Value |
 | --- | --- |
-| Capacity | 6500 mAh typical, 6350 mAh minimum (6584 mAh measured at 1 A); 3.5 V nominal; 22.75 Wh typical, 22.23 Wh minimum per cell |
-| Charge | 4.20 V. 4.25 V absolute. 3.175 A standard (0.5C), 12.7 A max (2C), 0–45 °C; surface ≤ 65 °C, recharge only once ≤ 45 °C. The datasheet has no temperature-stepped table (BAK supplies one on request), so firmware keeps the old FEB ramp, capped at 4.55 A, until it arrives |
-| Discharge | 19.05 A max (3C), −20–60 °C; surface ≤ 80 °C, resume once ≤ 60 °C. End voltage 2.5 V, absolute floor 2.0 V; floor used: 2.8 V per cell. Capacity ≥ 85 % at 0 °C and ≥ 80 % at −20 °C |
-| Resistance | AC ≤ 8 mΩ at 1 kHz; DC not specified (12–16 mΩ estimated, to measure) |
-| Size and mass | 21.7 × 71.0 mm max (reseller figures; the datasheet gives it only in a drawing), ≤ 75 g (300 g for four) |
-| Cycle life | ≥ 80 % at 501 cycles (0.5C charge / 1C discharge, 4.2–2.5 V) |
-| Price | $9.25–9.75 each, bare, no protection. Sold out at both US sellers on 10-23 |
+| Capacity | 7000 mAh typical, 6860 mAh rated (7156 and 7214 mAh measured by Mooch); 3.5 V nominal, 24.5 Wh. The one-page sheet says 3.6 V / 25.2 Wh, which would put the pack at 100.8 Wh: buy cells printed 3.5 V / 24.5 Wh |
+| Charge | 4.20 V. 7 A standard (1C), 14 A max (2C), cell surface −10 to 60 °C. No absolute maximum voltage or temperature-stepped table is published, so firmware keeps the ramp below (0–45 °C, capped at 4.55 A = 0.65C) |
+| Discharge | 40 A max (fan-cooled; Mooch rates it 30 A in still air), cell surface −30 to 80 °C. End voltage 2.5 V; floor used: 2.8 V per cell (the gauge's empty point since 2026-12-24; it was set to 3.0 V before). Usable at 1 A, modelled: 92 Wh, against 83 Wh at 3.0 V |
+| Resistance | AC ≤ 5.5 mΩ at 1 kHz (4.97 and 4.98 measured). DC ≤ 18 mΩ, 10 s at 1C (10.4 and 10.7 measured by Mooch) |
+| Size and mass | Ø21.35 ± 0.15 × 70.8 ± 0.2 mm, 70.8 ± 1.5 g (283 g for four) |
+| Cycle life | ≥ 60 % after 400 cycles at 7 A charge / 7 A discharge. Shorter than the 65E's rating (≥ 80 % after 501 at gentler currents); this pack's lower currents should help |
+| Price | $19.78 at CH-AmpX (in stock 2026-12-24), $22.95 at DIY500AMP; bare, no protection |
 
 - **Interconnect:** spot-welded pure nickel, with an AWithZ P20B (`docs/production/spot-welding.md`). Series strips 0.2 × 10 mm. **Every lead to the board is a wire (2026-10-24).** PACK− / PACK+ (option C): a 0.2 × 7 mm nickel pad welded to the cell, with an 18 AWG power wire (TE 100G0111-1.00-0, Zerohal 100G, 1.00 mm² 19/0.25 tinned copper, 1.69–1.80 mm OD, 125 °C, since 2026-10-31) into a Ø1.5 mm plated hole. **Sense leads (Logan, 2026-10-24):** the three cell taps (J109–J111) and the two Kelvin leads (J115 / J116) are 28 AWG XL-ETFE wires (TE 55A0111-28-9, the Spec 55 twin of M22759/32-28: 7/36 tinned copper, 0.64–0.74 mm OD, 150 °C, since 2026-10-31) into Ø0.8 mm plated holes in 1.5 × 1.4 mm pads. CELL1 and CELL3 wires solder to a short flat tongue on the top strips; the CELL2 wire solders to the middle of the bottom strip and runs in a 1.0 × 0.95 mm channel in the carrier's bottom frame. All wires are soldered to the nickel on the bench, then to F.Cu. No springs or connectors.
 - **Matching:** all four from one batch, within 10 mV and 1 mΩ (AC 1 kHz). Measure each diameter; the cup is designed to 21.85 mm.
 - **Carrier:** an MJF PA12 carrier holds the cells at 23.25 mm pitch, with webs between the front and back pairs. The board's heat goes into the two front cells, so those run hottest.
-- **Short circuit:** about 220–270 A from the cells' DC resistance (estimated at 12–16 mΩ, since BAK gives no DC figure), and up to about 370 A from the datasheet's ≤ 8 mΩ AC figure, which is closer to how a cell behaves in the first 100 µs of a short. It was 150–200 A with the FEB. This is why the protection FETs change to the BSC007N04LS6 (see Battery management and protection).
+- **Short circuit:** about 580 A at PACK_P with cells at their measured 5 mΩ AC (`research_notes/Linkdata 70P/short_circuit.py`). The BAK cells also measure about 5 mΩ, so they would have given about 565 A; the 400 A of the 10-23 study came from BAK's 8 mΩ limit. The protection parts stay as they are (see Battery management and protection).
 - **Future trial:** the carrier should accept a Molicel P60B/P60C later (lower resistance still; the short-circuit checks done for the 65E cover most of it).
 
 ## Battery management and protection
@@ -53,17 +53,17 @@ A TI BQ40Z50-R2 gauge is the pack's authority on cell voltage, current, temperat
 
 | Layer | What | Trips on |
 | --- | --- | --- |
-| 1. Gauge | BQ40Z50-R2 (SMBus 0x0B), BSC007N04LS6 CHG/DSG FETs, 1 mΩ 1206 shunt | COV 4.25 V per cell (TI default 4.30 V is past BAK's 4.25 V absolute limit), OTC 45 °C, UTC 0 °C, OTD 60 °C, OCC ≈ 5 A, OCD1 ≈ 12 A, OCD2 ≈ 14 A, CUV at ≥ 2.8 V per cell. Full P0 data-flash list: `docs/production/p0-bringup-and-training.md` section 3 |
-| 2. Hardware | BQ294700 per-cell OVP firing a TLC WSFB1514 15 A chemical fuse (F102) through Q104 | Cell overvoltage at 4.35 V ± 24 mV, independent of the gauge. Kept on 2026-11-07 although BAK's absolute limit is 4.25 V: it is TI's usual pairing for 4.2 V cells, the gauge COV at 4.25 V acts first, and the 4.25 V BQ294701 would nuisance-blow F102 (about 5 mV of margin at 60 °C). BQ294702 (4.30 V) and BQ294703 (4.325 V) fit the same footprint if this changes |
+| 1. Gauge | BQ40Z50-R2 (SMBus 0x0B), BSC007N04LS6 CHG/DSG FETs, 1 mΩ 1206 shunt | COV 4.25 V per cell (TI default 4.30 V; 4.25 V was BAK's absolute limit, and Linkdata publishes none), OTC 45 °C, UTC 0 °C, OTD 60 °C, OCC ≈ 5 A, OCD1 ≈ 12 A, OCD2 ≈ 14 A, CUV at 2.6 V per cell, below the 2.8 V empty point (Term Voltage 11.2 V). Full P0 data-flash list: `docs/production/p0-bringup-and-training.md` section 3 |
+| 2. Hardware | BQ294700 per-cell OVP firing a TLC WSFB1514 15 A chemical fuse (F102) through Q104 | Cell overvoltage at 4.35 V ± 24 mV, independent of the gauge. Kept on 2026-11-07 although the BAK cell's absolute limit was 4.25 V (Linkdata's sheet shows the 70P cycled to 4.4 and 4.5 V at reduced life): it is TI's usual pairing for 4.2 V cells, the gauge COV at 4.25 V acts first, and the 4.25 V BQ294701 would nuisance-blow F102 (about 5 mV of margin at 60 °C). BQ294702 (4.30 V) and BQ294703 (4.325 V) fit the same footprint if this changes |
 | 3. Firmware | MCU cross-checks and the charge/thermal policy | Everything above, with smoother limits |
 
 - **Temperature inputs:** four 10k NTCs, one per cell, on TS1–TS4 (the front cells' are SMD on the board, the back cells' are wired), plus the gauge's die temperature as the FET sensor (Temperature Mode = 0x01; the default 0x04 would make TS2 a FET sensor). The policy acts on the hottest cell, which in the cup is a front cell.
 - **Front-cell NTCs (2026-10-28, `research_notes/Pack thermal BAK 65E/smd-ntc.md`):** TS1 (C1) and TS4 (C4) are SMD 0402 NTCs on B.Cu, TH101 / TH104 (NCP15XH103F03RC), in the outer bottom corner of each gap-filler zone at |y| 15.5 mm, z 29 mm, outboard of port 1's BQ25756 and under the gel. They read the board there, which the model puts 0.6–3.8 K above the hottest point of that cell's can in every case and never below it. Next to the FETs or inductor the board read up to 8–10 K high, with an error that changes with load, so the spot has to be rechecked if the port stage moves (`smd.py`, `SMD_LAYOUT=p0b`). They replace the wired beads on the cans' hot stripe of 2026-10-24 (`ntc-placement.md`), which read within 0.3 K but needed foam caps, taped leads and the J102 / J107 pads. The back-cell NTCs (TS2, TS3) stay wired at mid-length facing the pack centre. The gauge's over-temperature checks use the hottest of TS1–TS4 and its under-temperature checks the coldest (TRM §2.8); set `Temperature()` (which the charge ranges use) to the hottest, `DA Configuration[CTEMP1:0]` = 0, 0.
 - **JEITA ranges in data flash:** T1 0 / T2 5 / T3 15 / T4 44 / T5 45 °C with 650 / 3250 / 4550 / 2275 mA. T4 moved from 40 to 44 °C on 2026-10-24 so the gauge's warm current stays under the firmware ramp instead of cutting in with a step. OTC recovery 42 °C.
 - **Ship mode:** gauge SHUTDOWN, pack drains 3–4 µA. Entered from the app, after two weeks idle, or at RSOC ≤ 5 %, never with a cable attached. Wakes when a charger is plugged in (wake-on-USB is unproven; TP113 to TP106 is the manual wake).
-- **Training on P0:** there is no separate training board. BQStudio and the EV2400 clone connect through the J302 "GAUGE" Tag-Connect, with J113/J114 wire pads for the learning-cycle load. The BAK 65E needs a new chemistry ID (likely a GPCCHEM run), then a learning cycle per TI SLUA903, and the golden image goes in the repo.
+- **Training on P0:** there is no separate training board. BQStudio and the EV2400 clone connect through the J302 "GAUGE" Tag-Connect, with J113/J114 wire pads for the learning-cycle load. The Linkdata 70P needs its own chemistry ID (the 2026-12-20 GPCCHEM run was on BAK cells and does not carry over), then a learning cycle per TI SLUA903, and the golden image goes in the repo.
 - **Considered and not adopted:** BQ41Z50 (not a drop-in, $7.44 vs $1.96, and still needs an external second-level protector). Worth a look for a later spin.
-- **Protection FETs (decided 2026-10-23):** Q101/Q102 are the Infineon **BSC007N04LS6** (LCSC C534274; TDSON-8 FL 5 × 6 mm, 0.70 mΩ max at 10 V, Qg 94 nC, Qgd 11.2 nC, ID,pulse 1524 A, EAS 674 mJ, 175 °C; 1,471 at LCSC, about $1.25). This is a package change from the 3.3 × 3.3 AGM404AP1: a standard power-SO8 land (S 1–3, G 4, D 5–8 plus tab), about +22 mm² and +0.1 g per FET, and the common drain can be one shared pour. It replaces the BSZ018N04LS6 picked earlier the same day (only 93 in stock) and the XRS120N04D before it. Both FETs together lose about 0.09 W at 100 W, against 0.23 W for the BSZ018 and about 0.7 W for the AGM. **Short circuit with the 65E:** about 400 A (the BAK ≤ 8 mΩ AC figure). Each FET then runs fully on at about 150 W for about 135 µs (tDETECT, the 61 µs SCD1 delay, and the gate falling to its plateau through the 5.1 kΩ resistor), about 15 K. Q102 then turns off through its Miller plateau in about 15 µs at about 1.2 kW average (1.8 kW peak at 8.4 V and 210 A), about 17 mJ and about 35 K. That is about half the BSZ018's rise. The BSC007 has the smallest Qgd of the sub-1 mΩ parts, which is why it needs no gate speed-up; parts with 20–25 nC of Qgd (TPHR8504PL, NTMFS5C410NL) would sit 30 µs in the linear region. These figures are modelled from the BSZ018's Zth. Before ordering, check that 8.4 V / 210 A sits under the 10 µs line of the SOA (Diagram 3) and replace the model with Diagram 4. Options and model: `research_notes/protection-fets/options.md`. Gauge settings: SCD1 with RSNS = 1 at about 133–155 A with a 61 µs delay, and SCD2 at about 89–100 A with ≤ 244 µs. Try SCD1 at 0 µs on P0: it roughly halves the full-current heating if nothing nuisance-trips. F102 needs no change. It is not what clears a short (its 50 A break rating was already below the FEB's short current), and a 400 A trip cleared in about 150 µs passes about 25 A²s, against roughly 270–600 A²s to melt it. A FET that fails shorted remains a gap that no 15 A fuse can close. The 1 mΩ shunt takes about 25 mJ per trip, which is a few kelvin.
+- **Protection FETs (decided 2026-10-23):** Q101/Q102 are the Infineon **BSC007N04LS6** (LCSC C534274; TDSON-8 FL 5 × 6 mm, 0.70 mΩ max at 10 V, Qg 94 nC, Qgd 11.2 nC, ID,pulse 1524 A, EAS 674 mJ, 175 °C; 1,471 at LCSC, about $1.25). This is a package change from the 3.3 × 3.3 AGM404AP1: a standard power-SO8 land (S 1–3, G 4, D 5–8 plus tab), about +22 mm² and +0.1 g per FET, and the common drain can be one shared pour. It replaces the BSZ018N04LS6 picked earlier the same day (only 93 in stock) and the XRS120N04D before it. Both FETs together lose about 0.09 W at 100 W, against 0.23 W for the BSZ018 and about 0.7 W for the AGM. **Short circuit, redone 2026-12-24** with the datasheet's own Zth, SOA and gate curves (`research_notes/Linkdata 70P/`): about 580 A with the 70P (565 A with the BAK cells as measured). Q102 rises about 75 K in a 49 µs turn-off, to about 125 °C from a 50 °C pack, against its 175 °C limit. With the gauge's detection time at its limit it reaches about 144 °C. If the gauge's gate driver were also at its slowest limit (300 µs), Q102 would pass 175 °C with either cell, so the P0 short test, on a welded pack, has to measure the gate fall time. The 10-23 estimate this replaces used 400 A, from BAK's ≤ 8 mΩ limit. The BSC007 has the smallest Qgd of the sub-1 mΩ parts, which is why it needs no gate speed-up; parts with 20–25 nC of Qgd (TPHR8504PL, NTMFS5C410NL) would spend about twice as long turning off. Options: `research_notes/protection-fets/options.md`. Gauge settings: SCD1 with RSNS = 1 at about 133–155 A with a 61 µs delay, and SCD2 at about 89–100 A with ≤ 244 µs. Try SCD1 at 0 µs on P0: it roughly halves the full-current heating if nothing nuisance-trips. F102 needs no change. It is not what clears a short (its datasheet break rating is 50 A), and a 580 A trip passes about 47 A²s (about 28 with SCD1 at 0 µs), against roughly 270–600 A²s to melt it. A FET that fails shorted remains a gap that no 15 A fuse can close. The 1 mΩ shunt takes about 47 mJ per trip, which is a few kelvin.
 
 ## Ports, charging and power policy
 
@@ -213,7 +213,7 @@ Twenty conflicts turned up. The first eight changed what gets built or coded; Lo
 | 6 | Board temperature sensors | Project notes, GATT Temperatures 5–9: TMP1075 T1–T3 (+T4/T5 DNP) | Dev board rev A8 (10-17): TMP1075s removed; gauge and charger TS only; USB-C receptacles unmonitored | Rev A8 |
 | 7 | LED and button | GATT: `led_mode`, `IDENTIFY`, ship mode woken "by a charger or the button" | P0: LED, reset and wake buttons all removed | P0 |
 | 8 | IP rating | Memory: IP65 (FR4 era). Mechanical brief: IP67 if possible | Cup docs state no target | **IP67 (decided 10-23)** |
-| 9 | Cells | Project notes, GATT `design_mah` 5600, EEPROM notes: EVE 58E, 82 Wh. Memory 10-14: switch to Amprius SA112 | Repo 10-21: FEB 21700G, 93.6 Wh. Logan 10-23: BAK 65E | BAK 65E (adopted 10-23) |
+| 9 | Cells | Project notes, GATT `design_mah` 5600, EEPROM notes: EVE 58E, 82 Wh. Memory 10-14: switch to Amprius SA112 | Repo 10-21: FEB 21700G, 93.6 Wh. Logan 10-23: BAK 65E. Logan 12-24: Linkdata 70P | Linkdata INR21700S-70P (adopted 12-24) |
 | 10 | Enclosure | Memory, project notes: FR4 walls with printed end caps, top-cap board, aluminium heatsink plate | 10-18 side tray + aluminium cover; 10-21 the cup | Cup |
 | 11 | Potting | GATT §8, EEPROM notes, repo checklist: potted pack | Mechanical design 10-18: no potting | No potting |
 | 12 | Port protection | Project notes: TPD4S201 with liquid detection | P0 10-18: TPD6S300, liquid detection removed | TPD6S300 |
@@ -255,9 +255,9 @@ Today: a NoRTOS skeleton (banner, reset reason, heartbeat, IRQ\_N logging) with 
 
 ### BLE protocol (GATT)
 
-The spec is v1.1 from 10-16 (`docs/app/ble-gatt-spec.md` on `app`). It needs a revision for the BAK 65E cells, P0 hardware and the 10-21 policy.
+The spec is v1.1 from 10-16 (`docs/app/ble-gatt-spec.md` on `app`). It needs a revision for the Linkdata 70P cells, P0 hardware and the 10-21 policy.
 
-- [ ] `design_mah` 6500; product name and hardware revision strings for P0 (`hw_rev` 2)
+- [ ] `design_mah` 7000; product name and hardware revision strings for P0 (`hw_rev` 2)
 - [ ] Settings: keep, as a future field clamped to the cell table, `fast_charge`; add a port-sharing mode (USB1 priority / Balanced) beside `usb2_min_w` (the guaranteed USB2 minimum); reserve `led_mode`; consider a `longevity_4v10` flag
 - [ ] Charge stages and limit reasons for a ramp model (e.g. `DERATED` with the active limit), replacing `FAST` and the 20 W `THROTTLE`
 - [ ] Temperatures record: remove TMP1075 indices, add the two charger TS readings and the gauge FET temperature
@@ -282,7 +282,7 @@ Today on `app` (10-16): SwiftUI + CoreBluetooth app with dashboard, charging, te
 - [ ] O-ring dunk on the first cup and cap, and vacuum-jar leak test (soap film on the joints, −20 kPa; the first empty cup and cap to −50 kPa, side flats measured before and after)
 - [ ] IP67: a 1 m / 30 min dunk of the sealed pack
 - [ ] Gap-filler dispense pattern (GEL 30, about 1.9 g per zone since the rail spines, dispensed by weight; the board's silk still says 2.3 g)
-- [ ] Outside label: the wrap label art is done (`hardware/label/`, StickerApp matte 7.91 × 2.87 in since the 1.6 mm walls); order it, measure its thickness against the model's 0.17 mm relief, and check it carries 91 Wh, 14.0 V, USB1 / USB2 and the ratings
+- [ ] Outside label: the wrap label art is done (`hardware/label/`, StickerApp matte 7.91 × 2.87 in since the 1.6 mm walls); order it, measure its thickness against the model's 0.17 mm relief, and check it carries 98 Wh, 14.0 V (the art still says 91 Wh), USB1 / USB2 and the ratings
 - [ ] Rerun the STEP export on Logan's PC for the 2026-11-03 to 2026-11-12 geometry
 - [ ] Review the script-built board on `master` in KiCad before any order and fix the silkscreen items in `hardware/Production/jlc/ORDER-NOTES.md`; the gerbers, BOM and CPL were made together on 2026-11-14 (rerun `make_package.sh` after any board change)
 - [ ] Rerun the 3D drop model and the thermal runs with the script-built board's part positions and copper (C434 and C524 moved about 13 mm and C420 about 5 mm; C531 moved 0.4 mm and turned 90°; the 0.02 to 0.06 mm part-to-wall margins of the drop studies are for the hand-routed positions)
@@ -303,14 +303,14 @@ Trim study 2026-10-31 (Logan approved): top bumper slab 8 → 6 mm, top band 9 �
 
 - [ ] Bring-up per `docs/production/p0-bringup-and-training.md`: rails, flash, PD EEPROM load, gauge training
 - [ ] Thermal: 100 W full-to-empty logging every sensor, at 10, 25 and 35 °C ambient; tune the derate start and sustain power (start at 44 → 48 °C with the board NTCs; try 46 → 50 °C). Add thermocouples on C4's board-facing stripe (z ≈ 40 mm), beside each front NTC, C3, the USB1 FETs, the inductor and the outer face over the board, and compare with the 10-24 model
-- [ ] Measure the 65E DC resistance (10 s pulse at 50 % and 10 % charge) and update the thermal model's 14 mΩ
+- [ ] Measure the 70P DC resistance (10 s pulse at 50 % and 10 % charge) and update the thermal model's 14 mΩ
 - [ ] Front NTC offset: compare TS1 / TS4 (TH101 / TH104 on the board) with the stripe thermocouples through a 100 W run, a charge and a 100 W run straight into a charge (model: 0.6–3.8 K high, never low)
 - [ ] Cut a dummy module after dispensing to check the filler wets both the board and the cans across the zone
-- [ ] Charging: 100, 65 and 30 W chargers, dual-port, solar in sun and shade; measure the 65E resistance curve
+- [ ] Charging: 100, 65 and 30 W chargers, dual-port, solar in sun and shade; measure the 70P resistance curve
 - [ ] Switching: SW1/SW2 ringing with 0 Ω gate links, inductor and SiZ240DT temperatures
 - [ ] Drop: 1 m onto rock on the bumpers, then a leak test
 - [ ] PD interoperability with a set of phones, laptops and chargers (a PD analyzer if one is available)
-- [ ] No formal certification (personal use and gifts). Write down a per-pack safety test set (cell match, protection trips including a controlled short circuit with the 65E cells, 100 W thermal run, dunk test) and run it before gifting; hand-deliver gifts rather than ship them
+- [ ] No formal certification (personal use and gifts). Write down a per-pack safety test set (cell match, protection trips including a controlled short circuit with the 70P cells on a welded pack, 100 W thermal run, dunk test) and run it before gifting; hand-deliver gifts rather than ship them
 
 ## Decisions
 
@@ -320,13 +320,13 @@ Logan answered the open questions on 2026-10-23. He approved all four loss cuts 
 | --- | --- | --- |
 | Dev board | Skipped for good; P0 is the Mk 1 build | `hardware/DevBoard/` stays in the repo as the reviewed reference only |
 | Port sharing | A user setting in the app | Two modes: **USB1 priority** (USB2 keeps a guaranteed minimum, 10–30 W, default 20 W) and **Balanced** (the port with the larger contract gives way first). Default: USB1 priority, to match the port labels. Needs a GATT setting and firmware support for both |
-| Fast-charge toggle | Kept in the app and GATT for future packs | Firmware always clamps to the cell's datasheet table. With the BAK 65E (12.7 A max, 2C) the toggle has real headroom, but it stays clamped to BAK's datasheet table once that is in hand |
+| Fast-charge toggle | Kept in the app and GATT for future packs | Firmware always clamps to the cell's datasheet table. With the 70P (7 A standard, 14 A max) the toggle has headroom, but no temperature table is published, so it stays at the 4.55 A ramp |
 | Max SOC default | 95 %, settable 60–100 % | No change |
 | Waterproofing | **IP67**: dust-tight, 1 m immersion for 30 min | The O-ring and both USB-C seals must pass a 1 m / 30 min dunk. The ePTFE vent patch on the cap (since 2026-10-31) keeps altitude pressure off the seals and must pass the same dunk: the lamp patch has no published rating (a Gore VE80308, IP67, is the fallback) |
 | Scope | Personal use and gifts to friends | No formal UL, IEC or FCC certification. Hand-deliver gifts: shipping a lithium pack by carrier needs UN38.3. Run a documented safety test set on each pack before gifting it |
 | Mass | About 400 g is fine; keep reducing | Mass reduction added to the to-do list |
-| Cell data | BAK's datasheet (A/00, 2025-04-10) found on 10-23; ask BAK for its temperature-stepped charge profile and keep the FEB ramp until then | No design change |
-| Cells | BAK N21700CX-65E replaces the FEB 21700G | 91 Wh typical (88.9 Wh minimum). Short-circuit current rises to about 220–300 A (checks under Battery management). Firmware keeps the 4.55 A ceiling and the FEB ramp until BAK's table is confirmed. New chemistry ID |
+| Cell data | 2026-12-24: published information only for the Linkdata 70P (no supplier contact); keep the inherited charge ramp. (BAK's datasheet was found on 10-23) | No design change |
+| Cells | **2026-12-24: Linkdata INR21700S-70P replaces the BAK N21700CX-65E** (which replaced the FEB 21700G on 10-23) | 98 Wh typical, 96 Wh rated. No board change. New ChemID run and learning cycle, and new gauge capacity values. The 4.55 A ceiling and the charge ramp stay |
 | Source of truth | This spec goes in the repo as `docs/spec.md` and replaces both next-actions files | Repo PR opened |
 | Spot welder (10-23) | AWithZ P20B; the kWeld plus kCap is dropped | Mains powered, rated 0.3 mm nickel; handheld pens weld through the carrier windows (`docs/production/spot-welding.md`) |
 | PACK tails (10-24) | Wire tails (option C), 18 AWG power wires | Two Ø1.5 plated holes on the board, carrier frame notches (one per side since the 10-24 review merged each pair), wires soldered to the nickel pads on the bench. Options compared in `docs/archive/pack-tail-options.html` |

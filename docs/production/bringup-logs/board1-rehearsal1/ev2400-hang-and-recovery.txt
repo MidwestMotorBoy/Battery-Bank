@@ -1,0 +1,29 @@
+# EV2400 hang after the rehearsal abort, 2026-12-20 (times CST)
+## Step 1: fresh helper + DLL handle each try (6 tries)
+20:33:55 supply set 14.343 V 00.1000 A meas 14.016 V 0.1001 A | load in False 14.005 V
+   gauge: SMBusError EV2400 ReadSMBusWord(0x09) failed, status 8
+20:34:10 supply set 14.343 V 00.1000 A meas 14.018 V 0.1001 A | load in False 14.006 V
+   gauge: SMBusError EV2400 ReadSMBusWord(0x09) failed, status 8
+20:34:24 supply set 14.343 V 00.1000 A meas 14.019 V 0.1000 A | load in False 14.007 V
+   gauge: SMBusError EV2400 ReadSMBusWord(0x09) failed, status 8
+20:34:38 supply set 14.343 V 00.1000 A meas 14.020 V 0.1001 A | load in False 14.009 V
+   gauge: SMBusError EV2400 ReadSMBusWord(0x09) failed, status 8
+20:34:53 supply set 14.343 V 00.1000 A meas 14.022 V 0.1001 A | load in False 14.010 V
+   gauge: SMBusError EV2400 ReadSMBusWord(0x09) failed, status 8
+20:35:07 supply set 14.343 V 00.1000 A meas 14.023 V 0.1001 A | load in False 14.012 V
+   gauge: SMBusError EV2400 ReadSMBusWord(0x09) failed, status 8
+## Step 2: Windows: USB\VID_0451&PID_0037 and its HID device present, status OK
+## Step 3: pnputil /restart-device from a normal shell: Access is denied. Logan ran it from an admin PowerShell at 20:40.
+## Retry after that
+20:40:51 supply set 14.343 V 00.1000 A meas 14.063 V 0.1001 A | load in False 14.051 V
+   word read Voltage(): 14059
+   block read OK, cells [3514, 3515, 3515, 3515]
+REVIVED on attempt 1
+## State found, then the safe state
+found: cells [3514, 3515, 3516, 3516] sum 14061 PACK 14057 I 110 mA | Tint 20.5 TS1-4 [19.8, 19.5, 19.6, 20.0] | CHG 1 DSG 1 Op 0x00000187 SafetyAlert 0x0 Safety 0x0 PF 0x0 Mfg 0x0010 (FET_EN 1)
+found: supply out ON set 14.343 V 00.1000 A OCP 00.2000 meas (14.065, 0.1) | load in False (14.052979, 0.0)
+supply set to 14.061 00.1000
+OCP 00.2000 OVP 17.200
+safe: cells [3510, 3510, 3510, 3511] sum 14041 PACK 14059 I 0 mA | Tint 20.5 TS1-4 [19.8, 19.5, 19.6, 20.0] | CHG 0 DSG 0 Op 0x00006181 SafetyAlert 0x0 Safety 0x0 PF 0x0 Mfg 0x0000 (FET_EN 0)
+safe: supply out ON set 14.061 V 00.1000 A OCP 00.2000 meas (14.061, 0.0) | load in False (14.048771, 0.0)
+SAFE STATE OK

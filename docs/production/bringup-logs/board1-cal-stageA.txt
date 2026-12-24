@@ -1,0 +1,14 @@
+# P0 board 1: stage A gauge calibration, 2026-12-20 01:26Z (Logan's "Calibrate")
+# Real cells in four holders, FETs off (FET_EN 0), load input off, supply 13.70 V on J113/J114.
+# References: DMM at the holders 3447.0 / 3447.2 / 3446.9 / 3448.0 mV (sum 13789.1).
+#   PACK = supply readback 13699 mV. BAT = cell sum - 25 mV (D101 drop) = 13764 mV.
+# Tool: monolith_gauge.calibrate voltage, cc_offset, board_offset (raw byte order detected: little).
+before:  Cell Gain 12101, Pack Gain 49669, BAT Gain 48936, CC Offset 0, Board Offset 0
+after:   Cell Gain 12152, Pack Gain 49491, BAT Gain 49147, CC Offset 159, Board Offset -133
+gauge cells before 3435 / 3433 / 3433 / 3433 mV, after 3449 / 3447 / 3447 / 3448 mV (worst 1-2 mV off the DMM)
+after:   BAT 13764, PACK 13698, Voltage() 13790 mV, Current() 0 mA
+status:  ManufacturingStatus 0x0000 (CAL mode left off; it was 0x8000 from the factory), PFStatus 0, SafetyStatus 0, OperationStatus 0x6181
+dump:    board1-cal-df.bin; vs board1-training-df.bin only the calibration bytes differ
+         (0x4000 Cell Gain, 0x4002-3 Pack Gain, 0x4004 BAT Gain, 0x400E CC Offset, 0x4012-3 Board Offset,
+          0x40C1 CC Auto Offset, which the gauge updates by itself)
+not done: current gain (needs 2 A through RS101, in the run's preflight), temperature trim, FET test.
