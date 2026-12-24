@@ -8,7 +8,7 @@ Print these before the 6 hour test box. Times are from PrusaSlicer with generic 
 | `2_mini_dunk_box.3mf` | Whether the double rim lip and the printed walls keep water out | About 1 h |
 | `dry_run_core.3mf` | How the wires, soldering and lid go together, with dummy cells | About 4 h, no TPU |
 
-Use the same settings as in `print-and-test-guide.md`: PETG for the rigid parts, soft TPU for the lips, 5 walls and 100 % fill. The dry-run parts can be plain PLA with 2 walls and 10 % fill. The two holders need supports.
+Use the same settings as in `print-and-test-guide.md`: PETG for the rigid parts, soft TPU for the lips, 5 walls and 100 % fill. The dry-run parts can be plain PLA with 2 walls and 10 % fill. The bottom holder needs supports under its plate, 3 mm high. The top holder prints without them.
 
 ## 1. Port fit test
 You get three slices of the lid with one, two or three notches in the back edge, the top of the board carrier, and two pins. The carrier top needs a brim.

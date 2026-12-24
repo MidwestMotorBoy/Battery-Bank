@@ -15,7 +15,7 @@ The bumpers aren't in here. Their size can still change with the drop runs.
 ## Print
 - Same settings as the seal test box: PETG and soft TPU, 0.4 mm nozzle, 0.2 mm layers, 5 walls, 100 % fill. Plain PLA is fine if you only want to check the fit.
 - The cup prints open side up, with no supports. The lid prints inner face down on a smooth plate.
-- Only the two holders need supports.
+- Only the bottom holder needs supports, 3 mm high under its plate.
 
 ## Build it
 1. Follow the build steps on the [3D page](https://claude.ai/artifact/Rx1D29BBRCYbDvk4nPZB47), with dummy cells and a spare, unpowered board.
