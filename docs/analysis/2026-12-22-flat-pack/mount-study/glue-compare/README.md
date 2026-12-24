@@ -18,3 +18,15 @@ Toward the cells all of them are close: 307 to 371 at C431 / C434, 561 to 817 at
 - The dots matter: without them the buttons are clearly worse than screws.
 
 Real check: board-side drops with screws (e490808), pegs (3a152bb) and buttons (0e78209), queued 2026-12-23.
+
+## Push tests in the 3D solver (PC, 2026-12-23): 330 N on the board, newest holders, round dots, only the mount differs
+
+| | Buttons | 4 x M2, 100 N preload | Hard glue | Silicone 0.3 mm |
+|---|---|---|---|---|
+| Toward the front: travel, port end / other end / middle, mm | 0.39 / 0.55 / 0.46 | 0.29 / 0.18 / 0.39 | 0.14 / 0.03 / 0.38 | 0.39 / 0.21 / 0.47 |
+| Toward the front: worst ceramic, microstrain | 858 | 1,147 | 1,068 | 1,187 |
+| Sideways: travel, port end / other end / middle, mm | 0.55 / 0.75 / 0.63 | 0.42 / 0.68 / 0.55 | 0.20 / 0.14 / 0.17 | 0.51 / 0.73 / 0.62 |
+| Sideways: worst ceramic, microstrain | 966 | 1,428 | 1,384 | 1,040 |
+| Pull in the glue, worst 1 %, MPa | - | - | 32 | 11 |
+
+Buttons: lowest capacitor strain both ways, 0.1 mm more travel at the ports than screws. The glue is pulled harder than it could hold on nylon (the model lets it hold any load). Sideways, the shoulders and guides of the holders carry the board in every mount but hard glue and yield in small spots (one spot in the top holder 97 %). Slow push, no impact, holders cut near the board.
