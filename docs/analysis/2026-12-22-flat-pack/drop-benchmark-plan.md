@@ -234,3 +234,6 @@ Random scatter of print, board and cell sizes, using owners' numbers for Bambu's
 
 Tight spots were the peg feet in their pockets (0.1 mm of room, now 0.2) and the core sliding into the cup (side blocks 0.2, now 0.3; lower cell seats 0.15, now 0.25). The pegs also got slimmer (1.8 mm), so the board still meets the shoulders and guides first.
 Cost: in a side hit the core moves 0.1 mm further before the cup catches it.
+
+## Faster solver settings: not used (2026-12-23)
+Today's pack onto its back again in single precision: floor force, cell and board jolt within 0.3 %, worst 1 % strain within 0.4 %, gaps within 0.03 mm. C434, one of the parts we watch most, came out 5.6 % higher (2,700 against 2,556 µε), and the limit set beforehand was 5 %. So all drops stay in double precision. It costs about five hours overnight. It also shows that a single part's strain is only good to about 5 %.
