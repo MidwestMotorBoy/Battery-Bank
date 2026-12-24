@@ -259,6 +259,7 @@ Everything changed between the two columns counts, the board model too, so the g
 
 Found, and what was done:
 - The two middle cells hit each other at 1.33 ms with 980 N. 3a152bb had no strips between the cells; 7f80a74 has them, next drop.
+  Cause: the cells press forward into round supports that hold each middle cell more on its outer flank, so each is wedged inward with about 95 N (top holder +63 -49, cup rib seats +46, bottom holder +44 -10 N, outer cells 0). The bottom end holds least. Hand estimate for the strips: at a 0.1 mm gap the two cells close at about 0.4 m/s, 11 mJ, so roughly 600 N over four strips of about 7.5 mm2, 20 MPa, under half of what PA12 takes. Check against the 7f80a74 drop. If they fail: longer bottom strips, or more contact on the middle flank.
 - Upper pegs came within 0.01 mm of a cell (0.46 at the start). The buttons' tails started at 0.13 mm. They are now shorter: 0.46 mm.
 - L201 came within 0.12 mm of the corner of a wall pad. The pad is cut short there: 0.98 mm at rest, before 0.82.
 
