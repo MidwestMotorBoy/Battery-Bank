@@ -266,4 +266,21 @@ Found, and what was done:
 
 Weight: back wall, ribs and lid carry little in this direction (p99 8, 17, 22 MPa; PA12 yields near 40 to 48). Decide after the back, narrow-side, port-end and corner drops.
 
-Next drops: board side with 7f80a74, board side with real screws (e490808), back, narrow side, port end, corner, then today's pack on its board side.
+## Flat pack 7f80a74, 1 m onto the board side (2026-12-23, simulated, PA12, corrected board, soft buttons, strips between the cells)
+| | 3a152bb, pegs | 7f80a74, soft buttons |
+|---|---|---|
+| Peak force on the floor | 2.7 kN | 2.7 kN |
+| Peak g, cells / board | 668-800 / 731 | 670-846 / 741 |
+| Board strain, worst 1 % / single peak | 1,569 / 2,198 | 1,658 / 2,394 microstrain |
+| Ceramics above 1,000 / 2,000 microstrain, of 111 | 0 / 0 (worst 900) | 1 / 0 (C407 1,022) |
+| Median ceramic; C431 / C434 | 596; 690 / 650 | 561; 688 / 531 microstrain |
+| Least gap between the two middle cells | 0 (980 N hit) | 0.22 mm |
+| Parts reaching the front wall | 0 | 0 |
+
+- The strips hold: up to 142 N (bottom, middle pair), 28 to 48 MPa with 0.2 to 3.3 % plastic strain. Little margin against 48 MPa.
+- Buttons: 143 N each at the top, 93 N at the bottom. Their tails touched a cell with 5 N; 07fbb07 starts at 0.46 mm in place of 0.13.
+- Dots 51 N each, inductor joints 47 N each.
+- Stress for weight: as with the pegs. Back wall, ribs and lid carry little in this direction.
+- Not in the model: the dots' 0.1 mm squeeze and the columns' 11 N preload.
+
+Next drops: board side with real screws (e490808), then 8132086 on its back, narrow side, port end and corner, then today's pack on its board side. The last three directions use the board edge at its real 1.6 mm width.
