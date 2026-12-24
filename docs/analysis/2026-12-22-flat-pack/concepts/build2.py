@@ -28,6 +28,13 @@ add('board',pz(rw(.02)-rw(-.3),S.SB_H-1.5,S.SB_H-.5),'#17181a')
 gb=U(*[pz(rect(-1,PR,y-5,y+5),12,69) for y in YC])^pz(cav,12,69)
 gb=gb-U(*fcells); gm=U(*[box(PR-4,PR+4,y-2,y+2,13.4,70.3) for y in(-PI,0,PI)])-U(*fcells)
 add('gel_mid',gm,'#f0a93a')
+# extra pieces for the build steps, split so the two ends can move apart
+ring=lambda z0,z1:U(*[pz(circ(x,y,10.)-circ(x,y,5.2),z0,z1) for x,y in FC])
+add('ring_t',ring(Zc1+.01,Zc1+.21),'#4f9d6b');add('ring_b',ring(Zc0-.21,Zc0-.01),'#4f9d6b')
+pg=MT.pegs();stp=fstrips();top_=box(-99,99,-99,99,40,99)
+add('pg_t',pg^top_,'#d8662a');add('pg_b',pg-top_,'#d8662a');add('st_t',stp^top_,'#858b91');add('st_b',stp-top_,'#858b91')
+wrap=lambda s,a0,a1,z0,z1:pz((circ(PR,s*.5*PI,CR+.35)-circ(PR,s*.5*PI,CR+.03))^CS([[(PR,s*.5*PI)]+[(PR+20*np.cos(np.radians(a)),s*.5*PI+20*np.sin(np.radians(a))) for a in(a0,(a0+a1)/2,a1)]]),z0,z1)
+add('bpaper',U(*[wrap(s,-46,46,6.6,13.) for s in(-1,1)],*[wrap(s,*sorted((-s*12,-s*50)),41.,50.) for s in(-1,1)]),'#c9b48a')
 PA,TPU,SOFT='#dcdcd6','#e07b39','#d8402a'
 st_,bt=bump2(True);sb,bb=bump2(False)
 add('cup',MT.mcup(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('lips',lips2_bent(),SOFT);add('pad',pad2(),TPU)
