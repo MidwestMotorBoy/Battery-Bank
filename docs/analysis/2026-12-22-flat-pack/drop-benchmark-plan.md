@@ -417,3 +417,7 @@ All runs use printed PA12 with no break limit. PETG HF is rated to break at 8.6 
 - The screw ears and the lid at the screws are also past the limit in the corner drops (about 2 mm3 per ear), but the model ties each screw rigidly to the plastic, so those numbers are not reliable.
 - Port-end, back and board-side drops: under 1 mm3 in total, all at sharp corners.
 Next: the corner drop with the new lid in PA12, then the same drop with a cautious PETG card (E 1,810 MPa, yield 34 MPa, break at 5 %).
+
+## Port-end corner, today's pack (2026-12-24; BAK cells, PA12, corrected board, simulated)
+Ran to the end, 3.5 ms. Both pairs of cells across the pack close their 1.40 mm gap and hit: C1-C4 230 N (2.17 to 2.54 ms), C2-C3 340 N (2.37 to 2.75 ms). Floor 2.5 kN, cells 728 to 875 g, board 778 g. Board strain 4,483 microstrain over the worst 1 %, 13,118 at its own port-end corner. Ceramics above 1,000 / 2,000 / 3,000 microstrain: 97 / 37 / 11 of 111. L201 0.17 mm from the wall. Its cap is one glued-on piece in the model, so there is no lid opening to compare.
+Don't compare peaks with the flat pack yet: 2aacb42 stopped at 2.15 ms and 529af6c at 1.94 ms, before today's cells touch. The b5a0ab8 run (new lid, 70P cells, screws modelled as a washer ring, a steel shank and a thread) is meant to run the full 3.5 ms.
