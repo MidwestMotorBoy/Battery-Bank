@@ -4,7 +4,7 @@ Simulated 1 m drops, for a 3-D viewer. Not checked against a real drop. One `.np
 
 | File | Pack | Drop |
 |---|---|---|
-| `replay_today_back.npz` | today's pack (master f7c3ee6, script-built board) | back (cell) face |
+| `replay_today_back.npz` | today's pack (master f7c3ee6, script-built board), corrected board model | back (cell) face |
 | `replay_flat_f52082a_back.npz` | flat pack f52082a | back (cell) face |
 | `replay_flat_ede752e_back.npz` | flat pack ede752e (after the first round of fixes) | back (cell) face |
 | `replay_flat_ede752e_face.npz` | flat pack ede752e | board face (+x) |
@@ -36,7 +36,8 @@ N vertices, T triangles, F frames, B board vertices, H history samples.
 Filters: 2nd-order Butterworth, run forward and backward. The g values are the size of the whole acceleration, all directions together.
 
 ## Read this before showing it
-- All files up to 47f599d use an older board model: a board about 1.5 times too soft in bending, and in the flat pack the board glued to the holders at its four screws. Read their board strain as provisional.
+- The flat pack files f52082a, ede752e, 85e31c7, 2577626 and 47f599d use an older board model: a board about 1.5 times too soft in bending, glued to the holders at its four screws. Read their board strain as provisional.
+- The corrected board is a layered shell with the real copper. `replay_today_back.npz` was replaced with a run on that board on 2026-12-23; the older run is in this file's git history.
 - C421, C556, C456, L201, L401, L501, C531 and C534 are boxes that follow the board under them. In the model they're only masses on the board, so they pass through walls. An overlap means the part hits, not how hard.
 - The board g is highest when the lower end slaps down and throws the board along its length: 1,305 g in f52082a at 1.33 ms, 1,401 g in ede752e at 1.21 ms. In 85e31c7 the pack lands almost level, and the board peak (1,662 g at 0.70 ms) is along the drop instead.
 - Rim lips, port flaps, pad, gel, wires and screws are mass only and aren't drawn.
