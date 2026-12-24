@@ -32,3 +32,13 @@ Real check: board-side drops with screws (e490808), pegs (3a152bb) and buttons (
 Buttons: lowest capacitor strain both ways, 0.1 mm more travel at the ports than screws. The glue is pulled harder than it could hold on nylon (the model lets it hold any load). Sideways, the shoulders and guides of the holders carry the board in every mount but hard glue and yield in small spots (one spot in the top holder 97 %). Slow push, no impact, holders cut near the board.
 
 330 N is milder than a drop: in the board-side drop with the pegs, the caps and dots carried about 530 N together. So these tests rank the mounts, they don't show drop behaviour.
+
+The four sideways tests above used a board edge without thickness, so their sideways travel and holder damage read about 1.7 to 1.9 times too high. Same push with the real 1.6 mm edge, buttons only:
+
+| | Old lower guide (07fbb07) | New lower guide (8132086) |
+|---|---|---|
+| Travel, port end / other end, mm | 0.33 / 0.40 | 0.34 / 0.43 |
+| Guide stiffness, N/mm | 210 | 330 |
+| Bottom holder, plastic strain max / volume above 5 % | 30 % / 0.59 mm3 | 10 % / 0.14 mm3 |
+| Top holder, plastic strain max | 7 % | 7 % |
+| Worst ceramic, microstrain | 1,054 | 1,055 |
