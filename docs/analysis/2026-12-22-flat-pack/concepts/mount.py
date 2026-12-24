@@ -19,6 +19,20 @@ def cap(y,z):
     return U(px_(c(CAPR),XF+.01,XIN-.3),MF.batch_hull([px_(c(CAPR),XIN-.31,XIN-.3),px_(c(CAPR-.4),XIN+CRUSH-.01,XIN+CRUSH)]))-px_(ob(y,z,CY,CZ,.7),XF-1,XIN+1)
 def pegs(): return U(*[peg(y,z) for y,z in S.CUP_PEGS])
 def caps(): return U(*[cap(y,z) for y,z in S.CUP_PEGS])
+KC=.1; KL=5.; KLEAD=1.2       # keepers: strips in the valleys between neighbouring cells, KC from each can. They stop two cans before they can touch
+KX=((-2.8,-4.6),(2.8,4.25))   # where they sit, measured from the line through the cell centres (back and front valley). At +4.25 the bottom holder still clears the cup's rib
+def keeper(top):
+    zi=Zc1-7 if top else Zc0+7; zo=Zc1-.3 if top else Zc0+.3; sg=1 if top else -1; o=[]      # zi = the open end where the cells go in
+    for y in(-PI,0,PI):
+        for a,b in KX:
+            if not top and y and a<0: continue                                             # the thermistor wires run here
+            q=rect(*sorted((PR+a,PR+b)),y-1.7,y+1.7); full=q-cansC(KC); low=q-cansC(CLR)
+            o+=[pz(full,*sorted((zi+sg*KLEAD,zo))),MF.batch_hull([pz(p,*sorted((zi+sg*(KLEAD-.01),zi+sg*KLEAD))) for p in full.decompose()]+[pz(p,*sorted((zi,zi+sg*.01))) for p in low.decompose()])]
+    return U(*o)
+SH=(22.65,23.45)              # shields: a thin wall between the soldered wire ends on the board's back and the cells. 1.25 mm is left for the wire ends
+def shield(top):
+    if top: return U(*[pz(rect(*SH,*sorted((q*11.0,q*15.4)))-cansC(CLR/2),70.6,ZT-1.3) for q in(-1,1)])
+    return U(pz(rect(*SH,-15.4,15.4)-cansC(CLR/2),Zc0-LIP,7.8),*[pz(rect(*SH,*sorted((q*11.2,q*15.4)))-cansC(CLR/2),7.7,14.8) for q in(-1,1)])
 def mholder(top):
     h=fholder(top)
     for y,z in S.CUP_PEGS:
@@ -27,6 +41,7 @@ def mholder(top):
         h=U(h,px_(rect(y-2.5,y+2.5,z-3.2,z+3.2),XB-NUTP,XB))                          # close the screw hole
         h=h-px_(ob(y,z,SY+.35,SZ+.2+f,.9),20,XB+1)-(px_(rect(y-FY-FP,y+FY+FP,z-FZ-FP-f,z+FZ+FP+f),15,XB-NUTP)-U(*fcells))
     h=h-U(*[pz(circ(x,y,10.4),*((Zc1-.01,Zc1+RING) if top else (Zc0-RING,Zc0+.01))) for x,y in FC])
+    h=U(h,keeper(top),shield(top))
     if top:
         w=csU(*[cup2().slice(z) for z in(71.,73.,75.,76.7)]).offset(BACK,R_)                      # the cup's wall beside the shoulders, plus BACK
         for q in(-1,1): h=U(h,pz(rect(24.4,29.4,*sorted((q*25.6,q*30.)))-w,71.2,ZT))           # the shoulder leans on that wall in a side hit

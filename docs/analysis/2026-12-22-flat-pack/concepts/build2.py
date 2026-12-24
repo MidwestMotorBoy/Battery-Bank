@@ -17,7 +17,7 @@ Me=[]
 def add(id,m,c): Me.append((id,M.tris(m) if hasattr(m,'to_mesh') else m,c))
 for x,y in FC: add('cells',MF.cylinder(Zc1-Zc0-.06,CR-.03,CR-.03,96).translate((x,y,Zc0+.03)),'#3f6fb5')
 add('strips',fstrips(),'#858b91');add('hold_t',MT.mholder(True)-shoulders(22.6)-posts(),'#d9c48a');add('hold_b',MT.mholder(False)-posts_b(),'#d9c48a');add('beads',fbeads,'#111111')
-add('gel',gel()-U(*fcells),'#e58fc0');add('bscrew',MT.caps(),'#7a4fc0');add('pegs',MT.pegs(),'#d8662a');add('shims',MT.shims(),'#2f6fd0');add('dots',MT.dots(),'#7a4fc0');add('sheet',U(*[box(PR-6.35,PR+6.35,y-.076,y+.076,13.35+i*19.02,13.35+i*19.02+18.95) for y in(-PI,0,PI) for i in range(3)]),'#c9b48a');add('board',PCB,'#1f7a4d');by={}
+add('gel',gel()-U(*fcells),'#e58fc0');add('bscrew',MT.caps(),'#7a4fc0');add('pegs',MT.pegs(),'#d8662a');add('shims',MT.shims(),'#2f6fd0');add('dots',MT.dots(),'#7a4fc0');add('board',PCB,'#1f7a4d');by={}
 for k,v in BP.items():
     if k in('J401','J501'): add('board',v,'#b9bdc3'); continue
     by.setdefault('#%02x%02x%02x'%tuple(V.comp_color(k,str(B['_model_'+k]))),[]).append(v)
@@ -34,7 +34,7 @@ add('ring_t',ring(Zc1+.01,Zc1+.21),'#4f9d6b');add('ring_b',ring(Zc0-.21,Zc0-.01)
 pg=MT.pegs();stp=fstrips();top_=box(-99,99,-99,99,40,99)
 add('pg_t',pg^top_,'#d8662a');add('pg_b',pg-top_,'#d8662a');add('st_t',stp^top_,'#858b91');add('st_b',stp-top_,'#858b91')
 wrap=lambda s,a0,a1,z0,z1:pz((circ(PR,s*.5*PI,CR+.35)-circ(PR,s*.5*PI,CR+.03))^CS([[(PR,s*.5*PI)]+[(PR+20*np.cos(np.radians(a)),s*.5*PI+20*np.sin(np.radians(a))) for a in(a0,(a0+a1)/2,a1)]]),z0,z1)
-add('bpaper',U(*[wrap(s,-46,46,6.6,13.) for s in(-1,1)],*[wrap(s,*sorted((-s*12,-s*50)),41.,50.) for s in(-1,1)]),'#c9b48a')
+add('bpaper',U(*[wrap(s,*sorted((-s*12,-s*50)),41.,50.) for s in(-1,1)]),'#c9b48a')
 PA,TPU,SOFT='#dcdcd6','#e07b39','#d8402a'
 st_,bt=bump2(True);sb,bb=bump2(False)
 add('cup',MT.mcup(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('lips',lips2_bent(),SOFT);add('pad',pad2(),TPU)
