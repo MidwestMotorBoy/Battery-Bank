@@ -26,7 +26,7 @@ rw=lambda g:csU(*[rrect(PX-(S.USB_RING_H/2+g),PX+(S.USB_RING_H/2+g),y-(S.USB_RIN
 add('board',pz(rw(.02)-rw(-.3),S.SB_H-1.5,S.SB_H-.5),'#17181a')
 # gel options
 gb=U(*[pz(rect(-1,PR,y-5,y+5),12,69) for y in YC])^pz(cav,12,69)
-gb=gb-U(*fcells); gm=U(*[box(PR-4,PR+4,y-2,y+2,13.4,70.3) for y in(-PI,0,PI)])-U(*fcells)
+gb=gb-U(*fcells); gm=U(*[box(PR-4,PR+4,y-2,y+2,31.,53.) for y in(-PI,0,PI)])-U(*fcells)
 add('gel_mid',gm,'#f0a93a')
 # extra pieces for the build steps, split so the two ends can move apart
 ring=lambda z0,z1:U(*[pz(circ(x,y,10.)-circ(x,y,5.2),z0,z1) for x,y in FC])

@@ -313,4 +313,22 @@ The upper nuts came within 0.09 mm of a cell (0.16 at the start), the lower ones
 - Lid opening 0.17 mm (worst 1 %), 0.20 mm at the peak.
 - The lid's 45 % plastic spot sits next to a node that drifted in the model, so it is not used for sizing.
 
-Next drops: 8132086 on its narrow side, port end and corner, each with today's pack, then today's pack on its board side. The first three directions use the board edge at its real 1.6 mm width.
+**Correction (2026-12-24):** today's pack had no contact between C1-C4 and C2-C3 in the model. In this drop its C2 and C3 meet at 0.87 ms. Force, g and board strain above came earlier and stand. The 0.10 mm at L201 came later (1.45 ms), so it does not count until the rerun.
+
+## Flat pack 8132086, 1 m onto the narrow side (2026-12-24, simulated, PA12, corrected board, real board edge): the cells hit each other
+| | 8132086 |
+|---|---|
+| Peak force on the floor | 3.5 kN |
+| Peak g, cells C1 to C4 / board | 1,318, 2,311, 1,769, 1,336 / 1,092 |
+| Board strain, worst 1 % / single peak | 1,824 / 2,775 microstrain |
+| Ceramics above 1,000 / 2,000, of 111 | 29 / 0 (worst C115 1,755) |
+| Cells hit: C1-C2 / C2-C3 / C3-C4 | 1.1 / 3.9 / 3.5 kN |
+| Lid opening, worst 1 % / peak | 0.44 / 0.56 mm |
+
+- No board part hits anything. The board goes 0.50 mm past the cup and leans on its long edge there (202 to 254 N).
+- C4 stops at 0.6 ms, the other three keep coming. The short strips yield at 0.4 to 1.0 kN per gap, about half to a third of what is needed.
+- **Fix, 2aacb42:** cells 22.75 mm apart (was 22.35), and each holder carries a 0.7 mm wall that reaches 24 mm up between every two cells. Plastic sits right between the cans, thicker to both sides, so the cans can't meet unless they crush it. A hand estimate for a 3.9 kN hit gives a dent of about 0.04 mm. Pack 1.2 mm wider, holders 0.9 g heavier, 2 g less gel. Fit check: 96 % stock settings, 99.5 % tuned.
+- A rough 2D model (`mount-study/cell-walls/train.py`) showed why wedges to one side of the valley don't work: the cans push them out and still meet.
+- Energy balance 15 % in this run, so trust it less than the others.
+
+Next drops: 2aacb42 on its narrow side, port end and corner, then today's pack on the same sides, on its board side, and its back again with contact between all cells.
