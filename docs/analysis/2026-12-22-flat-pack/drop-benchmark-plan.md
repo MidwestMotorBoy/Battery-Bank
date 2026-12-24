@@ -352,3 +352,31 @@ The upper nuts came within 0.09 mm of a cell (0.16 at the start), the lower ones
 2.2 kN on the floor, cells 613 to 618 g, board 855 g. Board strain 466 microstrain for the worst 1 %; the highest is 3,034 on two elements at the board's port-end edge. No ceramic above 435. Cells stay 0.70 mm apart. The USB shells move out 0.44 mm and stay 4.4 mm off the floor, the lid 1.6 mm. No cable plugged in. Energy balance 0.8 %. No comparison with today's pack yet.
 
 Next drops: 2aacb42 on a corner, then today's pack on its port end, corner and board side, and its back again with contact between all cells.
+
+## Port-end corner, 2aacb42, 1 m (2026-12-24, simulated, PA12): the lid opens
+The solver stopped at 2.15 ms with the pack still going down at 0.6 m/s, so all peaks are "until 2.15 ms".
+
+- The lid lifts 2.74 mm across the ports, and it was still growing. The rim lips can follow 0.65 mm. 51 % of the seal's length was past that. Between the rear screws it lifts 1.08 mm.
+- The floor stops the lid's corner, the cells slide on and push it open through the top holder (1,014 N). The two front screws are 68 mm apart and nothing held the lid between them.
+- Plastic crushed around all three rear screws (11.8 mm3 of the cup's ears, 22.8 mm3 of the lid past 5 % strain). The screws are rigid ties in the model, so a real lid could open further.
+- Cells 551 to 717 g, never closer than 0.67 mm. Board 608 g, worst 1 % 949 microstrain, one ceramic over 1,000 (C443, 1,152). Floor 1.7 kN.
+
+**Correction: the earlier lid numbers in this file were too low.** The check left out the rim across the ports, where the lid opens most. Along the whole seal:
+
+| Drop | Most open | Past 0.65 mm |
+|---|---|---|
+| 2aacb42 narrow side | 1.36 mm | 0.64 to 2.18 ms, up to 18 % of the length |
+| 8132086 narrow side | 1.67 mm | 0.64 to 2.12 ms, up to 20 % |
+| 2aacb42 port end | 0.65 mm | never, right at the limit |
+| 7f80a74 board side | 0.74 mm | 0.90 to 1.54 ms, up to 4 % |
+| 8132086 back | 0.33 mm | never |
+
+### What changed because of it (after 2aacb42)
+- The port cover now holds the lid's front edge. It takes over that edge over 73 mm and carries a 44 mm wide skirt with a lip that hooks 1.2 mm under the cup's rim, 0.15 mm of play. No new part: it rolls in lip first (`hookin.py`, no overlap on the way in).
+- The lid's two ends got a wider and taller stiff edge (5.5 x 2.8 mm, +1 g), because the cover took part of the old one.
+- The rim's outer lower corner is rounded (4 mm radius), where it dented in the narrow-side drop. It stays square at the hook.
+- Board-side cushions 0.7 mm thicker at both ends, because the skirt uses 1.6 mm of the cushion in front of the rim.
+- Head pockets fit a 5 mm washer: a bare M2 head has about 6 mm2 of plastic under it, the washer has 13.
+- Now 48.6 x 105.5 x 91.4 mm, about 427 g.
+
+Linear strength model (`lidfe.py`, 1,014 N from three cells, no floor, no bumpers, compare only): opening across the ports 1.25 mm before, closed now apart from the play. Lid's free corner 3.3 before, 2.8 now. The hook carries about 630 N.

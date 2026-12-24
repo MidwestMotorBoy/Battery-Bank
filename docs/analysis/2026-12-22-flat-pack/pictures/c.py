@@ -4,11 +4,11 @@ BG=(207,202,193)
 B=[f for f in glob.glob('/usr/share/fonts/**/*.ttf',recursive=True) if 'Bold' in f and 'Sans' in f and not any(k in f for k in('Oblique','Italic','Mono','Condensed','Narrow'))]
 fb=sorted(B,key=lambda f:('Inter' not in f,'Liberation' not in f))[0]; print(fb)
 F=lambda s:ImageFont.truetype(fb,s)
-im=[Image.open(f'{i}.png').convert('RGB') for i in (0,1,2,3,'top')]
+im=[Image.open(f'n{i}.png').convert('RGB') for i in (0,1,2,3,4)]
 BG=im[0].getpixel((5,5))
 W,H=4080,2560; o=Image.new('RGB',(W,H),BG); d=ImageDraw.Draw(o)
 d.text((70,50),'Flat pack, current design (model, nothing printed yet)',font=F(58),fill=(20,18,15))
-d.text((70,128),'47.9 × 105.5 × 91.4 mm, about 425 g',font=F(38),fill=(80,74,66))
+d.text((70,128),'48.6 × 105.5 × 91.4 mm, about 427 g',font=F(38),fill=(80,74,66))
 def put(i,box,xy,s,t):
     c=im[i].crop(box); c=c.resize((int(c.width*s),int(c.height*s)),Image.LANCZOS); o.paste(c,(xy[0],xy[1]+70)); d.text(xy,t,font=F(46),fill=(170,48,26)); return lambda x,y:(xy[0]+(x-box[0])*s,xy[1]+70+(y-box[1])*s)
 def lab(p,q,t):
