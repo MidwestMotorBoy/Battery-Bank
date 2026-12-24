@@ -299,4 +299,18 @@ Weight: back wall, ribs and lid carry little in this direction (p99 8, 17, 22 MP
 
 The upper nuts came within 0.09 mm of a cell (0.16 at the start), the lower ones 0.13 mm. The strain peak is beside J401, not at the screws.
 
-Next drops: 8132086 on its back, narrow side, port end and corner, then today's pack on its board side. The last three directions use the board edge at its real 1.6 mm width.
+## Flat pack 8132086 against today's pack, 1 m onto the back (2026-12-24, simulated, PA12, same corrected board)
+| | Today's pack | 8132086 |
+|---|---|---|
+| Peak force on the floor | 6.4 kN | 2.0 kN |
+| Peak g, cells / board | 1,576-1,697 / 1,730 | 548-654 / 830 |
+| Board strain, worst 1 % / single peak, microstrain | 2,493 / 3,699 | 1,350 / 1,756 |
+| Ceramics above 1,000 / 2,000 / 3,000, of 111 | 110 / 12 / 0 | 35 / 0 / 0 |
+| C431 / C434, microstrain | 2,741 / 2,556 | 1,326 / 1,175 |
+| Least room round the board parts | 0.10 mm (L201) | 0.70 mm (C421) |
+
+- Cells stay 0.48 mm apart, button tails 0.32 mm from the cells, no contact. Parts behind the board stay 0.71 mm or more from the cells.
+- Lid opening 0.17 mm (worst 1 %), 0.20 mm at the peak.
+- The lid's 45 % plastic spot sits next to a node that drifted in the model, so it is not used for sizing.
+
+Next drops: 8132086 on its narrow side, port end and corner, each with today's pack, then today's pack on its board side. The first three directions use the board edge at its real 1.6 mm width.
