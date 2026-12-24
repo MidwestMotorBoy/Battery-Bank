@@ -17,6 +17,7 @@ Simulated 1 m drops, for a 3-D viewer. Not checked against a real drop. One `.np
 | `replay_flat_8132086_back.npz` | flat pack 8132086 (soft buttons, strips between the cells, stiffer board guides), corrected board model | back face (-x) |
 | `replay_flat_8132086_side.npz` | flat pack 8132086, corrected board model with 1.6 mm edges; the cells hit each other between 0.6 and 1.0 ms | narrow side (+y) |
 | `replay_today_side.npz` | today's pack, corrected board model with 1.6 mm edges, with contact between the cells; stops at 1.69 ms because the solver stalled in the rebound | narrow side (+y) |
+| `replay_today_port.npz` | today's pack, corrected board model with 1.6 mm edges, with contact between the cells | port end (+z) |
 | `replay_flat_2aacb42_side.npz` | flat pack 2aacb42 (0.7 mm walls between the cells, 0.9 mm between cans), corrected board model with 1.6 mm edges; the cells stay apart | narrow side (+y) |
 | `replay_flat_2aacb42_port.npz` | flat pack 2aacb42, corrected board model with 1.6 mm edges | port end (+z) |
 | `replay_flat_2aacb42_corner.npz` | flat pack 2aacb42, corrected board model with 1.6 mm edges; stops at 2.15 ms because the solver stalled, before the pack has turned round; the lid opens across the ports | port-end corner |
