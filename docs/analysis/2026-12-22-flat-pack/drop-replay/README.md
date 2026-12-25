@@ -23,6 +23,7 @@ Simulated 1 m drops, for a 3-D viewer. Not checked against a real drop. One `.np
 | `replay_flat_2aacb42_port.npz` | flat pack 2aacb42, corrected board model with 1.6 mm edges | port end (+z) |
 | `replay_flat_2aacb42_corner.npz` | flat pack 2aacb42, corrected board model with 1.6 mm edges; stops at 2.15 ms because the solver stalled, before the pack has turned round; the lid opens across the ports | port-end corner |
 | `replay_flat_529af6c_corner.npz` | flat pack 529af6c (port cover hooked under the rim), corrected board model with 1.6 mm edges; stops at 1.94 ms because the solver stalled, before the pack has turned round; the hook holds, the lid opens at the back between the rear screws | port-end corner |
+| `replay_flat_b5a0ab8_corner.npz` | flat pack b5a0ab8 (stiffer lid, real 70P cells, M2 screws as springs), corrected board model with 1.6 mm edges; stops at 3.07 ms because one spot in the bottom holder collapsed, after the pack has turned round; the lid opens 0.59 mm at most, so the seal stays in contact, and the cells don't touch | port-end corner |
 
 ## Axes
 Millimetres. x points from the cells to the board face, y across the pack, z along the cells with the ports up. `drop_dir` is the unit vector the pack falls along (back face: -x). The floor is the plane through `floor_point` with its normal along -`drop_dir`. The floor stays still and the pack starts 0.01 mm above it at 4.43 m/s.
