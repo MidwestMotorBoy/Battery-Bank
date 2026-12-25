@@ -11,7 +11,7 @@ PI=22.75; YC=(-1.5*PI,-.5*PI,.5*PI,1.5*PI); FC=[(PR,y) for y in YC]
 fcells=[MF.cylinder(Zc1-Zc0,CR,CR,96).translate((x,y,Zc0)) for x,y in FC]
 fout=hull(*[circ(x,y,CR) for x,y in FC]); cansC=lambda g:csU(*[circ(x,y,CR+g) for x,y in FC])
 LAND=4.2                 # rim width outside the cavity: two parallel soft lips
-EOFF=5.8; ER=2.2         # lid screws stand OUTSIDE the lips, in ears on the cup (M2 x 10 with a 5 mm washer)
+EOFF=5.8; ER=2.2         # lid screws stand OUTSIDE the lips, in ears on the cup (M2 x 12 with a wide 6 mm washer: 7.6 mm of thread in the plastic)
 WB,WFR=1.3,1.7; YBD,RF=28.0,2.0; XIN=XF+3.8
 RV=6.0                   # the wall follows the valleys between the cells and beside the board (inside radius RV), so the screw ears sit in them and don't stick out at the corners
 cav=csU(*[circ(x,y,CR+CL) for x,y in FC],rrect(12,XIN,-YBD,YBD,RF)).offset(RV,R_).offset(-RV,R_)
@@ -170,7 +170,7 @@ def fholder(top):
         h=U(h,shelf,posts_b())-U(*[wire(FW[k]['pts'],r28+.2) for k in('TS3','TS3 return','TS2','TS2 return')])
     return h
 # ---- cup: ribs, rim that flares at 45 deg to carry two lips, five ears with blind screw holes outside the lips (hard stop for the lid)
-PIL=7.2; EH=8.4; RIMT=2.8        # screw hole depth, ear height, rim thickness
+PIL=9.0; EH=10.2; RIMT=2.8        # screw hole depth, ear height, rim thickness
 fpil=lambda z0,z1,r,scr=None:U(*[pz(circ(x,y,r),z0,z1) for x,y in scr or FSCR])
 def inward(x,y,d):               # point d closer to the cavity
     c=np.array([(PR,np.clip(y,-1.5*PI,1.5*PI)) if x<10 else (PR+6,.75*y)][0]); v=c-(x,y); return np.array([x,y])+v/np.hypot(*v)*d
@@ -238,7 +238,8 @@ keyring=lambda z,g=0.:pz(opening_all.offset(1.25+g,R_)-opening_all.offset(.6-g,R
 SOCK=1.2                 # soft sockets for the pins, printed with the port lips in the same layers; 0.05 mm tight, so nothing is loose
 sockets=lambda g=0.:U(*[U(pz(circ(x,y,2.9+g),ZL,ZL+.61),pz(circ(x,y,3.2+g),ZL+.6,ZL+SOCK)) for x,y in PINS])
 def socklips(): return sockets()-U(*[U(pz(circ(x,y,PINR-.05),ZL-1,ZL+9),MF.batch_hull([pz(circ(x,y,PINR+.35),ZL-.01,ZL),pz(circ(x,y,PINR-.05),ZL+.4,ZL+.41)])) for x,y in PINS])
-HP=3.0                   # room for a 5 mm washer: a bare M2 head only has about 6 mm2 of plastic under it, because the hole is wide on purpose; the washer has 13
+HP=3.35                  # room for a wide washer (DIN 9021, 6 mm across, 0.8 thick): a bare M2 head only has about 6 mm2 of plastic under it, because the hole is wide on purpose; a 5 mm washer has 13, this one 21.
+                         # The b5a0ab8 corner drop pulls the middle rear screw with 426 N: 33 MPa under a 5 mm washer, 20 MPa under this one
 LFLOAT=1.45              # lid and cover screw holes, 0.45 mm larger than the screw all round, so the lid can follow the pins before it is tightened
 ZC=80.35; GW,GH=.6,2.0; GA=.35      # port guard: underside, web thickness round the ports, frame height, clearance round the metal shell
 GX0,GX1=PX-5.3,PX+5.3; GY=14.7; HK=1.1
@@ -271,7 +272,7 @@ def stiff(cv=None,g=0.,z0=None):
              *[pz((cv.offset(LAND+g-CHAM*(i+1)/6,R_)-cv.offset(LAND-CW2-g,R_))^end,zt+CH2-CHAM*(1-i/6)-.01,zt+CH2-CHAM*(1-(i+1)/6)) for i in range(6)])
 # The three rear screws. In the 529af6c corner drop the lid tipped up round them (0.18 mm per mm just in front of the screw): the washer pockets
 # cut its stiff edge right there and only the 2.4 mm plate was left. So the plate fills the valley beside each screw, the washer sits SEATH higher
-# (level with the two front ones, so all five screws are M2 x 10), and two ribs run past each pocket from the lid's rear edge over the cells.
+# (level with the two front ones, so all five screws are the same), and two ribs run past each pocket from the lid's rear edge over the cells.
 SEATH=float(os.environ.get('SEATH','1.2')); RIBL=float(os.environ.get('RIBL','26')); RIBW=float(os.environ.get('RIBW','2.4')); FILLR=float(os.environ.get('FILLR','12')); RIBH=float(os.environ.get('RIBH','2.0')); REARH=float(os.environ.get('REARH','0'))
 rears=lambda scr=None:[(x,y) for x,y in (scr or FSCR) if x<10]
 def lidplan(cv,scr=None):
@@ -297,11 +298,11 @@ def lips2_bent():
     for i in range(n):    # flap rises over the ring's edge, then lies flat under the guard
         a=1.4-1.4*i/n; b=max(0,1.4-1.4*(i+1)/n); up=rise*min(1,((i+.7)/n*1.25))**1.3; o.append(pz(port_holes(a+.02)-port_holes(b),ZL+up-(.12 if i else 0),ZL+LIPT+up))
     return U(pz(opening_all.offset(LAP,R_)-port_holes(1.4),ZL,ZL+LIPT),keyring(1.2),socklips(),*o)
-LIPH=1.85; FOOT=.25
-LIP0,LPIT=.35,1.5                       # first lip's foot, pitch of the two lips
+LIPH=2.1; FOOT=.25       # free height. The lid sits 1.2 above the rim, so the lips can follow it 0.9 mm up (was 0.65 at 1.85). They bend instead of squashing, so the force hardly changes (rimbend.py: 0.061 N/mm, was 0.053)
+LIP0,LPIT=.25,1.4                       # first lip's foot, pitch of the two lips
 def liproot(cv,g=0.):   # one keyed root for both lips, wider at the bottom, so the soft part is held even if the bond is poor
     b=LIP0+LPIT+.4; return U(pz(cv.offset(b+.95+g,R_)-cv.offset(.85-g,R_),ZR-.6,ZR+.01),pz(cv.offset(b+1.15+g,R_)-cv.offset(.65-g,R_),ZR-1.2-g,ZR-.6))
-def rimlip(bent=True,cv=None,n=18):     # two parallel lips that lean outward; free height 1.85, squeezed to 1.2 by the ears
+def rimlip(bent=True,cv=None,n=18):     # two parallel lips that lean outward; free height LIPH, squeezed to 1.2 by the ears
     cv=cav if cv is None else cv; H=ZL-ZR if bent else LIPH; run=1.5 if bent else 1.25; o=[pz(cv.offset(LIP0+LPIT+.4+.95,R_)-cv.offset(LIP0,R_),ZR,ZR+FOOT)]
     for k in(0,1):
         for i in range(n): a=LIP0+LPIT*k+run*i/n; o.append(pz(cv.offset(a+.85,R_)-cv.offset(a,R_),ZR+H*i/n,ZR+H*(i+1)/n))

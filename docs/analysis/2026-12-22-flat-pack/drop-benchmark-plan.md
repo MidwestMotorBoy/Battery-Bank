@@ -421,3 +421,26 @@ Next: the corner drop with the new lid in PA12, then the same drop with a cautio
 ## Port-end corner, today's pack (2026-12-24; BAK cells, PA12, corrected board, simulated)
 Ran to the end, 3.5 ms. Both pairs of cells across the pack close their 1.40 mm gap and hit: C1-C4 230 N (2.17 to 2.54 ms), C2-C3 340 N (2.37 to 2.75 ms). Floor 2.5 kN, cells 728 to 875 g, board 778 g. Board strain 4,483 microstrain over the worst 1 %, 13,118 at its own port-end corner. Ceramics above 1,000 / 2,000 / 3,000 microstrain: 97 / 37 / 11 of 111. L201 0.17 mm from the wall. Its cap is one glued-on piece in the model, so there is no lid opening to compare.
 Don't compare peaks with the flat pack yet: 2aacb42 stopped at 2.15 ms and 529af6c at 1.94 ms, before today's cells touch. The b5a0ab8 run (new lid, 70P cells, screws modelled as a washer ring, a steel shank and a thread) is meant to run the full 3.5 ms.
+
+## Port-end corner, b5a0ab8 (2026-12-24; real-size 70P cells, PA12, simulated)
+Ran to 3.07 of 3.5 ms; one spot of the bottom holder (x 9 y 22 z 9) collapsed at 3.06 ms. The pack turned round at 2.17 ms, so the peaks are before that.
+
+| | 529af6c (to 1.94 ms) | b5a0ab8 | Today's pack |
+|---|---|---|---|
+| Lid opening across the ports | 0.61 mm | 0.59 mm | one glued piece, not measured |
+| Lid opening at the back | 0.88 mm | 0.33 mm | |
+| Seal past 0.65 mm | 10 % | never | |
+| Least gap between cells | 0.67 mm | 0.94 mm | 0, they hit with 230 and 340 N |
+| Cells | 558 to 763 g | 619 to 913 g | 728 to 875 g |
+| Board | 697 g | 746 g | 778 g |
+| Strain, worst 1 % | 663 | 1,363 | 4,483 |
+| Ceramics over 1,000 / 2,000 of 111 | 0 / 0 | 9 / 0 | 97 / 37 |
+| Floor | 1.9 kN | 2.0 kN | 2.5 kN |
+
+Not only the lid changed: cells are the real 70P size (pack 411.6 g against 428.1 g), and the screws are now a washer ring, a steel shank and a thread instead of a glued patch. Screw pull 426 / 339 / 267 N (back: middle, -y, +y) and 179 / 65 N (front). The model has no thread stripping. Hook 107 N.
+Thin spots left: only 0.06 mm of margin at the ports, less once the TPU lips have aged, and the pull on the middle rear screw.
+
+## After the b5a0ab8 corner drop: more room for the seal, stronger screws (2026-12-25, model only)
+- Rim lips 2.1 mm tall instead of 1.85, 1.4 mm apart instead of 1.5. They follow the lid 0.90 mm instead of 0.65. They bend, so the push goes from 0.053 to only 0.061 N per mm of lip and the peak strain from 17 to 20 % (rimbend.py, strip model without friction, E 7 MPa assumed). With 21 to 44 % of the squeeze lost to age, 0.50 to 0.71 mm is left. The old lips would keep 0.36 to 0.51 mm.
+- Lid screws M2 x 12 with wide 6 mm washers (DIN 9021): 7.6 mm of thread in the plastic instead of 6.1, and 21 mm2 under the washer instead of 13. The 426 N on the middle rear screw then gives 20 MPa under the washer instead of 33. By a hand formula (yield / 1.73 on the thread's outside, 70 % of it filled, first 1 mm of the tip not counted) the hold in PETG HF goes from about 410 to 530 N, and in nylon from about 570 to 740 N. Not tested; a pull test on a printed ear would settle it.
+- Lips and screw length hardly change the drop model, so the queued runs stay on b5a0ab8.
