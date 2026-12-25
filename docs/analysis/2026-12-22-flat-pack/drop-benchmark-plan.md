@@ -567,3 +567,7 @@ Mixed materials as for 6e23db3, snap clips in PA12, O-rings in the model. The so
 At the same moment (1.66 ms, not peaks), aa37c39 / 6e23db3: ports sideways 0.36 / 0.42 mm, ports down 0.14 / 0.18 mm, lid open at the ports 0.31 / 0.32 mm, lid past 5 % at front screw 5 0.58 / 1.93 mm3, board strain worst 1 % 669 / 548, ceramics over 1,000 0 / 0. Snap clips carry 34 N, almost all through the soft collars; most strain 6.5 % in a tiny spot of a leg; ledge and 1.0 mm roof barely loaded. O-rings add 3 N or less per port (movement only, no preload in the model). The stiffer holder helps little here (0.05 mm), because the holder slides along the row as a whole.
 
 Queue: narrow side (until about 3:30 PM CT), board side (about 5:45 PM), corner rerun (about 9 PM).
+
+## Flat pack aa37c39, narrow side, first try (12-25): no answer yet
+Failed at 0.54 ms: the soft O-ring elements turned inside out as the port squeezed them. Model fault, not the design: at a 0.55 mm shift the port's metal still has about 0.4 mm to the lid. All three runs now go without the O-rings and with a lid that can't break; the O-rings' push gets a hand estimate from the port movement. Seen before it failed: ports 0.55 / 0.54 mm sideways and still creeping (b5a0ab8 peaked at 0.58), so the beam doesn't help along the row; about 2 mm3 chips off the cup's outer rim edge, with 2.7 mm of plastic behind it.
+New times (CT): narrow side about 4:15 PM, board side about 6:30 PM, corner about 9:45 PM.
