@@ -2,7 +2,7 @@
 
 The flat pack at full depth, cut down from 105 to 74 mm wide. It holds a real P0 board where the final box will, with no cells. The port openings, snap clips, port cover, double rim lip and five lid screws match the real design. It tests the seals only, not strength or heat.
 
-**What changed on 25 December:** the soft printed lip round the ports is gone. A bought silicone O-ring now goes round each port, pushed in from outside. Two more lids are there to compare: one takes soft silicone, and one has an improved printed lip with nothing to buy. Two snap clips replace the two pins and hold the lid to the carrier.
+**What changed on 25 December:** the soft printed lip round the ports is gone. A bought silicone O-ring now drops into a sloped funnel round each port, and the port cover squeezes it. Two more lids are there to compare: one takes soft silicone, and one has an improved printed lip with nothing to buy. Two snap clips replace the two pins and hold the lid to the carrier.
 
 ## Files
 - `port_gauge.3mf`: three small plates with the port openings, about 12 x 31 mm each. **Print this first.**
@@ -11,7 +11,7 @@ The flat pack at full depth, cut down from 105 to 74 mm wide. It holds a real P0
 - `stl/`: the same parts as separate STLs, in case the 3MF loads without its parts. Load the rigid and soft STL of a piece together and answer Yes when asked to load them as one object with multiple parts.
 
 ## Also needed
-- Silicone O-rings, 8 mm inside x 1.5 mm thick. You need two, but buy a small pack. 50A hardness or softer is best, because they push on the ports. 70A is the common kind and is fine for this leak test.
+- Silicone O-rings, 8 mm inside x 1.5 mm thick. You need two, but buy a small pack. 70A is the common kind and works. 50A is a little kinder to the ports.
 - For the silicone lid: a neutral-cure silicone made for electronics. Don't use bathroom silicone that smells of vinegar, because it can attack copper.
 - Nine M2 x 8 screws (four for the board, five for the lid), dry tissue, calipers and the Super Lube.
 
@@ -23,7 +23,7 @@ The flat pack at full depth, cut down from 105 to 74 mm wide. It holds a real P0
 | Watertight settings for the rigid parts | 5 walls, 100 % fill, nozzle 5 to 10 °C above the preset, flow 5 % above the preset, slow outer wall |
 | Soft parts | TPU, the softest your printer feeds well (about 75A to 85A) |
 | Lids | As placed, inner face on the bed. A smooth plate matters, because that face is a sealing surface |
-| Port openings in the lid | Seam away from the openings, slow outer wall. The O-ring seals on that wall |
+| Port openings in the lid | Seam away from the openings, slow outer wall. The O-ring seals on that slope. Use 0.12 mm layers there if you can, so the slope is smoother |
 | Carrier | Standing up as placed, with a 5 mm brim |
 | Snap clips | Lying flat as placed, PETG or nylon, 100 % fill. Not PLA, because the legs have to bend |
 | Seam on the two rim lips | At a corner, not on a straight side, and not the same corner for both |
@@ -32,24 +32,24 @@ The flat pack at full depth, cut down from 105 to 74 mm wide. It holds a real P0
 If the soft and rigid parts don't bond, print the soft STLs on their own and glue them in.
 
 ## 1. Port gauge, before anything else
-| Notches | Gap round the port |
-|---|---|
-| 1 | 0.90 mm |
-| 2 | 1.00 mm (the design) |
-| 3 | 1.10 mm |
+| Notches | Funnel | Narrowest opening, as drawn |
+|---|---|---|
+| 1 | tighter | 11.55 x 5.77 mm, 0.15 mm less room for the ring |
+| 2 | the design | 11.55 x 5.77 mm |
+| 3 | looser | 11.55 x 5.77 mm, 0.15 mm more room for the ring |
 
-1. Measure the rubber ring on both ports of a spare board. The drawing says 10.35 x 4.57 mm, give or take 0.30 mm. Measure one opening on each plate too, and send me the numbers.
-2. Slip the plate with two notches over the ports, centred. Grease two O-rings lightly and push them into the gaps with something blunt.
-3. They should go in with firm finger pressure and touch all the way round. If they fall in, use the tighter plate. If they won't go in or they buckle, use the looser one. Tell me which plate won and I'll set the lid to it.
+1. Measure the rubber ring on both ports of a spare board. The drawing says 10.35 x 4.57 mm, give or take 0.30 mm.
+2. Measure the narrowest part of both openings on the plate with two notches. Send me all the numbers, and I'll tell you if the lid needs a change.
+3. Slip that plate over the ports, wide side of the holes up. Drop an O-ring round each port. It should lie on the slope by itself, about 1 mm proud and level all the way round.
 
 ## 2. Test with the O-rings
 Use a spare board, not one you are still running tests on. Nothing may be connected to it: no cells, no cables, no supply.
 
-1. Push two snap clips up through the top of the carrier from below, until their heads stop. Slide the board between the two shoulders, ports up, with dry tissue behind it. It should fit snugly. If it's tight, shave the small ribs on the shoulders with a knife. Start the four board screws but leave them loose.
+1. Push two snap clips, one left and one right, up through the top of the carrier from below, until their heads stop. The wrong one doesn't go in. Slide the board between the two shoulders, ports up, with dry tissue behind it. It should fit snugly. If it's tight, shave the small ribs on the shoulders with a knife. Start the four board screws but leave them loose.
 2. Press the lid on until both clips click. Push the board up until its top edge touches the lid, then tighten the four screws. Lid, board and carrier are now one piece. Lift it by the lid to check that the clips hold.
 3. Drop the soft feet into the cup, flat side down. Slide the whole piece in until it stands on the feet. The ports are on the side without the dent.
-4. Push a greased O-ring into the gap round each port. Look all the way round both before you go on.
-5. Hook the port cover under the front edge of the cup, roll it down flat, and start all five screws. Tighten them a little at a time, going back and forth across the lid, until it stops on the screw ears.
+4. Drop a lightly greased O-ring into the funnel round each port. Don't push it. It lies on the slope by itself, about 1 mm proud and level all the way round.
+5. Hook the port cover under the front edge of the cup, roll it down flat, and start all five screws. Tighten them a little at a time, going back and forth across the lid, until it stops on the screw ears. The cover squeezes both rings as it comes down. If it won't sit flat, take it off and look for a ring that has slipped.
 6. Plug in every cable you use, with nothing on the other end. Each one should click in fully. The port sits 0.35 mm behind the cover, so tell me if a cable doesn't.
 7. Unplug the cables. Spray it from every side for 3 minutes with a hose from about 3 m.
 8. Dry the outside before you open it. Note whether the tissue or the board is wet, and where.

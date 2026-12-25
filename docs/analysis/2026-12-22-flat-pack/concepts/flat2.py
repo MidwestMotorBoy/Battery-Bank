@@ -97,23 +97,33 @@ def pockets(): return U(*[MF.batch_hull([box(XIN-.1,XIN+PANEL+.3,a-.9,b+.9,z0-.9
 # locating pins: two loose 4 mm pins in the top holder, right behind the ports. The lid's soft sockets sit on them, so the lid lines up
 # with the board and not with the cup. Two shoulders on the same holder take the board's long edges, so the ports sit central to the pins.
 PINS=[(20.4,s*PI) for s in(-1,1)]; ZT=78.65      # ZT: top of the holder and of the board, both rest flat on the lid
-# Two snap keys tie the lid to the top holder, so lid, board and cells go in and out of the cup as one module and nobody lifts the cells by the ports.
-# They go into the holder from below, before the cells (a head stops them), and their two legs click behind a ledge inside the lid. 45 deg both ways: about 30 N each
-# to pull off (hand estimate, nylon or PETG), so the lid still comes off for a repair. Printed lying flat, so the layers run along the legs.
-KW,KB,KT_,KG=1.5,2.0,1.4,.75         # half width (x), half breadth of the shank (y), leg thickness, reach of the barb
-KZ0,KZR,KZB,KZT=70.65,74.0,79.75,81.7      # underside of the holder's boss, root of the legs, start of the barb, tip (core as drawn, 0.1 below the lid)
-KL0,KL1,KLR=79.35,80.15,82.1         # hard ledge in the lid the barbs catch behind, roof of the blind pocket
-def key2():                          # outline in (y, z)
-    leg=lambda q:csU(CS([np.array([(q*(KB-KT_),KZR-.5),(q*KB,KZR-.5),(q*KB,KZB),(q*(KB+KG),KZB+KG),(q*(KB+KG),KZB+KG+.2),(q*(KB-.3),KZT),(q*(KB-KT_),KZT)][::q])]))
-    return csU(rect(-KB,KB,KZ0-.01,KZR),rect(-KB-.6,KB+.6,KZ0-1.,KZ0),leg(1),leg(-1))-circ(0,KZR,KB-KT_)
-def pins(up=0.): return U(*[px_(key2(),x-KW,x+KW).translate((0,y,up)) for x,y in PINS])
-def keys_flat(n,dy=7.):  # as printed: lying on their side
-    q=pins().decompose()[0].rotate((0,90,0)); b=q.bounding_box(); return U(*[q.translate((-(b[0]+b[3])/2,-(b[1]+b[4])/2+dy*(i-(n-1)/2),-b[2])) for i in range(n)])
-krect=lambda x,y,b,w:rect(x-KW-w,x+KW+w,y-KB-b,y+KB+b)
-pinbore=lambda:U(*[U(pz(krect(x,y,.05,.05),KZ0-.01,ZT+1),pz(krect(x,y,.8,.2),KZ0-6,KZ0)) for x,y in PINS])
-keyposts=lambda:U(*[pz(krect(x,y,1.4,1.35)-cansC(.15),KZ0,ZT) for x,y in PINS])
-def keyboss(g=0.): return U(*[pz(krect(x,y,KG+1.6+g,1.35+g),ZL,KLR+1.0+g) for x,y in PINS])      # on the lid: roof 1 mm, walls 1 mm
-def keypocket(): return U(*[U(pz(krect(x,y,.35,.35),ZL-1,KL1+.01),pz(krect(x,y,KG+.6,.35),KL1,KLR)) for x,y in PINS])
+# Two snap clips tie the lid to the top holder, so lid, board and cells go in and out of the cup as one module and nobody lifts the cells by the ports.
+# They go into the holder from below, before the cells (a head stops them). Each has a springy leg whose barb clicks behind a ledge in the lid (45 deg both ways, about 24 N
+# each to pull off, hand estimate) and a solid tongue, 5.7 x 1.35 mm, in a soft collar. The holder backs up the tongue on both sides, so it is the tongue that holds the lid
+# sideways. The first clips had two legs and nothing else, and in the aa37c39 narrow-side drop they let the ports go 0.77 mm. Printed lying flat, so the layers run along the leg.
+KXL,KXP=(20.3,23.3),(20.3,26.)                          # leg and tongue, front to back
+KVL,KVP=(-2.6,-1.),(.7,2.05); KG=.6                      # the same, sideways from the valley's middle, outward positive; reach of the barb
+KZ0,KZR,KZB,KZT,KZP=70.65,74.0,79.85,81.7,79.95          # underside of the holder's boss, root of the leg, start of the barb, tip, top of the tongue (core as drawn, 0.1 below the lid)
+KL0,KL1,KLR,KLP,KCW=79.35,80.15,82.1,80.15,.8            # ledge the barb catches behind, roof of its pocket; roof of the tongue's pocket, wall of the soft collar
+kr=lambda q,X,V,b=0.:rect(X[0]-b,X[1]+b,*sorted((q*(PI+V[0]-b),q*(PI+V[1]+b))))
+def pin1(q):
+    v=lambda P:CS([np.array([(q*(PI+a),z) for a,z in P][::q])])
+    leg=v([(KVL[1],KZR-.3),(KVL[1],KZT),(KVL[0]+.3,KZT),(KVL[0]-KG,KZB+KG+.2),(KVL[0]-KG,KZB+KG),(KVL[0],KZB),(KVL[0],KZR-.3)])
+    sq=lambda V,z0,z1:rect(*sorted((q*(PI+V[0]),q*(PI+V[1]))),z0,z1)
+    a=csU(sq((KVL[0],KVP[1]),KZ0-.01,KZR),sq((KVL[0]-.5,KVP[1]+.5),KZ0-1.,KZ0),leg,sq(KVP,KZR-.3,KZP)); b=csU(sq(KVP,KZ0-.01,KZP),sq((KVP[0]-.4,KVP[1]+.5),KZ0-1.,KZ0))
+    return U(px_(a,*KXL),px_(b,KXL[1]-.01,KXP[1]))
+def pins(up=0.): return U(pin1(1),pin1(-1)).translate((0,0,up))
+def keys_flat(n,dy=11.):  # as printed, lying on their side: rights and lefts by turns. A wrong one doesn't go into its hole
+    o=[]
+    for i in range(n): q=pin1(1 if i%2==0 else -1).rotate((0,-90,0)); b=q.bounding_box(); o.append(q.translate((-(b[0]+b[3])/2,-(b[1]+b[4])/2+dy*(i-(n-1)/2),-b[2])))
+    return U(*o)
+KVA=(KVL[0],KVP[1])
+def pinbore(): return U(*[U(pz(kr(q,KXL,KVA,.05),KZ0-.01,KZR+.15),pz(kr(q,KXP,KVP,.05),KZ0-.01,ZT+1),pz(kr(q,KXL,(KVL[0]-.5,KVL[1]+.4),0.),KZ0,ZT+1),
+    pz(csU(kr(q,KXL,(KVL[0]-.6,KVP[1]+.6),.1),kr(q,KXP,(KVP[0]-.5,KVP[1]+.6),.1)),KZ0-14,KZ0)) for q in(-1,1)])      # room beside the leg, so the barb passes on the way in
+def keyposts(): return U(*[pz(csU(kr(q,KXL,KVA,1.35),kr(q,(KXP[0],KXP[1]-.6),KVP,1.35))-cansC(.15)-rect(XB-.2,60,-21.75,21.75),KZ0,ZT) for q in(-1,1)])
+legroom=lambda q,g=0.:kr(q,(KXL[0]-.35-g,KXL[1]+.35+g),(KVL[0]-KG-.6-g,KVL[1]+.45+g))
+def keyboss(g=0.): return U(*[pz(legroom(q,1.+g),ZL,KLR+1.0+g) for q in(-1,1)])                  # on the lid, over the leg: roof 1 mm, walls 1 mm
+def keypocket(): return U(*[U(pz(kr(q,(KXL[0]-.35,KXL[1]+.35),(KVL[0]-.25,KVL[1]+.45)),ZL-1,KL1+.01),pz(legroom(q),KL1,KLR)) for q in(-1,1)])
 BHW=21.6                 # half the board's width
 def shoulders(x0=20.):   # one beside each long edge of the board, 8 mm tall; two crush ribs each, 0.05 mm tight, that shave to fit the real board
     o=[]
@@ -257,26 +267,32 @@ def cup2():
 PADP=.8                  # print the pad under the cells this much taller than drawn, so it always holds the core (and the ports) up against the lid
 # ---- lid: rigid plate with a stiff edge, soft port lip flush with its inner face, seat for the port guard
 LAP=1.45; LIPT,PORT_I,OPX=.6,.10,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
-# PORT SEAL. 'oring' (chosen 12-25): a bought soft silicone O-ring, 8 x 1.5 mm, pushed from outside into the gap round each port after the box is closed;
-# the port cover keeps it in. lipmc.py / oringmc.py: both ports seal in ~99 % of boxes as built and 71-94 % with the ports 0.25 mm off (soft lip 55-66 %).
+# PORT SEAL. 'oring' (chosen 12-25): a bought soft silicone O-ring, 8 x 1.5 mm, lies in a 45 deg funnel round each port. It drops in and lies on the slope and on the front edge of the port's own ring, about 1.1 mm proud (it is 4 % short for that place, so it hugs the port);
+# the port cover presses it past that edge as the screws go in (the pinch there is 1.2 mm, less than its final squeeze), and the funnel turns that into squeeze on the port and on the lid. wedgemc.py: both ports seal in ~99 % of boxes as built
+# and 90-97 % with the ports 0.25 mm off, with a third of the side load of a ring pushed into a straight gap (oringmc.py, the first idea of that day, 71-94 %).
 # 'silicone' (backup lid): the gap is filled with soft silicone on the bench, over a soft lip that keeps it out of the pack.
 # 'lip' (third lid to test): the improved printed lip, nothing to buy. 1.1 mm of free lip, 0.45 mm overlap, and its own port cover whose underside reaches 0.25 mm down
 # round the ports, so the bent lip has room but can't fold over. 99 % as built, 98-99 % and 55-66 % with the ports 0.15 and 0.25 mm off (lipmc.py, ports seated 0.10 mm above the drawn core).
-PSEAL='oring'; OG=1.0; OLED,OLEAD,ORLF=.3,.25,.2      # gap round the port's ring, 45 deg stop at the bottom, lead-in at the top, room for the squeezed ring in the cover's underside
-def ohole(OG=OG): return U(pz(port_holes(OG),ZL+OLED-.001,ZC+9),pz(port_holes(OG-OLED),ZL-1,ZL+.01),*[pz(port_holes(OG-OLED+OLED*(i+.5)/5),ZL+OLED*i/5-.003,ZL+OLED*(i+1)/5+.003) for i in range(5)],*[pz(port_holes(OG+OLEAD*(i+.5)/5),ZC-OLEAD+OLEAD*i/5-.003,ZC-OLEAD+OLEAD*(i+1)/5+.003) for i in range(5)])
-def oring():                         # as squeezed: same volume as the free ring, drawn 1.0 wide
-    h=1.84; z0=ZL-.06; k=8; f=lambda t:OG/2*np.sqrt(max(1e-3,1-t*t)); o=[pz(port_holes(OG)-port_holes(0.),z0+OG/2,z0+h-OG/2)]
-    for i in range(k):
-        w=f((i+.5)/k); q=port_holes(OG/2+w)-port_holes(OG/2-w); a,b=OG/2*i/k,OG/2*(i+1)/k
-        o+=[pz(q,z0+h-OG/2+a-.002,z0+h-OG/2+b),pz(q,z0+OG/2-b,z0+OG/2-a+.002)]
-    return U(*o)-ledge()
+PSEAL='oring'; OW,OGB=1.85,.6      # funnel: gap round the port's ring at the cover, and at its narrowest (below that it opens again, so the port has room in a drop)
+def cone(z0,g0,z1,g1):               # one convex loft per port
+    o=[]
+    for y in(-6.5,6.5):
+        f=lambda g:rrect(PX-(S.USB_RING_H/2+g),PX+(S.USB_RING_H/2+g),y-(S.USB_RING_W/2+g),y+(S.USB_RING_W/2+g),S.USB_RING_R+g); o.append(MF.batch_hull([pz(f(g0),z0,z0+.001),pz(f(g1),z1-.001,z1)]))
+    return U(*o)
+def ohole(OW=None):
+    OW=OW or globals()['OW']; zb=ZC-(OW-OGB); return U(cone(zb,OGB,ZC+.5,OW+.5),cone(ZL-.3,OGB+zb-ZL+.3,zb+.002,OGB))
+def oring():                         # as squeezed, roughly: it fills the corner between port, funnel and cover
+    zb=ZC-(OW-OGB); o=[]; Z=np.arange(zb-.2,ZC-.02,.06)
+    for a in Z:
+        m=a+.03; g=OW-(ZC-m)-.04 if m>zb else OGB-.02; g-=max(0,.25-(ZC-.02-m))*.8 if m>ZC-.27 else 0; h0=max(0,zb-.02-m)*.8
+        q=csU(*[(port_holes(g-h0)-port_holes(h0))^rect(PX-9,PX+9,*sorted((t*.01,t*30))) for t in(-1,1)]); o.append(pz(q,a,min(a+.061,ZC-.01)))
+    return U(*o)
 LFREE,LOV,LDOWN=1.1,.45,.25
 lipo=lambda:rrect(PX-(S.USB_RING_H/2+LFREE),PX+(S.USB_RING_H/2+LFREE),-6.5-S.USB_RING_W/2-LFREE,6.5+S.USB_RING_W/2+LFREE,S.USB_RING_R+LFREE)
 def lipcut(): return U(pz(lipo()-rect(PX-9,PX+9,-.35,.35),ZL-1,ZL+9),pz(lipo().offset(LAP,R_),ZL-1,ZL+LIPT),lipkey(1.2))
 def lipkey(z): return pz(lipo().offset(1.25,R_)-lipo().offset(.6,R_),ZL+LIPT-.01,ZL+z)
 def lipsoft(bent): return U(pz(lipo().offset(LAP,R_)-port_holes(0. if bent else -LOV),ZL,ZL+LIPT),lipkey(1.2))
 def lipweb(): return pz(port_holes(LFREE-.2)-port_holes(.1),ZC-LDOWN,ZC+.1)
-def ledge(): return pz(port_holes(OG+.5),ZL,ZL+OLED)-ohole()
 opening_all=rrect(PX-OPX[1],PX+OPX[1],-6.5-OPX[0],6.5+OPX[0],2.6); opening2=opening_all-rect(PX-9,PX+9,-.5,.5)
 # The ports are sealed with soft silicone, laid from outside before the module goes into the cup. The soft lip under it only touches the port's ring (0.10 mm)
 # and keeps the silicone out of the pack; it doesn't have to seal, so it no longer matters much where the port sits or how big the opening prints.
@@ -284,8 +300,8 @@ GRV=.4                   # V groove in the opening's wall, so the bead also hold
 def groove(): zm=(ZL+LIPT+ZC)/2; h=(ZC-ZL-LIPT)/2; return U(*[pz(opening_all.offset(GRV*(1-abs(k+.5)/5),R_),zm+h*k/5-.005,zm+h*(k+1)/5+.005) for k in range(-5,5)])-box(PX-9,PX+9,-.5,.5,ZL,ZC)
 def bead(): return U(pz(opening2-port_holes(0.),ZL+LIPT,ZC-.05),groove()-pz(port_holes(0.),ZL,ZC))
 keyring=lambda z,g=0.:pz(opening_all.offset(1.45+g,R_)-opening_all.offset(.8-g,R_),ZL+LIPT-.01,ZL+z)      # rib of the soft lip that runs up into the lid: water has to go up, over and down, not straight along the bond
-sockets=lambda g=0.:U(*[pz(krect(x,y,1.4+g,1.3+g),ZL,KL0) for x,y in PINS])      # soft collars in the lid, 0.05 mm tight on the keys, so they centre the lid
-def socklips(): return sockets()-U(*[U(pz(krect(x,y,-.05,-.05),ZL-1,ZL+9),MF.batch_hull([pz(krect(x,y,.35,.35),ZL-.01,ZL),pz(krect(x,y,-.05,-.05),ZL+.4,ZL+.41)])) for x,y in PINS])
+sockets=lambda g=0.:U(*[pz(kr(q,KXP,KVP,KCW+g),ZL,KLP) for q in(-1,1)])      # soft collars in the lid, 0.05 mm tight on the tongues: they centre the lid and hold it sideways, with a little give
+def socklips(): return U(*[pz(kr(q,KXP,KVP,KCW),ZL,KLP)-MF.batch_hull([pz(kr(q,KXP,KVP,.3),ZL-.01,ZL),pz(kr(q,KXP,KVP,-.05),ZL+.35,ZL+.36)])-pz(kr(q,KXP,KVP,-.05),ZL+.3,ZL+9) for q in(-1,1)])-keypocket()
 HP=3.35                  # room for a wide washer (DIN 9021, 6 mm across, 0.8 thick): a bare M2 head only has about 6 mm2 of plastic under it, because the hole is wide on purpose; a 5 mm washer has 13, this one 21.
                          # The b5a0ab8 corner drop pulls the middle rear screw with 426 N: 33 MPa under a 5 mm washer, 20 MPa under this one
 LFLOAT=1.45              # lid and cover screw holes, 0.45 mm larger than the screw all round, so the lid can follow the pins before it is tightened
@@ -310,7 +326,7 @@ shellp=lambda g:csU(*[rrect(PX-3.869/2-g,PX+3.869/2+g,q*6.5-9.655/2-g,q*6.5+9.65
 def guard(cv=None,seal=None):
     e=(cav if cv is None else cv); e=(e.offset(LAND,R_)-e.offset(LAND-3.2,R_))^rect(GX1-3.,60,-WY,WY)
     m=U(pz(wide(cv=cv),ZC,ZC+GH),pz(e,ZC,TOPZ),clamp())-pz(rrect(PX-4.0,PX+4.0,-13.4,13.4,1.2),ZC+GW,ZC+9)-pz(shellp(GA),ZC-1,ZC+9)
-    m=U(m,lipweb()) if (seal or PSEAL)=='lip' else m-pz(port_holes(OG+.1),ZC-1,ZC+ORLF)
+    m=U(m,lipweb()) if (seal or PSEAL)=='lip' else U(m,box(PX-4.2,PX+4.2,-.25,.25,ZC,ZC+GH))      # rib between the ports: two rings push on that strip
     return m-U(*[U(pz(circ(x,y,LFLOAT),ZC-1,ZC+9),pz(circ(x,y,HP),ZC+GH,ZC+9)) for x,y in FSCR[3:]])
 import os
 CW2,CH2=[float(v) for v in os.environ.get('CORNER','5.5,2.8').split(',')]      # stiff edge at the lid's two ends (|y| > 24): width and height. The cover now owns the front edge, so the ends need more of their own

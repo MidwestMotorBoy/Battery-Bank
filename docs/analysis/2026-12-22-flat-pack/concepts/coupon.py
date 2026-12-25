@@ -14,8 +14,8 @@ def t_cup():
 def t_rim(bent): return rimlip(bent,cv=ccav)
 def t_lid(seal=None): return lid2(cv=ccav,scr=TSCR,wires=False,seal=seal)
 def t_lips(bent,seal=None): return lips2_bent(seal) if bent else lips2(seal)
-GAUGE=(.9,1.,1.1)
-def gauge():        # three small plates with the ports' openings in three sizes (1, 2, 3 notches): slip one over the bare board's ports and push the O-rings in, to pick the size that suits the printer
+GAUGE=(1.7,1.85,2.)
+def gauge():        # three small plates with the ports' openings in three sizes (1, 2, 3 notches): slip one over the bare board's ports and drop the O-rings in: they should lie about 1 mm proud, level all round
     return [pz(rrect(PX-6,PX+6,-15.5,15.5,2.),ZL,ZC)-ohole(g)-U(*[box(PX-6.1,PX-5.2,14-3*k-.5,14-3*k+.5,ZL-1,ZC+1) for k in range(i+1)]) for i,g in enumerate(GAUGE)]
 HOLES=[tuple(p) for p in S.CUP_PEGS]          # (y, z) of H101-H104
 feet=CS()
@@ -24,7 +24,7 @@ FEET=[(PR,s*(HALF-1.4)) for s in(-1,1)]
 def carrier():      # stands on the floor, follows the end walls, trapped under the lid; the board screws onto four posts at its real place
     inn=ccav.offset(-.4,R_); sec=(inn-ccav.offset(-2.4,R_))^csU(rect(-9,60,23,60),rect(-9,60,-60,-23)); PL=(15.5,18.5)
     plate=rect(*PL,-31,31)^inn; notch=feet.offset(.6,R_)
-    b=pz(csU(sec,plate)-notch,H0+FT,62.); b=U(b,pz(rect(*PL,-21,21)-notch,H0+FT,ZT)); b=U(b,pz(sec,61.,ZT),*[MF.batch_hull([pz(krect(x,y,1.4,1.35),KZ0,ZT),pz(rect(PL[1]-1.,PL[1],y-2.9,y+2.9),KZ0-6,ZT)]) for x,y in PINS])
+    b=pz(csU(sec,plate)-notch,H0+FT,62.); b=U(b,pz(rect(*PL,-21,21)-notch,H0+FT,ZT)); b=U(b,pz(sec,61.,ZT),*[MF.batch_hull([pz(csU(kr(q,KXL,KVA,1.35),kr(q,(KXP[0],KXP[1]-.6),KVP,1.35)),KZ0,ZT),pz(rect(PL[1]-1.,PL[1],*sorted((q*(PI-3.4),q*(PI+3.4)))),KZ0-9,ZT)])-pz(rect(XB-.2,60,-21.75,21.75),0,99) for q in(-1,1)])
     win=MF.batch_hull([box(PL[0]-1,PL[1]+1,-9,9,20,40),box(PL[0]-1,PL[1]+1,-1,1,40,48.5)]); b=b-win      # lighter; roofs at ~45 deg, no support
     for y,z in HOLES: b=U(b,MF.batch_hull([M.cylx(y,z,2.3,PL[1]-.1,XB),box(PL[0],PL[1],y-2.3,y+2.3,max(H0+FT,z-9.5),z+2.3)]))
     b=max(b.decompose(),key=lambda m:m.volume())

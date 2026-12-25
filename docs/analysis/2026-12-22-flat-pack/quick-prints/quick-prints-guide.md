@@ -4,7 +4,7 @@ Print these before the 6 hour test box. Times are from PrusaSlicer with generic 
 
 | File | What it tells you | Time |
 |---|---|---|
-| `port_gauge.3mf` (in the seal-test-box folder) | Which gap suits your O-rings and your connectors | Three small plates, not timed yet |
+| `port_gauge.3mf` (in the seal-test-box folder) | Which funnel suits your O-rings and your connectors | Three small plates, not timed yet |
 | `2_mini_dunk_box.3mf` | Whether the double rim lip and the printed walls keep water out | About 1 h |
 | `dry_run_core.3mf` | How the wires, soldering and lid go together, with dummy cells | About 4 h, no TPU |
 
@@ -22,4 +22,4 @@ A 24 mm box with the real double rim lip and a flat lid. It has no electronics i
 4. If it's wet, look at where. A wet line at one corner points to the seam. Damp walls point to gaps in the print, so raise the flow or the nozzle temperature.
 
 ## 3. Dry run
-Four light dummy cells with + and - marks, both holders and four snap clips (two are spares). Push two clips up through the top holder from below before the cells go in. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.
+Four light dummy cells with + and - marks, both holders and four snap clips (two are spares). Push two clips, one left and one right, up through the top holder from below before the cells go in. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.

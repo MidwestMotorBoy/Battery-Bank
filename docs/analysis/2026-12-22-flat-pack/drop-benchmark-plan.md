@@ -571,3 +571,15 @@ Queue: narrow side (until about 3:30 PM CT), board side (about 5:45 PM), corner 
 ## Flat pack aa37c39, narrow side, first try (12-25): no answer yet
 Failed at 0.54 ms: the soft O-ring elements turned inside out as the port squeezed them. Model fault, not the design: at a 0.55 mm shift the port's metal still has about 0.4 mm to the lid. All three runs now go without the O-rings and with a lid that can't break; the O-rings' push gets a hand estimate from the port movement. Seen before it failed: ports 0.55 / 0.54 mm sideways and still creeping (b5a0ab8 peaked at 0.58), so the beam doesn't help along the row; about 2 mm3 chips off the cup's outer rim edge, with 2.7 mm of plastic behind it.
 New times (CT): narrow side about 4:15 PM, board side about 6:30 PM, corner about 9:45 PM.
+
+## Flat pack aa37c39, 1 m onto its narrow side (12-25)
+Run to 1.94 ms, with every peak inside it. No O-rings in the model and a lid that can't break.
+
+- Floor 3.58 kN. Cells 1,228 to 2,449 g, no contact, never closer than 0.70 mm.
+- Board 1,211 g, strain worst 1 % 1,542, highest 3,913, ceramics 7 / 0 of 111 over 1,000 / 2,000.
+- **Ports slide 0.77 / 0.53 mm sideways** (b5a0ab8 0.58) and up to 0.31 / 0.16 mm down. At the end they are still 0.24 / 0.21 mm sideways and settling. The first snap clips are too soft along the row.
+- Lid opens 0.61 mm at the struck end (the outer lip follows 0.65), 0.24 mm by the ports.
+- Cup rim chips 2.8 mm3 at the outer edge, with 2.7 mm of plastic left behind it.
+- Clips carry 36 N, highest strain 5.8 %. Lid screws pull 129 N at most.
+
+What it changed: the clips now have a solid tongue in a soft collar (about 400 N sideways by hand estimate, first clips 14 to 27 N), and the O-ring lies in a 45 degree funnel. Neither has been dropped yet; the narrow side goes first.

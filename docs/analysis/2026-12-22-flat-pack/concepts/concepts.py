@@ -2,7 +2,7 @@
 over the board's edges onto F.Cu) and three boxes round it. Concept geometry only: sizes, masses and clash checks.
 Run: python3 concepts.py  -> /tmp/ec/data.json (viewer meshes) + a printed report"""
 import sys, json, gzip, base64, numpy as np
-sys.path.insert(0, '../../../../hardware/mechanical')
+sys.path.insert(0, '/home/user/Battery-Bank/hardware/mechanical')
 import manifold3d as M3, monolith_shell as S, monolith_cup as M, monolith_parts as P
 CS, MF, R_ = M.CS, M.MF, M.ROUND
 rect, rrect, circ, pz, px_, U, hull = M.rect, M.rrect, M.circ, M.pz, M.px_, M.U, M.hull
