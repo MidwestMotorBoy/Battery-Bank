@@ -273,14 +273,14 @@ LAP=1.45; LIPT,PORT_I,OPX=.6,.10,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
 # 'silicone' (backup lid): the gap is filled with soft silicone on the bench, over a soft lip that keeps it out of the pack.
 # 'lip' (third lid to test): the improved printed lip, nothing to buy. 1.1 mm of free lip, 0.45 mm overlap, and its own port cover whose underside reaches 0.25 mm down
 # round the ports, so the bent lip has room but can't fold over. 99 % as built, 98-99 % and 55-66 % with the ports 0.15 and 0.25 mm off (lipmc.py, ports seated 0.10 mm above the drawn core).
-PSEAL='oring'; OW,OGB=1.85,.6      # funnel: gap round the port's ring at the cover, and at its narrowest (below that it opens again, so the port has room in a drop)
+PSEAL='oring'; OW,OGB=1.85,.7      # funnel: gap round the port's ring at the cover, and at its narrowest (below that it opens again, so the port has room in a drop)
 def cone(z0,g0,z1,g1):               # one convex loft per port
     o=[]
     for y in(-6.5,6.5):
         f=lambda g:rrect(PX-(S.USB_RING_H/2+g),PX+(S.USB_RING_H/2+g),y-(S.USB_RING_W/2+g),y+(S.USB_RING_W/2+g),S.USB_RING_R+g); o.append(MF.batch_hull([pz(f(g0),z0,z0+.001),pz(f(g1),z1-.001,z1)]))
     return U(*o)
 def ohole(OW=None):
-    OW=OW or globals()['OW']; zb=ZC-(OW-OGB); return U(cone(zb,OGB,ZC+.5,OW+.5),cone(ZL-.3,OGB+zb-ZL+.3,zb+.002,OGB))
+    OW=OW or globals()['OW']; zb=ZC-(OW-OGB); return U(cone(zb,OGB,ZC+.5,OW+.5),cone(ZL-.3,OGB+zb-ZL+.3,zb+.002,OGB),*[pz(rrect(PX-2.79,PX+2.79,y-5.87,y+5.87,.5),ZL-.3,zb+.001) for y in(-6.5,6.5)])   # under the narrowest point: square, 0.85 mm round the port's square metal body
 def oring():                         # as squeezed, roughly: it fills the corner between port, funnel and cover
     zb=ZC-(OW-OGB); o=[]; Z=np.arange(zb-.2,ZC-.02,.06)
     for a in Z:
@@ -305,7 +305,7 @@ def socklips(): return U(*[pz(kr(q,KXP,KVP,KCW),ZL,KLP)-MF.batch_hull([pz(kr(q,K
 HP=3.35                  # room for a wide washer (DIN 9021, 6 mm across, 0.8 thick): a bare M2 head only has about 6 mm2 of plastic under it, because the hole is wide on purpose; a 5 mm washer has 13, this one 21.
                          # The b5a0ab8 corner drop pulls the middle rear screw with 426 N: 33 MPa under a 5 mm washer, 20 MPa under this one
 LFLOAT=1.45              # lid and cover screw holes, 0.45 mm larger than the screw all round, so the lid can follow the pins before it is tightened
-ZC=80.35; GW,GH=.6,2.0; GA=.35      # port guard: underside, web thickness round the ports, frame height, clearance round the metal shell
+ZC=80.35; GW,GH=.6,2.0; GA=.65      # port guard: underside, web thickness round the ports, frame height, clearance round the metal shell (0.65: a port that slides in a drop doesn't hit it, and it still covers the O-ring's contact, which starts ~0.3 mm from the port)
 GX0,GX1=PX-5.3,PX+5.3; GY=14.7; HK=1.1
 def gplan(g=0.):    # guard outline: frame round both ports + two arms that run out to the two front lid screws
     (xe,ye)=FSCR[4]; o=[rrect(GX0-g,GX1+g,-GY-g,GY+g,1.5)]

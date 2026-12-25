@@ -583,3 +583,7 @@ Run to 1.94 ms, with every peak inside it. No O-rings in the model and a lid tha
 - Clips carry 36 N, highest strain 5.8 %. Lid screws pull 129 N at most.
 
 What it changed: the clips now have a solid tongue in a soft collar (about 400 N sideways by hand estimate, first clips 14 to 27 N), and the O-ring lies in a 45 degree funnel. Neither has been dropped yet; the narrow side goes first.
+
+Correction (12-25): the ports' metal did touch in this drop. Measured on the full shapes (`concepts/portroom.py`), aa37c39 leaves only 0.25 to 0.35 mm between a port's metal lip and the port cover, and about 0.55 mm between the port's square corners and the lid. At 0.77 mm they pushed on the cover and lid with up to 58 N and dented the cover's window a little. That contact was in the model, so the other results stand.
+
+Changed for the next drop: the cover's window is 0.65 mm wider than the shell all round, and the lid's opening is square under the funnel. Room for a sideways slide, before / after: lid 0.45 / 0.57 mm, cover 0.28 / 0.61 mm. The funnel and the O-ring's squeeze are the same.

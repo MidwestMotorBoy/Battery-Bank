@@ -34,9 +34,9 @@ If the soft and rigid parts don't bond, print the soft STLs on their own and glu
 ## 1. Port gauge, before anything else
 | Notches | Funnel | Narrowest opening, as drawn |
 |---|---|---|
-| 1 | tighter | 11.55 x 5.77 mm, 0.15 mm less room for the ring |
-| 2 | the design | 11.55 x 5.77 mm |
-| 3 | looser | 11.55 x 5.77 mm, 0.15 mm more room for the ring |
+| 1 | tighter | 11.75 x 5.97 mm, 0.15 mm less room for the ring |
+| 2 | the design | 11.75 x 5.97 mm |
+| 3 | looser | 11.75 x 5.97 mm, 0.15 mm more room for the ring |
 
 1. Measure the rubber ring on both ports of a spare board. The drawing says 10.35 x 4.57 mm, give or take 0.30 mm.
 2. Measure the narrowest part of both openings on the plate with two notches. Send me all the numbers, and I'll tell you if the lid needs a change.
