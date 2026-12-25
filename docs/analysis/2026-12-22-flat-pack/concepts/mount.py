@@ -45,7 +45,7 @@ SH=(22.65,23.45)              # shields: a thin wall between the soldered wire e
 def shield(top):
     if top: return U(*[pz(rect(*SH,*sorted((q*11.0,q*15.4)))-cansC(CLR/2),70.6,ZT-1.3) for q in(-1,1)])
     return U(pz(rect(*SH,-15.4,15.4)-cansC(CLR/2),Zc0-LIP,7.8),*[pz(rect(*SH,*sorted((q*11.2,q*15.4)))-cansC(CLR/2),7.7,14.8) for q in(-1,1)])
-def beam():      # stiffens the top holder's thin front edge, behind the board and between the two snap keys: the cells push that edge toward the board, and the ports go with it. 0.5 g, about 60 % less bending in a static check
+def beam():      # stiffens the top holder's thin front edge, behind the board and between the two snap keys: the cells push that edge toward the board, and the ports go with it. 0.5 g, about 44 % less movement at the ports in a static check
     b=box(22.2,XB-.2,-24.5,24.5,KZ0,ZT)
     b=b-U(*[pz(circ(x,y,CR+CLR),0,99) for x,y in FC])-pinbore()-fstrips()
     for k,v in BP.items():
