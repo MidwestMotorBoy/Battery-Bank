@@ -31,3 +31,5 @@ The bumpers aren't in here. Their size can still change with the drop runs.
 - How hard the soft buttons go in, and whether they hold the board while you solder.
 - Whether the board rattles when you shake the closed box.
 - Whether both USB-C plugs click in fully.
+
+For the real pack, get the two holders in nylon (PA12) from a print service. In PETG both cracked in the simulated 1 m corner drop. PETG or PLA is fine for this trial.

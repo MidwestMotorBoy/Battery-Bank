@@ -262,7 +262,7 @@ def gplan(g=0.):    # guard outline: frame round both ports + two arms that run 
 WY=36.6; JY,JT,JD,JC,JG=22.,1.5,1.2,.15,.10     # half widths of the bar and the skirt, skirt thickness, depth of the lip under the rim, its vertical play, gap to the rim's face
 XR=XIN+LAND; ZLG=ZR-RIMT; TOPZ=ZL+LIDT+2.0      # rim's face, rim's underside, top of the lid's stiff edge
 def wide(g=0.,cv=None):
-    o=(cav if cv is None else cv).offset(LAND,R_); return csU(gplan(g),csU(o,ears2()).offset(9 if g else 0,R_)^rect(GX1-3.,60,-WY-g,WY+g))
+    o=(cav if cv is None else cv).offset(LAND,R_); return csU(gplan(g),fronts(csU(o,ears2()),cv).offset(9 if g else 0,R_)^rect(GX1-3.,60,-WY-g,WY+g))
 def clamp(g=0.):
     b=box(GX1-3,XR+JG+JT+g,-JY-g,JY+g,ZC-g,TOPZ+g); s=box(XR+JG-g,XR+JG+JT+g,-JY-g,JY+g,ZLG-JC-2.6-g,TOPZ)
     t=MF.batch_hull([box(XR+JG-.01,XR+JG+.3,-JY-g,JY+g,ZLG-JC-2.6-g,ZLG-JC+g),box(XR-JD-g,XR-JD+.01,-JY-g,JY+g,ZLG-JC-.75-g,ZLG-JC-.15+g)]); return U(b,s,t)
@@ -284,8 +284,11 @@ def stiff(cv=None,g=0.,z0=None):
 # (level with the two front ones, so all five screws are the same), and two ribs run past each pocket from the lid's rear edge over the cells.
 SEATH=float(os.environ.get('SEATH','1.2')); RIBL=float(os.environ.get('RIBL','26')); RIBW=float(os.environ.get('RIBW','2.4')); FILLR=float(os.environ.get('FILLR','12')); RIBH=float(os.environ.get('RIBH','2.0')); REARH=float(os.environ.get('REARH','0'))
 rears=lambda scr=None:[(x,y) for x,y in (scr or FSCR) if x<10]
+EARF,FILLF=2.9,8.          # the two front screws, lid and port cover: ear radius (1.45 mm of plastic round the hole, was 0.75) and the fillet that fills the sharp notches beside the ear. In the 6e23db3 corner drop that spot was pulled furthest (26 %)
+def fronts(o,cv,scr=None,g=0.):
+    f=[(x,y) for x,y in (scr or FSCR) if x>=10]; b=csU(o,*[circ(x,y,EARF) for x,y in f]); return csU(o,*[((b.offset(FILLF,R_).offset(-FILLF,R_))^circ(x,y,6.5)).offset(g,R_) for x,y in f])
 def lidplan(cv,scr=None):
-    o=csU(cv.offset(LAND,R_),ears2(0,scr)); return csU(o,*[(o.offset(FILLR,R_).offset(-FILLR,R_))^circ(x,y,7.5) for x,y in rears(scr)]) if FILLR else o
+    o=csU(cv.offset(LAND,R_),ears2(0,scr)); o=fronts(o,cv,scr); return csU(o,*[(o.offset(FILLR,R_).offset(-FILLR,R_))^circ(x,y,7.5) for x,y in rears(scr)]) if FILLR else o
 def seats(cv=None,scr=None,g=0.,z0=None):
     cv=cav if cv is None else cv; p=lidplan(cv,scr).offset(g,R_) if g else lidplan(cv,scr); zt=ZL+LIDT; z0=zt-.05 if z0 is None else z0; o=[]
     for x,y in rears(scr):

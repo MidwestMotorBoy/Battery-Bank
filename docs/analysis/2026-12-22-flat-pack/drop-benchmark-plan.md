@@ -535,3 +535,5 @@ The changed holders strain far less, but PETG holders would still crack: the C4 
 Weak spots to look at: the lid at front screw 5 (3.86 mm3 past 5 %, up to 26 % pulled; breaking was switched off next to screws) and the port cover within 4 mm of that screw (0.96 mm3, up to 23 %).
 
 The dent in the back rim in the narrow-side drop is most likely the top holder's edge pressing down (12 N at 2.5 ms).
+
+Changed after this run (not dropped yet): lid and port cover have more plastic round the two front screws (1.45 mm round the hole, 0.75 before), and the sharp notches beside each screw are filled. All fit checks pass, 411 g. Next after today's pack: the same mixed corner drop on this version, then the mixed narrow side.
