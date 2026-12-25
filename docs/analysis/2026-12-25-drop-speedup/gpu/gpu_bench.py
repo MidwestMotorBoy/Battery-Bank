@@ -9,7 +9,7 @@ import contact as ct
 dev = sys.argv[1] if len(sys.argv) > 1 else "cuda:0"; q = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
 R = {"warp": wp.__version__, "device": str(wp.get_device(dev).name)}
 def say(k, d): R[k] = d; print(k, json.dumps(d), flush=True); json.dump(R, open("gpu_bench_results.json", "w"), indent=1)
-m = dict(E=1700., nu=.4, rho=1.01e-9, A=48., B=30., n=.5)
+m = dict(E=1700., nu=.4, rho=1.01e-9, A=6., B=30., n=.5)   # low yield on purpose, so the plastic branch is timed too
 def v0of(X): v = np.zeros_like(X); v[:,2] = 60e3*np.sin(X[:,0]/6)*np.cos(X[:,1]/7); v[:,0] = 20e3*np.sin(X[:,2]/3); return v
 def clock(f): wp.synchronize(); t = time.perf_counter(); f(); wp.synchronize(); return time.perf_counter()-t
 
