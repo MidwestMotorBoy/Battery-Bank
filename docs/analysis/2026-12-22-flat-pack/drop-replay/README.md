@@ -5,6 +5,7 @@ Simulated 1 m drops, for a 3-D viewer. Not checked against a real drop. One `.np
 | File | Pack | Drop |
 |---|---|---|
 | `replay_today_back.npz` | today's pack (master f7c3ee6, script-built board), corrected board model | back (cell) face |
+| `replay_today_back_cc.npz` | the same drop again, now with contact between the cells; full run; the two inner cells (C2 and C3) hit each other from 0.87 ms, in the rebound. Use this one | back (cell) face |
 | `replay_flat_f52082a_back.npz` | flat pack f52082a | back (cell) face |
 | `replay_flat_ede752e_back.npz` | flat pack ede752e (after the first round of fixes) | back (cell) face |
 | `replay_flat_ede752e_face.npz` | flat pack ede752e | board face (+x) |
