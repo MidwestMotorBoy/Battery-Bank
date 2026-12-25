@@ -537,3 +537,21 @@ Weak spots to look at: the lid at front screw 5 (3.86 mm3 past 5 %, up to 26 % p
 The dent in the back rim in the narrow-side drop is most likely the top holder's edge pressing down (12 N at 2.5 ms).
 
 Changed after this run (not dropped yet): lid and port cover have more plastic round the two front screws (1.45 mm round the hole, 0.75 before), and the sharp notches beside each screw are filled. All fit checks pass, 411 g. Next after today's pack: the same mixed corner drop on this version, then the mixed narrow side.
+
+## Today's pack, 1 m onto the board side (12-25)
+Corrected board model, BAK cells, 402.2 g, full 2.5 ms, no elements removed.
+
+| | Today | Flat pack b5a0ab8, all PA12 |
+|---|---|---|
+| Floor force | 4.0 kN | 1.9 kN |
+| Turns round at | 0.68 ms | 1.37 ms |
+| Cells | 1,111-1,200 g | 597-628 g |
+| Board | 1,161 g | 620 g |
+| Board strain, worst 1 % / highest | 5,999 / 9,196 | 1,870 / 2,866 |
+| Ceramics over 1,000 / 2,000 of 111 | 111 / 103 | 6 / 0 |
+| Cells | C1 and C4 hit with 2,053 N from about 0.8 ms | 0.97 mm apart |
+
+L201 and six capacitors reach the wall. Parts have no contact in the model, so the strain next to them may read high.
+Today's USB ports slide 0.15 to 0.17 mm sideways in their hard holes in three of the four drops, and end about 0.1 mm off. Their own ring has only about 0.15 mm of squeeze per side.
+
+Next: today's back again with contact between the cells, then the new flat pack 5317f9c (O-rings round the ports, snap clips between lid and holder): mixed corner, narrow side, board side.
