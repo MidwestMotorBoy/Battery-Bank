@@ -464,3 +464,20 @@ Read to 1.33 of 2.5 ms: the solver stalled on crushed elements in the top holder
 | Floor | 4.6 kN | 4.1 kN | 3.6 kN |
 
 Hook 45 N, screws up to 120 N, no plastic strain above 5 % at a screw. Rim corner at the landing end 4.1 mm3 past 5 % (6.8 before it was rounded).
+
+## Port-end corner in PETG, 5a1f215 (2026-12-25; 70P cells, all four hard prints in PETG HF that can break, simulated)
+Read to 1.74 ms, and the pack was still moving down, so this is not a pass yet. The solver broke down in the port cover near a front screw, at the edge of the zone where the material is not allowed to break; cause not known yet.
+
+| Up to 1.74 ms | PETG | PA12 (b5a0ab8), same time |
+|---|---|---|
+| Lid opening at the ports | 0.40 mm | 0.45 mm |
+| Lid opening at the back | 0.17 mm | 0.18 mm |
+| Cup, rim, hook, lid | small chips only, none cracked through | no break rule |
+| Top holder | cracks in the thin plate over C2 and C3 (from 1.26 ms) | no break rule |
+| Bottom holder | cracks at the foot of both front posts (from 1.52 ms) | no break rule |
+
+Both holders were still in one piece. Causes found in the shape: the slot for the CELL1 and CELL3 wires left only 0.17 mm of the top plate, and the 0.95 mm bottom plate met the front posts in a sharp corner.
+
+Changed after this run (not dropped yet): the two wires sit 0.35 mm higher, half in the holder and half in a groove in the lid, which leaves 0.5 mm of plate; sloped webs under the bottom plate beside and behind both front posts; the openings in the top plate have rounded corners. No size or weight change (411 g). All fit checks pass.
+
+Still likely: PETG holders crack in a 1 m corner drop. Next run: holders in PA12, cup, lid and port cover in PETG that can break.
