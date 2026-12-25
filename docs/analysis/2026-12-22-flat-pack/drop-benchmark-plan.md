@@ -449,3 +449,18 @@ Thin spots left: only 0.06 mm of margin at the ports, less once the TPU lips hav
 The solver failed at 1.228 ms of 3.5 on a numerical fault in the port cover (NaN in one lightly loaded element), so there is no answer yet on the lid, rim or hook. Up to 1.22 ms nothing had broken in the cup, rim, ears, port cover or hook. The first crack was the top holder's plate over the outer edge of C4, from 1.02 ms.
 
 Cause of that crack: the recess for the insulating rings (0.25 mm deep, 10.4 mm radius) stopped inside the can's edge (10.675 mm). That left a lip 0.4 mm wide, and the lid presses the plate down onto it. The recess now runs out past the can in both holders, so the plate lands flat on the ring. The model also left out the 0.2 mm ring itself. The rerun uses the changed holders, rings on the cells and another breaking rule.
+
+## Narrow side, b5a0ab8 (2026-12-25; 70P cells, PA12, simulated)
+Read to 1.33 of 2.5 ms: the solver stalled on crushed elements in the top holder's plate (x 18-20, y -27 to -25), on the thin lip that 5a1f215 takes away. The pack turned round at 0.83 ms, so the main peaks are in, but the rebound is missing. In 2aacb42 the highest board strain came in the rebound.
+
+| | Today's pack | 2aacb42 | b5a0ab8 |
+|---|---|---|---|
+| Lid opening, most | not measured | 1.36 mm | 0.50 mm |
+| Least gap between cells | 0, hit with 6.2 kN | 0.53 mm | 0.69 mm |
+| Highest cell | 3,141 g | 1,964 g | 2,364 g |
+| Board | 2,228 g | 1,048 g | 1,261 g |
+| Strain, worst 1 % | 2,548 | 1,147 | 1,224 so far |
+| Ceramics over 1,000 / 2,000 of 111 | 107 / 0 | 1 / 0 | 4 / 0 so far |
+| Floor | 4.6 kN | 4.1 kN | 3.6 kN |
+
+Hook 45 N, screws up to 120 N, no plastic strain above 5 % at a screw. Rim corner at the landing end 4.1 mm3 past 5 % (6.8 before it was rounded).
