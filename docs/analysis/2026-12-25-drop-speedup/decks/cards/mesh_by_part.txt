@@ -1,0 +1,36 @@
+solids 1304558 nodes total 1893380 (1304558, 8)
+1:cup walls                                        251698  edge min 0.057 median 0.759 max 2.52  min height: least 0.0319, 1st pct 0.095, median 0.444
+2:cup ribs                                          39061  edge min 0.057 median 1.338 max 2.38  min height: least 0.0420, 1st pct 0.205, median 0.839
+3:cup screw ears                                    21641  edge min 0.056 median 0.467 max 2.18  min height: least 0.0371, 1st pct 0.069, median 0.273
+5:lid                                              107828  edge min 0.050 median 0.741 max 2.16  min height: least 0.0336, 1st pct 0.113, median 0.446
+6:port guard                                        73112  edge min 0.051 median 0.625 max 1.16  min height: least 0.0441, 1st pct 0.187, median 0.396
+7:soft sockets TPU                                    737  edge min 0.348 median 0.764 max 1.55  min height: least 0.1637, 1st pct 0.243, median 0.407
+11:bottom bumper band TPU                           14347  edge min 0.200 median 1.523 max 2.69  min height: least 0.1126, 1st pct 0.416, median 0.969
+12:bottom bumper slab gyroid                        31016  edge min 0.127 median 1.524 max 2.63  min height: least 0.0741, 1st pct 0.321, median 0.942
+13:top bumper band TPU                              88294  edge min 0.049 median 0.487 max 2.61  min height: least 0.0336, 1st pct 0.082, median 0.283
+14:top bumper slab gyroid                           81174  edge min 0.062 median 1.116 max 2.69  min height: least 0.0542, 1st pct 0.129, median 0.659
+15:top face cushion                                 13990  edge min 0.063 median 0.703 max 2.69  min height: least 0.0310, 1st pct 0.084, median 0.402
+16:bottom face cushion                               7923  edge min 0.314 median 1.508 max 2.76  min height: least 0.2516, 1st pct 0.388, median 0.955
+17:side strips gyroid                               47095  edge min 0.598 median 1.540 max 2.61  min height: least 0.3813, 1st pct 0.563, median 0.966
+18:bottom back cushion                              19025  edge min 0.104 median 1.498 max 2.67  min height: least 0.0538, 1st pct 0.308, median 0.957
+19:top back cushion                                 65814  edge min 0.048 median 0.499 max 2.63  min height: least 0.0310, 1st pct 0.079, median 0.291
+20:cover pad gyroid                                 14854  edge min 0.053 median 1.136 max 2.23  min height: least 0.0357, 1st pct 0.143, median 0.698
+21:cell C1                                          40390  edge min 0.200 median 1.685 max 3.88  min height: least 0.1144, 1st pct 0.182, median 0.720
+22:cell C2                                          39075  edge min 0.200 median 1.725 max 4.02  min height: least 0.0824, 1st pct 0.178, median 0.713
+23:cell C3                                          36937  edge min 0.200 median 1.813 max 3.79  min height: least 0.0885, 1st pct 0.180, median 0.751
+24:cell C4                                          39218  edge min 0.200 median 1.711 max 4.11  min height: least 0.1052, 1st pct 0.179, median 0.698
+31:top holder + pins                                77668  edge min 0.057 median 0.715 max 1.78  min height: least 0.0379, 1st pct 0.123, median 0.423
+32:bottom holder                                    88423  edge min 0.040 median 0.607 max 1.63  min height: least 0.0365, 1st pct 0.100, median 0.357
+34:snap keys                                        16485  edge min 0.078 median 0.521 max 0.96  min height: least 0.0675, 1st pct 0.117, median 0.324
+41:cup screw ears next to a screw                   23725  edge min 0.076 median 0.739 max 2.22  min height: least 0.0614, 1st pct 0.175, median 0.409
+42:lid next to a screw                              12099  edge min 0.074 median 0.720 max 1.91  min height: least 0.0358, 1st pct 0.102, median 0.418
+43:port guard next to a screw                        5535  edge min 0.039 median 0.565 max 1.03  min height: least 0.0310, 1st pct 0.089, median 0.338
+72:USB-C receptacles                                25348  edge min 0.030 median 0.495 max 1.49  min height: least 0.0227, 1st pct 0.058, median 0.278
+75:board buttons TPU                                15319  edge min 0.045 median 0.495 max 1.31  min height: least 0.0302, 1st pct 0.099, median 0.288
+76:pad columns TPU                                   1129  edge min 0.494 median 0.984 max 1.79  min height: least 0.2878, 1st pct 0.328, median 0.576
+77:inductors L401 L501                                952  edge min 0.634 median 1.561 max 3.11  min height: least 0.4236, 1st pct 0.534, median 0.852
+78:cup dots TPU                                      4646  edge min 0.062 median 0.607 max 1.23  min height: least 0.0469, 1st pct 0.109, median 0.311
+shells 8841 nodes total 1893380 (8841, 4)
+71:PCB shell                                         7343  edge min 0.161 median 0.567 max 1.39  
+80:board edge band                                   1496  edge min 0.265 median 0.400 max 1.00  
+1: concrete floor under the pack                        2  edge min 105.204 median 105.204 max 105.20  

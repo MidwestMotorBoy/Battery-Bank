@@ -1,0 +1,62 @@
+surface: outer faces (corner triangles of the solids, or shell quads)
+     1 cup                              parts/surfaces [1, 2, 3, 41]  110854
+     2 cells                            parts/surfaces [21, 22, 23, 24]  40776
+     3 holders                          parts/surfaces [31, 32]  56702
+     4 lid                              parts/surfaces [5, 42]  31086
+     5 PCB shell                        parts/surfaces [71]  7343
+     6 USB-C receptacles                parts/surfaces [72]  6998
+     7 port guard                       parts/surfaces [6, 43]  17906
+     8 sockets                          parts/surfaces [7]  670
+     9 top bumper                       parts/surfaces [13, 14, 15, 19]  65676
+    10 bottom bumper + side strips      parts/surfaces [11, 12, 16, 17, 18]  27122
+    12 PCB + USB-C                      parts/surfaces [5, 6]  14341
+    13 lid + guard                      parts/surfaces [4, 7]  48992
+    18 cover pad                        parts/surfaces [20]  4632
+    21 cell C1                          parts/surfaces [21]  10354
+    22 cell C2                          parts/surfaces [22]  10352
+    23 cell C3                          parts/surfaces [23]  9880
+    24 cell C4                          parts/surfaces [24]  10190
+    32 buttons                          parts/surfaces [75]  4408
+    33 columns                          parts/surfaces [76]  694
+    34 inductors                        parts/surfaces [77]  422
+    35 dots                             parts/surfaces [78]  1788
+    45 board edge band                  parts/surfaces [80]  1496
+    46 snap keys                        parts/surfaces [34]  4502
+contacts (TYPE24)
+     1 cells - cup walls and ribs                     40776 x  110854
+     2 cells - holders                                40776 x   56702
+     3 cell C1 - C2                                   10354 x   10352
+     4 cell C2 - C3                                   10352 x    9880
+     5 cell C3 - C4                                    9880 x   10190
+     6 cells - PCB/USB                                40776 x   14341
+     7 holders - cup                                  56702 x  110854
+     8 holders - lid/guard                            56702 x   48992
+     9 holders - PCB/USB                              56702 x   14341
+    11 PCB/USB - cup                                  14341 x  110854
+    12 PCB/USB - lid/guard                            14341 x   48992
+    13 lid - cup rim                                  31086 x  110854
+    14 cells - lid                                    40776 x   31086
+    64 port cover - lid                               17906 x   31086
+    65 port cover hook and skirt - cup                17906 x  110854
+    66 port cover - top bumper                        17906 x   65676
+    67 cover pad - top bumper                          4632 x   65676
+    16 top bumper on the cup (contact, friction 0.5)   65676 x  110854
+    17 top bumper - bottom bumper and strips          65676 x   27122
+    10 snap keys - soft collars                        4502 x     670
+    28 snap keys - top holder                          4502 x   56702
+    29 snap keys - lid                                 4502 x   31086
+    30 snap keys - cells                               4502 x   40776
+    51 board edge - holders                            1496 x   56702
+    52 board edge - cup                                1496 x  110854
+    53 board edge - lid/guard                          1496 x   48992
+    54 board edge - pad columns                        1496 x     694
+    55 board edge - buttons                            1496 x    4408
+    31 buttons - holders                               4408 x   56702
+    32 buttons - cells                                 4408 x   40776
+    35 buttons - board                                 4408 x   14341
+    36 buttons - cup wall                              4408 x  110854
+    38 columns - holders                                694 x   56702
+    39 columns - board                                  694 x    7343
+    40 dots - inductors                                1788 x     422
+    41 inductors - cup                                  422 x  110854
+sum of faces over all contacts (with repeats): 2508422

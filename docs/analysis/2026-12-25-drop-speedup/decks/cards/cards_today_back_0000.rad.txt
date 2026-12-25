@@ -1,0 +1,2698 @@
+#RADIOSS STARTER
+/BEGIN
+drop_back
+      2026
+                  Mg                  mm                   s
+                  Mg                  mm                   s
+/MAT/PLAS_JOHNS/1
+MJF PA12: E 1700, nu 0.38, yield 48 MPa + 20 eps_p^0.5 (no rate effect, no failure)
+#              RHO_I
+            1.01e-09
+#                  E                  Nu     Iflag    flagVP                Pmin
+                1700                0.38         0         0                   0
+#                  a                   b                   n           EPS_p_max            SIG_max0
+                  48                  20                 0.5                   0                   0
+#                  c           EPS_DOT_0       ICC   Fsmooth               F_cut               Chard
+                   0                   0         0         0                   0                   0
+#                  m              T_melt              rhoC_p                 T_r               T_max
+                   0                   0                   0                   0                   0
+/MAT/PLAS_JOHNS/2
+TPU 95A solid bands: elastic-plastic, E 40 MPa (impact rate), nu 0.47, yield 10 MPa + 30 eps_p
+#              RHO_I
+             1.2e-09
+#                  E                  Nu     Iflag    flagVP                Pmin
+                  40                0.47         0         0                   0
+#                  a                   b                   n           EPS_p_max            SIG_max0
+                  10                  30                   1                   0                   0
+#                  c           EPS_DOT_0       ICC   Fsmooth               F_cut               Chard
+                   0                   0         0         0                   0                   0
+#                  m              T_melt              rhoC_p                 T_r               T_max
+                   0                   0                   0                   0                   0
+/MAT/LAW70/3
+TPU 95A 30 % gyroid (slabs, strips): LAW70 with densification
+             3.6e-10
+                 4.5                0.05            728.7075                   0         0
+                   0         0         1         0         4                   1                 0.2
+       703                   0                   1
+/FUNCT/703
+TPU 95A 30 % gyroid (slabs, strips): LAW70 with densification stress-strain
+                   0                   0
+                0.02                0.09
+                0.04                0.18
+                0.06                0.27
+                0.08                0.36
+                 0.1                0.45
+                0.12                0.54
+                0.14                0.63
+                0.16              0.6858
+                0.18             0.68715
+                 0.2              0.6885
+                0.22             0.68985
+                0.24              0.6912
+                0.26             0.69255
+                0.28              0.6939
+                 0.3             0.69525
+                0.32              0.6966
+                0.34             0.69795
+                0.36              0.6993
+                0.38             0.70065
+                 0.4               0.702
+                0.42             0.70335
+                0.44              0.7047
+                0.46             0.70605
+                0.48             0.89172
+                 0.5             1.64187
+                0.52             2.96802
+                0.54             4.87017
+                0.56             7.34832
+                0.58            10.40247
+                 0.6            14.03262
+                0.62            18.23877
+                0.64            23.02092
+                0.66            28.37907
+                0.68            34.31322
+                 0.7            40.82337
+                0.72            47.90952
+                0.74            55.57167
+                0.76            63.80982
+                0.78            72.62397
+                 0.8            82.01412
+                0.82            91.98027
+                0.84           102.52242
+                0.86           113.64057
+                0.88           125.33472
+                 0.9           137.60487
+                0.95          170.800245
+                0.99          199.948545
+/MAT/PLAS_JOHNS/21
+C1 homogenised 21700 (can + roll + its nickel/gel share): E 2000, nu 0.3, 76.62 g
+#              RHO_I
+     2.883289187e-09
+#                  E                  Nu     Iflag    flagVP                Pmin
+                2000                 0.3         0         0                   0
+#                  a                   b                   n           EPS_p_max            SIG_max0
+             1000000                   0                   1                   0                   0
+#                  c           EPS_DOT_0       ICC   Fsmooth               F_cut               Chard
+                   0                   0         0         0                   0                   0
+#                  m              T_melt              rhoC_p                 T_r               T_max
+                   0                   0                   0                   0                   0
+/MAT/PLAS_JOHNS/22
+C2 homogenised 21700 (can + roll + its nickel/gel share): E 2000, nu 0.3, 75.67 g
+#              RHO_I
+     2.847047946e-09
+#                  E                  Nu     Iflag    flagVP                Pmin
+                2000                 0.3         0         0                   0
+#                  a                   b                   n           EPS_p_max            SIG_max0
+             1000000                   0                   1                   0                   0
+#                  c           EPS_DOT_0       ICC   Fsmooth               F_cut               Chard
+                   0                   0         0         0                   0                   0
+#                  m              T_melt              rhoC_p                 T_r               T_max
+                   0                   0                   0                   0                   0
+/MAT/PLAS_JOHNS/23
+C3 homogenised 21700 (can + roll + its nickel/gel share): E 2000, nu 0.3, 75.67 g
+#              RHO_I
+     2.847248414e-09
+#                  E                  Nu     Iflag    flagVP                Pmin
+                2000                 0.3         0         0                   0
+#                  a                   b                   n           EPS_p_max            SIG_max0
+             1000000                   0                   1                   0                   0
+#                  c           EPS_DOT_0       ICC   Fsmooth               F_cut               Chard
+                   0                   0         0         0                   0                   0
+#                  m              T_melt              rhoC_p                 T_r               T_max
+                   0                   0                   0                   0                   0
+/MAT/PLAS_JOHNS/24
+C4 homogenised 21700 (can + roll + its nickel/gel share): E 2000, nu 0.3, 76.62 g
+#              RHO_I
+     2.883244472e-09
+#                  E                  Nu     Iflag    flagVP                Pmin
+                2000                 0.3         0         0                   0
+#                  a                   b                   n           EPS_p_max            SIG_max0
+             1000000                   0                   1                   0                   0
+#                  c           EPS_DOT_0       ICC   Fsmooth               F_cut               Chard
+                   0                   0         0         0                   0                   0
+#                  m              T_melt              rhoC_p                 T_r               T_max
+                   0                   0                   0                   0                   0
+/MAT/PLAS_JOHNS/6
+USB-C receptacles J401/J501, homogenised steel shell + LCP: E 8 GPa, 2.00 g
+#              RHO_I
+     3.772937501e-09
+#                  E                  Nu     Iflag    flagVP                Pmin
+                8000                 0.3         0         0                   0
+#                  a                   b                   n           EPS_p_max            SIG_max0
+             1000000                   0                   1                   0                   0
+#                  c           EPS_DOT_0       ICC   Fsmooth               F_cut               Chard
+                   0                   0         0         0                   0                   0
+#                  m              T_melt              rhoC_p                 T_r               T_max
+                   0                   0                   0                   0                   0
+/MAT/PLAS_JOHNS/5
+FR4 6-layer laminate: E 22 GPa, nu 0.15, 12.67 g over 3030 mm2 (shell)
+#              RHO_I
+     2.613771047e-09
+#                  E                  Nu     Iflag    flagVP                Pmin
+               22000                0.15         0         0                   0
+#                  a                   b                   n           EPS_p_max            SIG_max0
+             1000000                   0                   1                   0                   0
+#                  c           EPS_DOT_0       ICC   Fsmooth               F_cut               Chard
+                   0                   0         0         0                   0                   0
+#                  m              T_melt              rhoC_p                 T_r               T_max
+                   0                   0                   0                   0                   0
+/MAT/PLAS_BRIT/50
+FR4 dielectric
+#              RHO_I
+     2.613771047e-09
+#                  E                  NU
+               22500                0.13
+#                  a                   b                   n                                SIG_max0
+             1000000                   0                   1                                       0
+#                  c           EPS_DOT_0       ICC   Fsmooth      Fcut
+                   0                   0         0         0                   0
+#             EPS_t1              EPS_m1              d_max1              EPS_f1
+               1e+20             1.1e+20               0.999             1.2e+20
+#             EPS_t2              EPS_m2              d_max2              EPS_f2
+               1e+20             1.1e+20               0.999             1.2e+20
+/MAT/PLAS_BRIT/51
+copper F.Cu, 67 % covered
+#              RHO_I
+     2.613771047e-09
+#                  E                  NU
+               57940                0.34
+#                  a                   b                   n                                SIG_max0
+                 134                 670                   1                                       0
+#                  c           EPS_DOT_0       ICC   Fsmooth      Fcut
+                   0                   0         0         0                   0
+#             EPS_t1              EPS_m1              d_max1              EPS_f1
+               1e+20             1.1e+20               0.999             1.2e+20
+#             EPS_t2              EPS_m2              d_max2              EPS_f2
+               1e+20             1.1e+20               0.999             1.2e+20
+/MAT/PLAS_BRIT/52
+copper In1, 81 % covered
+#              RHO_I
+     2.613771047e-09
+#                  E                  NU
+               69420                0.34
+#                  a                   b                   n                                SIG_max0
+                 162                 810                   1                                       0
+#                  c           EPS_DOT_0       ICC   Fsmooth      Fcut
+                   0                   0         0         0                   0
+#             EPS_t1              EPS_m1              d_max1              EPS_f1
+               1e+20             1.1e+20               0.999             1.2e+20
+#             EPS_t2              EPS_m2              d_max2              EPS_f2
+               1e+20             1.1e+20               0.999             1.2e+20
+/MAT/PLAS_BRIT/53
+copper In2, 53 % covered
+#              RHO_I
+     2.613771047e-09
+#                  E                  NU
+               46460                0.34
+#                  a                   b                   n                                SIG_max0
+                 106                 530                   1                                       0
+#                  c           EPS_DOT_0       ICC   Fsmooth      Fcut
+                   0                   0         0         0                   0
+#             EPS_t1              EPS_m1              d_max1              EPS_f1
+               1e+20             1.1e+20               0.999             1.2e+20
+#             EPS_t2              EPS_m2              d_max2              EPS_f2
+               1e+20             1.1e+20               0.999             1.2e+20
+/MAT/PLAS_BRIT/54
+copper In3, 65 % covered
+#              RHO_I
+     2.613771047e-09
+#                  E                  NU
+               56300                0.34
+#                  a                   b                   n                                SIG_max0
+                 130                 650                   1                                       0
+#                  c           EPS_DOT_0       ICC   Fsmooth      Fcut
+                   0                   0         0         0                   0
+#             EPS_t1              EPS_m1              d_max1              EPS_f1
+               1e+20             1.1e+20               0.999             1.2e+20
+#             EPS_t2              EPS_m2              d_max2              EPS_f2
+               1e+20             1.1e+20               0.999             1.2e+20
+/MAT/PLAS_BRIT/55
+copper In4, 77 % covered
+#              RHO_I
+     2.613771047e-09
+#                  E                  NU
+               66140                0.34
+#                  a                   b                   n                                SIG_max0
+                 154                 770                   1                                       0
+#                  c           EPS_DOT_0       ICC   Fsmooth      Fcut
+                   0                   0         0         0                   0
+#             EPS_t1              EPS_m1              d_max1              EPS_f1
+               1e+20             1.1e+20               0.999             1.2e+20
+#             EPS_t2              EPS_m2              d_max2              EPS_f2
+               1e+20             1.1e+20               0.999             1.2e+20
+/MAT/PLAS_BRIT/56
+copper B.Cu, 73 % covered
+#              RHO_I
+     2.613771047e-09
+#                  E                  NU
+               62860                0.34
+#                  a                   b                   n                                SIG_max0
+                 146                 730                   1                                       0
+#                  c           EPS_DOT_0       ICC   Fsmooth      Fcut
+                   0                   0         0         0                   0
+#             EPS_t1              EPS_m1              d_max1              EPS_f1
+               1e+20             1.1e+20               0.999             1.2e+20
+#             EPS_t2              EPS_m2              d_max2              EPS_f2
+               1e+20             1.1e+20               0.999             1.2e+20
+/PROP/SOLID/1
+TETRA10 (Itetra10 = 2: four Gauss points, TETRA4 time step)
+         0         0         0         0         2         0         0         0                   0
+                   0                   0                   0                   0                   0
+                   0                   0                   0                   0                   0
+         0         0         0
+/PROP/SOLID/2
+TETRA4 (default one-point)
+         0         0         0         0         0         0      1000         0                   0
+                   0                   0                   0                   0                   0
+                   0                   0                   0                   0                   0
+         0         0         0
+/PROP/SH_SANDW/3
+PCB 1.6 mm, 11 layers, QEPH
+#   Ishell    Ismstr     Ish3n    Idrill                            P_Thick_Fail
+        24         0         0         0                                       0
+#                 Hm                  Hf                  Hr                  Dm                  Dn
+                   0                   0                   0                   0                   0
+#        N   Istrain               Thick              Ashear              Ithick     Iplas
+        11         1                 1.6                   0                   0         0
+#                 Vx                  Vy                  Vz     Iskew     Iorth      Ipos        Ip
+                   0                   0                   1         0         0         1         0
+#                Phi               Thick                   Z         m     Ipply            F_weight
+                   0                0.07              -0.765        56         0                   0
+                   0                 0.2               -0.63        50         0                   0
+                   0              0.0175            -0.52125        55         0                   0
+                   0                 0.3             -0.3625        50         0                   0
+                   0              0.0175            -0.20375        54         0                   0
+                   0                0.39     5.551115123e-17        50         0                   0
+                   0              0.0175             0.20375        53         0                   0
+                   0                 0.3              0.3625        50         0                   0
+                   0              0.0175             0.52125        52         0                   0
+                   0                 0.2                0.63        50         0                   0
+                   0                0.07               0.765        51         0                   0
+/PART/1
+cup walls
+         1         1         0
+/PART/2
+cup cradles
+         1         1         0
+/PART/3
+cup edge lands
+         1         1         0
+/PART/4
+cup F.Cu lips
+         1         1         0
+/PART/5
+cap plate + skirt
+         1         1         0
+/PART/6
+cap overtravel posts
+         1         1         0
+/PART/7
+cap board feet
+         1         1         0
+/PART/8
+cup B.Cu lands
+         1         1         0
+/PART/11
+bottom bumper band TPU
+         1         2         0
+/PART/12
+bottom bumper slab gyroid
+         1         3         0
+/PART/13
+top bumper band TPU
+         1         2         0
+/PART/14
+top bumper slab gyroid
+         1         3         0
+/PART/21
+cell C1
+         2        21         0
+/PART/22
+cell C2
+         2        22         0
+/PART/23
+cell C3
+         2        23         0
+/PART/24
+cell C4
+         2        24         0
+/PART/31
+carrier frames
+         1         1         0
+/PART/32
+carrier webs + spines
+         1         1         0
+/PART/41
+rails_tp block
+         1         1         0
+/PART/42
+rails_tn block
+         1         1         0
+/PART/43
+rails_bp block
+         1         1         0
+/PART/44
+rails_bn block
+         1         1         0
+/PART/45
+rails_p spine
+         1         1         0
+/PART/46
+rails_n spine
+         1         1         0
+/PART/51
+rails_tp post
+         1         1         0
+/PART/52
+rails_tn post
+         1         1         0
+/PART/53
+rails_bp post
+         1         1         0
+/PART/54
+rails_bn post
+         1         1         0
+/PART/61
+rails_tp tongue
+         1         1         0
+/PART/62
+rails_tn tongue
+         1         1         0
+/PART/63
+rails_bp tongue
+         1         1         0
+/PART/64
+rails_bn tongue
+         1         1         0
+/PART/71
+PCB shell
+         3        50         0
+/PART/72
+USB-C receptacles
+         2         6         0
+/PART/73
+post spacers
+         1         1         0
+/NODE
+/TETRA10/1
+/TETRA10/2
+/TETRA10/3
+/TETRA10/4
+/TETRA10/5
+/TETRA10/6
+/TETRA10/7
+/TETRA10/8
+/TETRA10/11
+/TETRA10/12
+/TETRA10/13
+/TETRA10/14
+/TETRA4/21
+/TETRA4/22
+/TETRA4/23
+/TETRA4/24
+/TETRA10/31
+/TETRA10/32
+/TETRA10/42
+/TETRA10/44
+/TETRA10/46
+/TETRA10/52
+/TETRA10/54
+/TETRA10/62
+/TETRA10/64
+/TETRA10/41
+/TETRA10/43
+/TETRA10/45
+/TETRA10/51
+/TETRA10/53
+/TETRA10/61
+/TETRA10/63
+/TETRA4/72
+/TETRA10/73
+/SHELL/71
+/GRNOD/PART/1
+everything (initial velocity)
+         1         2         3         4         5         6         7         8        11        12
+        13        14        21        22        23        24        31        32        41        42
+        43        44        45        46        51        52        53        54        61        62
+        63        64        71        72        73
+/SURF/PART/EXT/1
+cup + cap (PA12)
+         1         2         3         4         5         6         7         8
+/SURF/PART/EXT/2
+cells
+        21        22        23        24
+/SURF/PART/EXT/3
+carrier
+        31        32
+/SURF/PART/EXT/4
+rail blocks + posts + tongues
+        41        42        43        44        45        46        51        52        53        54
+        61        62        63        64
+/SURF/PART/5
+PCB shell
+        71
+/SURF/PART/EXT/6
+USB-C receptacles
+        72
+/SURF/PART/EXT/7
+post spacers
+        73
+/SURF/PART/EXT/8
+cup + cap + bumpers ... cradles only
+         2
+/SURF/PART/EXT/9
+cup without cradles
+         1         3         4         5         6         7         8
+/SURF/PART/EXT/10
+rail tongues
+        61        62        63        64
+/SURF/PART/EXT/11
+rail blocks + posts (+ spines)
+        41        42        43        44        45        46        51        52        53        54
+/SURF/SURF/12
+PCB + USB-C
+         5         6
+/SURF/SURF/13
+board group (PCB, USB-C, spacers)
+         5         6         7
+/SURF/SURF/14
+shell + carrier + rails + board group
+         1         3         4         5         6         7
+/INTER/TYPE24/1
+cells - cup walls/cap (no cradles)
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         2         9         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/2
+cells - cradles
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         2         8         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/3
+cells - carrier
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         2         3         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/4
+cells - rail tongues
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         2        10         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/5
+cells - rail blocks/posts
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         2        11         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/6
+cells - PCB/USB
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         2        12         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/7
+carrier - cup/cap
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         3         1         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/8
+carrier - rails
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         3         4         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/9
+carrier - board group
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         3        13         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/10
+rails - cup/cap (post tips)
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         4         1         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/11
+rails - PCB/USB (board on rails, posts in slots)
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         4        12         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/12
+rails - spacers
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         4         7         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/13
+spacers - cup (board-face wall)
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         7         1         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/14
+spacers - PCB (F.Cu)
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+         7         5         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/INTER/TYPE24/15
+PCB/USB - cup (lips, lands, USB pockets)
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+        12         1         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.2                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/SURF/PART/EXT/15
+bumpers
+        11        12        13        14
+/INTER/TYPE24/16
+bumpers on the cup/cap (stretch fit: contact, friction 0.5)
+# surf_ID1  surf_ID2      Istf                       Irem_i2                Idel              IPSTIF
+        15         1         0                             0                   0                   0
+# grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+         0                             0                   0                   0                   0
+#              Stmin               Stmax     Igap0     Ipen0           Ipen_max          STFAC_MDT
+                   0                   0         1         0                   0                   0
+#              Stfac                Fric                                  Tstart               Tstop
+                   1                 0.5                                       0                   0
+#      IBC                        Inacti                VISs                     Tpressfit
+       000                             0                   0                                       0
+#    Ifric    Ifiltr               Xfreq             sens_ID              DTSTIF             fric_ID
+         0         0                   0                   0                   0                   0
+/GRNOD/NODE/3
+USB-C nodes inside the PCB
+    883745    883794    883828    883829    883872    883887    883890    883894    883896    883899
+    883911    883914    883917    883929    883933    883938    883941    883942    883943    883946
+/INTER/TYPE2/22
+USB-C receptacles tied to the PCB (solder)
+# grnd_IDs  surf_IDm    Ignore  Spotflag     Level   Isearch     Idel2  surf_IDs             dsearch
+         3         5         1         0         0         0         0         0                0.85
+/GRNOD/NODE/1000
+shell non-structural: label 2.89 g, screw 0.48 g, oring 0.62 g, pad 2.23 g, vent 0.11 g, m
+         1         2         3         4         5         6         7         8         9        10
+        11        12        13        14        15        16        17        18        19        20
+/ADMAS/1/1
+shell non-structural: label 2.89 g, screw 0.48 g, oring 0.62 g, pad 2.23 g, vent 0.11 g, m
+#               MASS   grnd_ID
+     5.527495202e-06      1000
+/GRNOD/NODE/1001
+part C101 (F.Cu) 0.001 g
+    921861    922014    922025    922069    922094    922187
+/ADMAS/1/2
+part C101 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383522e-10      1001
+/GRNOD/NODE/1002
+part C102 (F.Cu) 0.001 g
+    921524    921610    921656    921781    921860    921862
+/ADMAS/1/3
+part C102 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489390513e-10      1002
+/GRNOD/NODE/1003
+part C103 (F.Cu) 0.001 g
+    920367    920543    920684    920831    920871    921023    921115    921248
+/ADMAS/1/4
+part C103 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489390513e-10      1003
+/GRNOD/NODE/1004
+part C104 (F.Cu) 0.001 g
+    920201    920318    920478    920611    920643    920644    920758    920779    920796    920922
+    921006    921059
+/ADMAS/1/5
+part C104 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383522e-10      1004
+/GRNOD/NODE/1005
+part C105 (F.Cu) 0.009 g
+    922281    922318    922400    922432    922508    922529    922579    922606    922680    922812
+/ADMAS/1/6
+part C105 (F.Cu) 0.009 g
+#               MASS   grnd_ID
+      9.36650831e-09      1005
+/GRNOD/NODE/1006
+part C106 (F.Cu) 0.001 g
+    920946    921027    921083    921299    921317    921433    921523    921772
+/ADMAS/1/7
+part C106 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383522e-10      1006
+/GRNOD/NODE/1007
+part C107 (F.Cu) 0.001 g
+    921509    921510    921678
+/ADMAS/1/8
+part C107 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383916e-10      1007
+/GRNOD/NODE/1008
+part C108 (F.Cu) 0.001 g
+    921342    921448    921593    921748
+/ADMAS/1/9
+part C108 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383878e-10      1008
+/GRNOD/NODE/1009
+part C110 (F.Cu) 0.001 g
+    920587    920737    920883    920923    920924    921033    921080    921151    921191    921258
+    921340    921400
+/ADMAS/1/10
+part C110 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383522e-10      1009
+/GRNOD/NODE/1010
+part C111 (F.Cu) 0.001 g
+    918284    918478    918695    918718    918886    918925    919091    919134    919279    919318
+    919482    919529    919689    919823    919868    920009
+/ADMAS/1/11
+part C111 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383522e-10      1010
+/GRNOD/NODE/1011
+part C112 (F.Cu) 0.001 g
+    917960    918197    918663    918940    918952    919121
+/ADMAS/1/12
+part C112 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383944e-10      1011
+/GRNOD/NODE/1012
+part C113 (F.Cu) 0.001 g
+    916515    916613    916727    916988    917162    917481
+/ADMAS/1/13
+part C113 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383733e-10      1012
+/GRNOD/NODE/1013
+part C114 (F.Cu) 0.001 g
+    917245    917749    917935    918080    918294
+/ADMAS/1/14
+part C114 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383823e-10      1013
+/GRNOD/NODE/1014
+part C115 (F.Cu) 0.001 g
+    916608    916820    916987
+/ADMAS/1/15
+part C115 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383522e-10      1014
+/GRNOD/NODE/1015
+part C116 (F.Cu) 0.001 g
+    920113    920138    920228    920271    920303    920394    920395    920432
+/ADMAS/1/16
+part C116 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489384057e-10      1015
+/GRNOD/NODE/1016
+part C117 (F.Cu) 0.001 g
+    920134    920333    920426    920475    920610    920794    921014
+/ADMAS/1/17
+part C117 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383522e-10      1016
+/GRNOD/NODE/1017
+part C118 (F.Cu) 0.001 g
+    916315    916614    916767
+/ADMAS/1/18
+part C118 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+        7.489384e-10      1017
+/GRNOD/NODE/1018
+part C206 (F.Cu) 0.009 g
+    916418    916432    916511    916627    917059    917383    917469    917604    917741
+/ADMAS/1/19
+part C206 (F.Cu) 0.009 g
+#               MASS   grnd_ID
+     9.366513783e-09      1018
+/GRNOD/NODE/1019
+part C207 (F.Cu) 0.009 g
+    918572    918908    918915    918992    919164    919203    919209    919295    919331    919412
+    919427    919456    919503    919605    919676    919698    919724    919811    919839    919901
+/ADMAS/1/20
+part C207 (F.Cu) 0.009 g
+#               MASS   grnd_ID
+     9.366507148e-09      1019
+/GRNOD/NODE/1020
+part C208 (B.Cu) 0.060 g
+    921844    921995    922057    922066    922160    922189    922204    922225    922273    922285
+    922375    922378    922402    922448    922532    922605    922622    922718    922761
+/ADMAS/1/21
+part C208 (B.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998638945e-08      1020
+/GRNOD/NODE/1021
+part C209 (B.Cu) 0.060 g
+    921344    921372    921454    921476    921502    921627    921710    921731    921750    921834
+    921852    921913    921979    922031    922047    922142
+/ADMAS/1/22
+part C209 (B.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998638392e-08      1021
+/GRNOD/NODE/1022
+part C210 (B.Cu) 0.060 g
+    921978    922102    922151    922180    922235    922251    922280    922327    922344    922398
+    922399    922411    922493    922505    922528    922598    922616    922645    922669
+/ADMAS/1/23
+part C210 (B.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998639082e-08      1022
+/GRNOD/NODE/1023
+part C211 (B.Cu) 0.060 g
+    921445    921513    921578    921757    921758    921760    921822    921838    922000    922003
+    922059    922063    922226    922227    922329
+/ADMAS/1/24
+part C211 (B.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998642521e-08      1023
+/GRNOD/NODE/1024
+part C212 (B.Cu) 0.060 g
+    922058    922108    922114    922190    922229    922294    922305    922309    922333    922412
+    922430    922437    922457    922483    922484    922552
+/ADMAS/1/25
+part C212 (B.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998642659e-08      1024
+/GRNOD/NODE/1025
+part C213 (B.Cu) 0.060 g
+    921173    921241    921311    921331    921365    921462    921498    921514    921577    921621
+    921763    921765    921821    921879    922004    922006
+/ADMAS/1/26
+part C213 (B.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998641965e-08      1025
+/GRNOD/NODE/1026
+part C301 (F.Cu) 0.001 g
+    919244    919387    919619
+/ADMAS/1/27
+part C301 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383992e-10      1026
+/GRNOD/NODE/1027
+part C302 (F.Cu) 0.000 g
+    919046    919184
+/ADMAS/1/28
+part C302 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.616315526e-10      1027
+/GRNOD/NODE/1028
+part C303 (F.Cu) 0.000 g
+    919031    919473
+/ADMAS/1/29
+part C303 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.616325515e-10      1028
+/GRNOD/NODE/1029
+part C304 (F.Cu) 0.000 g
+    917690    917869    918333    918629    918710    918942    919102    919310
+/ADMAS/1/30
+part C304 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+      1.61632309e-10      1029
+/GRNOD/NODE/1030
+part C313 (F.Cu) 0.001 g
+    917487    917714    917856
+/ADMAS/1/31
+part C313 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383818e-10      1030
+/GRNOD/NODE/1031
+part C315 (F.Cu) 0.001 g
+    915894    916580
+/ADMAS/1/32
+part C315 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383818e-10      1031
+/GRNOD/NODE/1032
+part C401 (F.Cu) 0.001 g
+    921278    921458    921483    921563    921629    921630    921706    921803    921826    921848
+/ADMAS/1/33
+part C401 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489412394e-10      1032
+/GRNOD/NODE/1033
+part C402 (F.Cu) 0.001 g
+    921210    921384    921475    921531    921642    921766    921794    921882    921900    921968
+/ADMAS/1/34
+part C402 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383411e-10      1033
+/GRNOD/NODE/1034
+part C403 (F.Cu) 0.003 g
+    917641    918010    918045    918056    918101    918115    918198    918274    918317    918504
+    918510    918536    918550    918563    918636    918764    918853    918941    918943    919088
+/ADMAS/1/35
+part C403 (F.Cu) 0.003 g
+#               MASS   grnd_ID
+      3.06819145e-09      1034
+/GRNOD/NODE/1035
+part C404 (F.Cu) 0.003 g
+    917389    917629    917855    918095    918287    918328    918359    918628    918712    918752
+    918772    918799    918904    918944    919106    919125    919406    919513    919644    919673
+/ADMAS/1/36
+part C404 (F.Cu) 0.003 g
+#               MASS   grnd_ID
+     3.068166808e-09      1035
+/GRNOD/NODE/1036
+part C405 (F.Cu) 0.001 g
+    920022    920097    920316    920379    920440    920552    920555    920699    920706    920756
+    920985
+/ADMAS/1/37
+part C405 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489384985e-10      1036
+/GRNOD/NODE/1037
+part C406 (F.Cu) 0.025 g
+    920425    920630    920654    920738    920916    920947    921026    921082    921227    921320
+    921352    921481    921493    921622    921669    921687    921688    921715    921762    921853
+/ADMAS/1/38
+part C406 (F.Cu) 0.025 g
+#               MASS   grnd_ID
+     2.456245249e-08      1037
+/GRNOD/NODE/1038
+part C407 (F.Cu) 0.003 g
+    919610    919707    919742    919879    919904    919920    920036    920202    920224    920362
+    920396    920538    920680    920716    920851
+/ADMAS/1/39
+part C407 (F.Cu) 0.003 g
+#               MASS   grnd_ID
+     3.068187185e-09      1038
+/GRNOD/NODE/1039
+part C408 (F.Cu) 0.000 g
+    922958    922974    923002    923015
+/ADMAS/1/40
+part C408 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.616336531e-10      1039
+/GRNOD/NODE/1040
+part C409 (F.Cu) 0.003 g
+    920917    920958    921058    921113    921253    921398
+/ADMAS/1/41
+part C409 (F.Cu) 0.003 g
+#               MASS   grnd_ID
+     3.068186936e-09      1040
+/GRNOD/NODE/1041
+part C410 (F.Cu) 0.001 g
+    919489    919666    919835    919841
+/ADMAS/1/42
+part C410 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383992e-10      1041
+/GRNOD/NODE/1042
+part C411 (F.Cu) 0.009 g
+    919389    919471    919662    919772    919828    920001
+/ADMAS/1/43
+part C411 (F.Cu) 0.009 g
+#               MASS   grnd_ID
+     9.366507103e-09      1042
+/GRNOD/NODE/1043
+part C412 (F.Cu) 0.001 g
+    919994    920173    920351    920507
+/ADMAS/1/44
+part C412 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383259e-10      1043
+/GRNOD/NODE/1044
+part C413 (F.Cu) 0.001 g
+    919017    919266
+/ADMAS/1/45
+part C413 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383832e-10      1044
+/GRNOD/NODE/1045
+part C414 (F.Cu) 0.001 g
+    921039    921218
+/ADMAS/1/46
+part C414 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489398201e-10      1045
+/GRNOD/NODE/1046
+part C415 (F.Cu) 0.001 g
+    921196    921298    921476
+/ADMAS/1/47
+part C415 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383818e-10      1046
+/GRNOD/NODE/1047
+part C416 (F.Cu) 0.001 g
+    920934
+/ADMAS/1/48
+part C416 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383765e-10      1047
+/GRNOD/NODE/1048
+part C417 (F.Cu) 0.001 g
+    918371    918439
+/ADMAS/1/49
+part C417 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383818e-10      1048
+/GRNOD/NODE/1049
+part C418 (F.Cu) 0.001 g
+    917490    917695
+/ADMAS/1/50
+part C418 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383878e-10      1049
+/GRNOD/NODE/1050
+part C419 (F.Cu) 0.001 g
+    918148
+/ADMAS/1/51
+part C419 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489391021e-10      1050
+/GRNOD/NODE/1051
+part C420 (F.Cu) 0.060 g
+    920910    921087    921091    921200    921369    921382    921444    921631    921652    921696
+    921873    921892
+/ADMAS/1/52
+part C420 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998641217e-08      1051
+/GRNOD/NODE/1052
+part C421 (B.Cu) 0.178 g
+    915876    915882    915978    916043    916228    916234    916241    916258    916337    916366
+    916367    916430    916585    916610    916619    916644    916659    916709    916757    916819
+/ADMAS/1/53
+part C421 (B.Cu) 0.178 g
+#               MASS   grnd_ID
+     1.780861256e-07      1052
+/GRNOD/NODE/1053
+part C423 (F.Cu) 0.060 g
+    920880    921055    921172    921362    921388    921442    921497    921512    921574    921594
+    921619    921718    921724    921818    921859    921875    921962    921964
+/ADMAS/1/54
+part C423 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998641185e-08      1053
+/GRNOD/NODE/1054
+part C424 (F.Cu) 0.060 g
+    921171    921350    921450    921486    921567    921658    921708    921783    921816    921877
+    921961    922007    922054    922088    922117    922193    922214
+/ADMAS/1/55
+part C424 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998641213e-08      1054
+/GRNOD/NODE/1055
+part C427 (F.Cu) 0.060 g
+    921438    921583    921595    921679    921713    921742    921773    921782    921832    921855
+    921928    921931    921981    922021    922085    922138    922250    922261    922359    922371
+/ADMAS/1/56
+part C427 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998641232e-08      1055
+/GRNOD/NODE/1056
+part C430 (F.Cu) 0.001 g
+    920502
+/ADMAS/1/57
+part C430 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383701e-10      1056
+/GRNOD/NODE/1057
+part C431 (F.Cu) 0.060 g
+    916305    916430    916644    916651    916709    916861    917075    917083    917190    917290
+    917292    917394    917534    917688    917776
+/ADMAS/1/58
+part C431 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998638983e-08      1057
+/GRNOD/NODE/1058
+part C434 (F.Cu) 0.060 g
+    916337    916610    916619    916819    917054    917072    917155    917296    917528    917765
+    917766    917986
+/ADMAS/1/59
+part C434 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+      5.99863895e-08      1058
+/GRNOD/NODE/1059
+part C438 (F.Cu) 0.001 g
+    918801    919065
+/ADMAS/1/60
+part C438 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383701e-10      1059
+/GRNOD/NODE/1060
+part C439 (F.Cu) 0.001 g
+    920104    920443    920618
+/ADMAS/1/61
+part C439 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383259e-10      1060
+/GRNOD/NODE/1061
+part C440 (F.Cu) 0.001 g
+    917447    917729    917949    918016
+/ADMAS/1/62
+part C440 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383818e-10      1061
+/GRNOD/NODE/1062
+part C441 (F.Cu) 0.025 g
+    918175    918208    918243    918292    918395    918400    918476    918514    918517    918575
+    918618    918625    918748    918749    918808    918837    918838    918919    919002    919018
+/ADMAS/1/63
+part C441 (F.Cu) 0.025 g
+#               MASS   grnd_ID
+     2.456239844e-08      1062
+/GRNOD/NODE/1063
+part C442 (F.Cu) 0.025 g
+    917653    917673    917911    917938    917953    917965    918121    918141    918407    918415
+    918548    918579    918587    918761    918849    919358
+/ADMAS/1/64
+part C442 (F.Cu) 0.025 g
+#               MASS   grnd_ID
+     2.456239862e-08      1063
+/GRNOD/NODE/1064
+part C443 (F.Cu) 0.025 g
+    916513    916577    916635    916722    916845    916972    917004    917361    917508    917509
+    917579    917820
+/ADMAS/1/65
+part C443 (F.Cu) 0.025 g
+#               MASS   grnd_ID
+     2.456239844e-08      1064
+/GRNOD/NODE/1065
+part C444 (F.Cu) 0.060 g
+    916123    916399    916421    916532    916654    916746    916831    916918    916942    917060
+    917144    917203    917271    917333
+/ADMAS/1/66
+part C444 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998642574e-08      1065
+/GRNOD/NODE/1066
+part C446 (F.Cu) 0.001 g
+    918546    918887
+/ADMAS/1/67
+part C446 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383992e-10      1066
+/GRNOD/NODE/1067
+part C449 (F.Cu) 0.001 g
+    922959    922971    922991    923000    923009    923012
+/ADMAS/1/68
+part C449 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383705e-10      1067
+/GRNOD/NODE/1068
+part C450 (F.Cu) 0.001 g
+    920752    920895    921045    921155    921230
+/ADMAS/1/69
+part C450 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383259e-10      1068
+/GRNOD/NODE/1069
+part C451 (F.Cu) 0.001 g
+    919057    919250    919260    919375    919465    919466    919583    919645    919759    919784
+/ADMAS/1/70
+part C451 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489382915e-10      1069
+/GRNOD/NODE/1070
+part C452 (F.Cu) 0.001 g
+    920024    920186    920293    920297    920516    920521    920625    920661    920801    920823
+    920992    921136
+/ADMAS/1/71
+part C452 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489382999e-10      1070
+/GRNOD/NODE/1071
+part C456 (B.Cu) 0.178 g
+    920880    920910    921055    921087    921171    921172    921200    921225    921254    921350
+    921362    921382    921388    921442    921444    921450    921486    921497    921512    921574
+/ADMAS/1/72
+part C456 (B.Cu) 0.178 g
+#               MASS   grnd_ID
+     1.780861209e-07      1071
+/GRNOD/NODE/1072
+part C457 (F.Cu) 0.003 g
+    922419    922490    922525    922586    922685
+/ADMAS/1/73
+part C457 (F.Cu) 0.003 g
+#               MASS   grnd_ID
+     3.068186131e-09      1072
+/GRNOD/NODE/1073
+part C458 (F.Cu) 0.009 g
+    921852    921978    921979    922102    922180    922327
+/ADMAS/1/74
+part C458 (F.Cu) 0.009 g
+#               MASS   grnd_ID
+     9.366492958e-09      1073
+/GRNOD/NODE/1074
+part C501 (F.Cu) 0.001 g
+    920682    920836    920925    920997    921078    921118    921228    921281    921386    921474
+/ADMAS/1/75
+part C501 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+      7.48938373e-10      1074
+/GRNOD/NODE/1075
+part C502 (F.Cu) 0.001 g
+    919874    920027    920146    920197    920323    920444    920485    920529    920613    920708
+    920774    920841    920970
+/ADMAS/1/76
+part C502 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383916e-10      1075
+/GRNOD/NODE/1076
+part C503 (F.Cu) 0.003 g
+    918044    918059    918185    918278    918308    918534    918553    918576    918736    918758
+    918911    918950    918972    918990    918997    919139    919344    919690
+/ADMAS/1/77
+part C503 (F.Cu) 0.003 g
+#               MASS   grnd_ID
+     3.068194499e-09      1076
+/GRNOD/NODE/1077
+part C504 (F.Cu) 0.003 g
+    918203    918475    918694    918805    918946    919040    919365
+/ADMAS/1/78
+part C504 (F.Cu) 0.003 g
+#               MASS   grnd_ID
+     3.068166808e-09      1077
+/GRNOD/NODE/1078
+part C505 (F.Cu) 0.001 g
+    917029    917606    917849    918025
+/ADMAS/1/79
+part C505 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489384985e-10      1078
+/GRNOD/NODE/1079
+part C506 (F.Cu) 0.025 g
+    918631    918821    919082    919158    919224    919225    919371    919531    919708    919821
+    919883    919981    920047    920092    920178    920326
+/ADMAS/1/80
+part C506 (F.Cu) 0.025 g
+#               MASS   grnd_ID
+     2.456245615e-08      1079
+/GRNOD/NODE/1080
+part C507 (F.Cu) 0.003 g
+    919935    919942    919971    920067    920160    920226    920229    920301    920399    920405
+    920547
+/ADMAS/1/81
+part C507 (F.Cu) 0.003 g
+#               MASS   grnd_ID
+     3.068187185e-09      1080
+/GRNOD/NODE/1081
+part C508 (F.Cu) 0.000 g
+    917369    917427
+/ADMAS/1/82
+part C508 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.616300086e-10      1081
+/GRNOD/NODE/1082
+part C509 (F.Cu) 0.003 g
+    918461    918811    918841    919036    919259
+/ADMAS/1/83
+part C509 (F.Cu) 0.003 g
+#               MASS   grnd_ID
+     3.068186936e-09      1082
+/GRNOD/NODE/1083
+part C510 (F.Cu) 0.001 g
+    919453    919684
+/ADMAS/1/84
+part C510 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383992e-10      1083
+/GRNOD/NODE/1084
+part C511 (F.Cu) 0.009 g
+    919216    919405    919421    919630    919631    919840
+/ADMAS/1/85
+part C511 (F.Cu) 0.009 g
+#               MASS   grnd_ID
+     9.366507103e-09      1084
+/GRNOD/NODE/1085
+part C512 (F.Cu) 0.001 g
+    918699    918902
+/ADMAS/1/86
+part C512 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383259e-10      1085
+/GRNOD/NODE/1086
+part C513 (F.Cu) 0.001 g
+    919927    920182
+/ADMAS/1/87
+part C513 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383832e-10      1086
+/GRNOD/NODE/1087
+part C514 (F.Cu) 0.001 g
+    917262    917441
+/ADMAS/1/88
+part C514 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489398131e-10      1087
+/GRNOD/NODE/1088
+part C515 (F.Cu) 0.001 g
+    917068    917474
+/ADMAS/1/89
+part C515 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383818e-10      1088
+/GRNOD/NODE/1089
+part C516 (F.Cu) 0.001 g
+    918009    918144
+/ADMAS/1/90
+part C516 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383765e-10      1089
+/GRNOD/NODE/1090
+part C517 (F.Cu) 0.001 g
+    921128    921233
+/ADMAS/1/91
+part C517 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383522e-10      1090
+/GRNOD/NODE/1091
+part C518 (F.Cu) 0.001 g
+    921534    921596
+/ADMAS/1/92
+part C518 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383878e-10      1091
+/GRNOD/NODE/1092
+part C519 (F.Cu) 0.001 g
+    921085    921263    921338    921397
+/ADMAS/1/93
+part C519 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383878e-10      1092
+/GRNOD/NODE/1093
+part C520 (F.Cu) 0.060 g
+    916112    916450    916451    916498    916653    916849    916864    916865    916956    916991
+    917277    917280    917453    917512    917535    917783
+/ADMAS/1/94
+part C520 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998642558e-08      1093
+/GRNOD/NODE/1094
+part C521 (B.Cu) 0.178 g
+    920732    920799    920808    920879    920954    921038    921084    921090    921092    921098
+    921100    921168    921170    921221    921240    921245    921309    921357    921358    921359
+/ADMAS/1/95
+part C521 (B.Cu) 0.178 g
+#               MASS   grnd_ID
+     1.780861874e-07      1094
+/GRNOD/NODE/1095
+part C523 (F.Cu) 0.060 g
+    916110    916373    916449    916551    916847    916854    916989    917082    917182    917289
+    917451    917499
+/ADMAS/1/96
+part C523 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998642526e-08      1095
+/GRNOD/NODE/1096
+part C524 (F.Cu) 0.060 g
+    916154    916238    916304    916436    916549    916630    916708    916834    916929    917061
+    917208    917272
+/ADMAS/1/97
+part C524 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998642554e-08      1096
+/GRNOD/NODE/1097
+part C527 (F.Cu) 0.060 g
+    916119    916360    916407    916541    916589    916666    916798    916858    916979    917021
+    917081    917204    917227    917249    917520
+/ADMAS/1/98
+part C527 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998642573e-08      1097
+/GRNOD/NODE/1098
+part C530 (F.Cu) 0.001 g
+    918679    919084
+/ADMAS/1/99
+part C530 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383701e-10      1098
+/GRNOD/NODE/1099
+part C531 (F.Cu) 0.060 g
+    921245    921373    921374    921375    921464    921505    921506    921573    921632    921635
+    921698    921752    921753    921819    921874    921998
+/ADMAS/1/100
+part C531 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998640771e-08      1099
+/GRNOD/NODE/1100
+part C534 (F.Cu) 0.060 g
+    921170    921309    921358    921359    921482    921503    921569    921640    921695    921751
+    921836    921868
+/ADMAS/1/101
+part C534 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998640738e-08      1100
+/GRNOD/NODE/1101
+part C538 (F.Cu) 0.001 g
+    920282    920437
+/ADMAS/1/102
+part C538 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383701e-10      1101
+/GRNOD/NODE/1102
+part C539 (F.Cu) 0.001 g
+    921675    921730
+/ADMAS/1/103
+part C539 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489382847e-10      1102
+/GRNOD/NODE/1103
+part C540 (F.Cu) 0.001 g
+    920999    921046    921282    921543
+/ADMAS/1/104
+part C540 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383522e-10      1103
+/GRNOD/NODE/1104
+part C541 (F.Cu) 0.025 g
+    917397    917636    917637    917736    917797    917829    917864    917868    917928    917945
+    917996    918042    918087    918151    918268    918283    918290    918313    918327    918390
+/ADMAS/1/105
+part C541 (F.Cu) 0.025 g
+#               MASS   grnd_ID
+     2.456245183e-08      1104
+/GRNOD/NODE/1105
+part C542 (F.Cu) 0.025 g
+    920989    921288    921423    921424    921554    921558    921564    921662    921677    921680
+    921693    921800    921804    921805    921817    921904    921922    921923    921924    921973
+/ADMAS/1/106
+part C542 (F.Cu) 0.025 g
+#               MASS   grnd_ID
+     2.456242079e-08      1105
+/GRNOD/NODE/1106
+part C543 (F.Cu) 0.025 g
+    922372    922416    922473    922478    922497    922510    922511    922566    922570    922601
+    922636    922637    922649    922674    922676    922705    922710    922711    922719    922742
+/ADMAS/1/107
+part C543 (F.Cu) 0.025 g
+#               MASS   grnd_ID
+     2.456242174e-08      1106
+/GRNOD/NODE/1107
+part C544 (F.Cu) 0.060 g
+    922275    922302    922310    922382    922415    922428    922449    922485    922512    922541
+    922546    922556    922575    922591    922603    922631    922654    922658    922670    922681
+/ADMAS/1/108
+part C544 (F.Cu) 0.060 g
+#               MASS   grnd_ID
+     5.998642686e-08      1107
+/GRNOD/NODE/1108
+part C546 (F.Cu) 0.001 g
+    922081    922208    922211
+/ADMAS/1/109
+part C546 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383733e-10      1108
+/GRNOD/NODE/1109
+part C549 (F.Cu) 0.001 g
+    916604
+/ADMAS/1/110
+part C549 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489383259e-10      1109
+/GRNOD/NODE/1110
+part C550 (F.Cu) 0.001 g
+    919745    919928    920103    920259    920505
+/ADMAS/1/111
+part C550 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489382847e-10      1110
+/GRNOD/NODE/1111
+part C551 (F.Cu) 0.001 g
+    921274    921325    921411    921468    921526    921547    921587    921604    921846    922022
+    922157
+/ADMAS/1/112
+part C551 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489385877e-10      1111
+/GRNOD/NODE/1112
+part C552 (F.Cu) 0.001 g
+    919542    919602    919779    919864    920028    920081    920146    920209    920218    920376
+    920377    920707
+/ADMAS/1/113
+part C552 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     7.489412486e-10      1112
+/GRNOD/NODE/1113
+part C556 (B.Cu) 0.178 g
+    915874    915959    916048    916061    916063    916110    916154    916238    916257    916268
+    916269    916304    916373    916436    916449    916450    916549    916551    916630    916653
+/ADMAS/1/114
+part C556 (B.Cu) 0.178 g
+#               MASS   grnd_ID
+     1.780861895e-07      1113
+/GRNOD/NODE/1114
+part C557 (F.Cu) 0.003 g
+    922431    922523    922583    922614    922660    922756
+/ADMAS/1/115
+part C557 (F.Cu) 0.003 g
+#               MASS   grnd_ID
+      3.06818636e-09      1114
+/GRNOD/NODE/1115
+part C558 (F.Cu) 0.009 g
+    922057    922273    922285    922448    922505    922605    922645    922718
+/ADMAS/1/116
+part C558 (F.Cu) 0.009 g
+#               MASS   grnd_ID
+     9.366494075e-09      1115
+/GRNOD/NODE/1116
+part D101 (F.Cu) 0.001 g
+    921490    921575    921749    921865    922093
+/ADMAS/1/117
+part D101 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     8.672032157e-10      1116
+/GRNOD/NODE/1117
+part D103 (F.Cu) 0.018 g
+    921036    921202    921204    921256    921267    921318    921321    921393    921418    921453
+    921472    921485    921517    921539    921545    921602    921606    921616    921626    921628
+/ADMAS/1/118
+part D103 (F.Cu) 0.018 g
+#               MASS   grnd_ID
+     1.758174209e-08      1117
+/GRNOD/NODE/1118
+part D401 (F.Cu) 0.010 g
+    916759    917024    917033    917172    917196    917470    917516    917650    917677    917926
+    917961    918057    918111    918209    918270    918307    918337    918385    918449    918644
+/ADMAS/1/119
+part D401 (F.Cu) 0.010 g
+#               MASS   grnd_ID
+      9.67752271e-09      1118
+/GRNOD/NODE/1119
+part D404 (F.Cu) 0.002 g
+    920350    920453    920652
+/ADMAS/1/120
+part D404 (F.Cu) 0.002 g
+#               MASS   grnd_ID
+     1.981711075e-09      1119
+/GRNOD/NODE/1120
+part D405 (F.Cu) 0.002 g
+    918896    919078
+/ADMAS/1/121
+part D405 (F.Cu) 0.002 g
+#               MASS   grnd_ID
+     1.981714305e-09      1120
+/GRNOD/NODE/1121
+part D410 (F.Cu) 0.002 g
+    921088    921235
+/ADMAS/1/122
+part D410 (F.Cu) 0.002 g
+#               MASS   grnd_ID
+     1.981708635e-09      1121
+/GRNOD/NODE/1122
+part D411 (F.Cu) 0.002 g
+    922052    922238    922278    922455    922509
+/ADMAS/1/123
+part D411 (F.Cu) 0.002 g
+#               MASS   grnd_ID
+     1.981713822e-09      1122
+/GRNOD/NODE/1123
+part D501 (F.Cu) 0.010 g
+    916529    916792    916962    917125    917269    917331    917336    917377    917425    917477
+    917559    917562    917723    917826    917897    918051    918168    918275    918303    918528
+/ADMAS/1/124
+part D501 (F.Cu) 0.010 g
+#               MASS   grnd_ID
+     9.677521611e-09      1123
+/GRNOD/NODE/1124
+part D504 (F.Cu) 0.002 g
+    918230    918672    918774    919069
+/ADMAS/1/125
+part D504 (F.Cu) 0.002 g
+#               MASS   grnd_ID
+     1.981711075e-09      1124
+/GRNOD/NODE/1125
+part D505 (F.Cu) 0.002 g
+    920118    920315    920447    920491
+/ADMAS/1/126
+part D505 (F.Cu) 0.002 g
+#               MASS   grnd_ID
+     1.981714571e-09      1125
+/GRNOD/NODE/1126
+part D510 (F.Cu) 0.002 g
+    917452    917503
+/ADMAS/1/127
+part D510 (F.Cu) 0.002 g
+#               MASS   grnd_ID
+      1.98170826e-09      1126
+/GRNOD/NODE/1127
+part D511 (F.Cu) 0.002 g
+    922323    922444    922491    922692    922761
+/ADMAS/1/128
+part D511 (F.Cu) 0.002 g
+#               MASS   grnd_ID
+     1.981713973e-09      1127
+/GRNOD/NODE/1128
+part F102 (F.Cu) 0.034 g
+    915942    916253    916317    916339    916517    916639    916749    916776    916833    917038
+    917063    917064    917070    917174    917176    917263    917297    917344    917351    917417
+/ADMAS/1/129
+part F102 (F.Cu) 0.034 g
+#               MASS   grnd_ID
+     3.433118672e-08      1128
+/GRNOD/NODE/1129
+part L201 (F.Cu) 0.144 g
+    916823    916953    917071    917107    917180    917184    917311    917315    917353    917387
+    917416    917542    917574    917583    917584    917627    917657    917659    917666    917668
+/ADMAS/1/130
+part L201 (F.Cu) 0.144 g
+#               MASS   grnd_ID
+     1.436598901e-07      1129
+/GRNOD/NODE/1130
+part L401 (F.Cu) 0.555 g
+    918125    918134    918154    918227    918384    918405    918455    918469    918481    918520
+    918600    918611    918612    918613    918668    918717    918777    918867    918873    918874
+/ADMAS/1/131
+part L401 (F.Cu) 0.555 g
+#               MASS   grnd_ID
+     5.553458481e-07      1130
+/GRNOD/NODE/1131
+part L402 (F.Cu) 0.169 g
+    917164    917202    917211    917461    917488    917515    917590    917647    917654    917713
+    917757    917773    917834    917880    917975    918011    918029    918106    918118    918178
+/ADMAS/1/132
+part L402 (F.Cu) 0.169 g
+#               MASS   grnd_ID
+     1.693166567e-07      1131
+/GRNOD/NODE/1132
+part L501 (F.Cu) 0.555 g
+    917633    917912    917955    917982    917983    917985    918097    918131    918153    918201
+    918215    918245    918332    918354    918372    918422    918462    918483    918591    918596
+/ADMAS/1/133
+part L501 (F.Cu) 0.555 g
+#               MASS   grnd_ID
+     5.553455999e-07      1132
+/GRNOD/NODE/1133
+part L502 (F.Cu) 0.169 g
+    919571    919860    919925    920040    920042    920155    920210    920219    920225    920256
+    920264    920360    920361    920372    920391    920407    920461    920477    920534    920548
+/ADMAS/1/134
+part L502 (F.Cu) 0.169 g
+#               MASS   grnd_ID
+     1.693167487e-07      1133
+/GRNOD/NODE/1134
+part Q101 (F.Cu) 0.095 g
+    918788    918800    918846    918938    918985    918989    919111    919168    919175    919196
+    919204    919228    919296    919322    919323    919373    919416    919423    919468    919491
+/ADMAS/1/135
+part Q101 (F.Cu) 0.095 g
+#               MASS   grnd_ID
+     9.483357242e-08      1134
+/GRNOD/NODE/1135
+part Q102 (F.Cu) 0.095 g
+    921356    921473    921579    921614    921689    921711    921728    921810    921813    921847
+    921866    921935    921945    921967    921980    921987    921990    922036    922050    922055
+/ADMAS/1/136
+part Q102 (F.Cu) 0.095 g
+#               MASS   grnd_ID
+     9.483358168e-08      1135
+/GRNOD/NODE/1136
+part Q103 (F.Cu) 0.019 g
+    920167    920383    920384    920393    920412    920429    920558    920564    920589    920702
+    920712    920721    920744    920784    920858    920891    920893    920969    921002    921029
+/ADMAS/1/137
+part Q103 (F.Cu) 0.019 g
+#               MASS   grnd_ID
+     1.864700821e-08      1136
+/GRNOD/NODE/1137
+part Q104 (F.Cu) 0.019 g
+    915939    916070    916137    916170    916271    916350    916380    916456    916558    916655
+    916694    916753    916787    916921    917007    917077
+/ADMAS/1/138
+part Q104 (F.Cu) 0.019 g
+#               MASS   grnd_ID
+      1.86470065e-08      1137
+/GRNOD/NODE/1138
+part Q401 (F.Cu) 0.024 g
+    919561    919660    919771    919775    919842    919991    919992    920018    920088    920122
+    920183    920289    920338    920346    920423    920501    920511    920513    920670    920677
+/ADMAS/1/139
+part Q401 (F.Cu) 0.024 g
+#               MASS   grnd_ID
+     2.442879079e-08      1138
+/GRNOD/NODE/1139
+part Q402 (F.Cu) 0.024 g
+    917862    917994    918145    918202    918431    918482    918558    918667    918685    918775
+    918859    918860    919054    919083    919101    919269    919442    919590
+/ADMAS/1/140
+part Q402 (F.Cu) 0.024 g
+#               MASS   grnd_ID
+     2.442879232e-08      1139
+/GRNOD/NODE/1140
+part Q409 (F.Cu) 0.019 g
+    922177    922185    922320    922331    922332    922403    922404    922420    922442    922446
+    922536    922545
+/ADMAS/1/141
+part Q409 (F.Cu) 0.019 g
+#               MASS   grnd_ID
+     1.864700608e-08      1140
+/GRNOD/NODE/1141
+part Q501 (F.Cu) 0.024 g
+    918126    918212    918468    918474    918680    918687    918890    918895    919080    919081
+    919274    919281    919479    919480    919667    919669
+/ADMAS/1/142
+part Q501 (F.Cu) 0.024 g
+#               MASS   grnd_ID
+     2.442879232e-08      1141
+/GRNOD/NODE/1142
+part Q502 (F.Cu) 0.024 g
+    919945    920016    920120    920181    920291    920342    920353    920456    920515    920663
+    920664    920671    920768    920810    920951    920957
+/ADMAS/1/143
+part Q502 (F.Cu) 0.024 g
+#               MASS   grnd_ID
+     2.442879033e-08      1142
+/GRNOD/NODE/1143
+part Q509 (F.Cu) 0.019 g
+    922221    922233    922236    922289    922292    922299    922334    922335    922343    922408
+    922418    922425    922461    922467    922572    922574
+/ADMAS/1/144
+part Q509 (F.Cu) 0.019 g
+#               MASS   grnd_ID
+     1.864700849e-08      1143
+/GRNOD/NODE/1144
+part R101 (F.Cu) 0.001 g
+    920888    921070    921107    921222    921234
+/ADMAS/1/145
+part R101 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748494e-10      1144
+/GRNOD/NODE/1145
+part R102 (F.Cu) 0.001 g
+    919308    919586    919731    919785    919909    919931    919941    920203    920221    920305
+    920327    920371    920416    920576
+/ADMAS/1/146
+part R102 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748338e-10      1145
+/GRNOD/NODE/1146
+part R103 (F.Cu) 0.001 g
+    921613    921697    921768    921820    921993
+/ADMAS/1/147
+part R103 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+      5.23374852e-10      1146
+/GRNOD/NODE/1147
+part R104 (F.Cu) 0.001 g
+    921585    921796    921851    921883    921944
+/ADMAS/1/148
+part R104 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748439e-10      1147
+/GRNOD/NODE/1148
+part R105 (F.Cu) 0.001 g
+    922071    922312    922346
+/ADMAS/1/149
+part R105 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233749035e-10      1148
+/GRNOD/NODE/1149
+part R106 (F.Cu) 0.001 g
+    922860    922870    922896    922915
+/ADMAS/1/150
+part R106 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748439e-10      1149
+/GRNOD/NODE/1150
+part R107 (F.Cu) 0.001 g
+    917725    918079    918136    918165    918518    918719
+/ADMAS/1/151
+part R107 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748384e-10      1150
+/GRNOD/NODE/1151
+part R108 (F.Cu) 0.001 g
+    917599    917661    917674    917902    918135    918155    918437    918519
+/ADMAS/1/152
+part R108 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748439e-10      1151
+/GRNOD/NODE/1152
+part R109 (F.Cu) 0.001 g
+    922795    922859    922897    922951
+/ADMAS/1/153
+part R109 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748687e-10      1152
+/GRNOD/NODE/1153
+part R110 (F.Cu) 0.001 g
+    918340    918817    919197    919343    919385    919709
+/ADMAS/1/154
+part R110 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233750935e-10      1153
+/GRNOD/NODE/1154
+part R111 (F.Cu) 0.001 g
+    922944    922972    922978    922983    923011
+/ADMAS/1/155
+part R111 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748999e-10      1154
+/GRNOD/NODE/1155
+part R112 (F.Cu) 0.001 g
+    922607    922687    922767
+/ADMAS/1/156
+part R112 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748411e-10      1155
+/GRNOD/NODE/1156
+part R113 (F.Cu) 0.001 g
+    921887    922017    922018
+/ADMAS/1/157
+part R113 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748687e-10      1156
+/GRNOD/NODE/1157
+part R115 (F.Cu) 0.000 g
+    921828    921897    921898    921989
+/ADMAS/1/158
+part R115 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+      1.23779325e-10      1157
+/GRNOD/NODE/1158
+part R116 (F.Cu) 0.000 g
+    920034    920364    920472    920713    920771    920827
+/ADMAS/1/159
+part R116 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237791737e-10      1158
+/GRNOD/NODE/1159
+part R117 (F.Cu) 0.001 g
+    920436    920681    920741    920846    920866    920907    920928    921001    921015    921062
+    921102    921145    921147
+/ADMAS/1/160
+part R117 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748439e-10      1159
+/GRNOD/NODE/1160
+part R118 (F.Cu) 0.001 g
+    917643    918058    918081    918107    918265    918336    918646    918751    918786    918917
+    918936    918994    919150    919357    919534    919720
+/ADMAS/1/161
+part R118 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+      5.23374852e-10      1160
+/GRNOD/NODE/1161
+part R119 (F.Cu) 0.001 g
+    918826    919070    919211    919255    919399    919726
+/ADMAS/1/162
+part R119 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748439e-10      1161
+/GRNOD/NODE/1162
+part R120 (F.Cu) 0.001 g
+    916354    916813
+/ADMAS/1/163
+part R120 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233749659e-10      1162
+/GRNOD/NODE/1163
+part R121 (F.Cu) 0.001 g
+    916588    917356
+/ADMAS/1/164
+part R121 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748411e-10      1163
+/GRNOD/NODE/1164
+part R122 (F.Cu) 0.001 g
+    917966    918177    918418    918595    918647
+/ADMAS/1/165
+part R122 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748439e-10      1164
+/GRNOD/NODE/1165
+part R123 (F.Cu) 0.001 g
+    918995    919334    919388    919446    919508    919587    919618    919622    919892
+/ADMAS/1/166
+part R123 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748439e-10      1165
+/GRNOD/NODE/1166
+part R125 (F.Cu) 0.001 g
+    917386    917619    917652
+/ADMAS/1/167
+part R125 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233749035e-10      1166
+/GRNOD/NODE/1167
+part R302 (F.Cu) 0.000 g
+    917690    917895    918100    918365    918658    918831    919073
+/ADMAS/1/168
+part R302 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237796359e-10      1167
+/GRNOD/NODE/1168
+part R304 (F.Cu) 0.000 g
+    919641    919786    919980    920131
+/ADMAS/1/169
+part R304 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237796359e-10      1168
+/GRNOD/NODE/1169
+part R305 (F.Cu) 0.000 g
+    920742    920821    920993    921141
+/ADMAS/1/170
+part R305 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237796359e-10      1169
+/GRNOD/NODE/1170
+part R313 (F.Cu) 0.000 g
+    917852    917881    918223    918330    918574    918792    918833    918977    919135
+/ADMAS/1/171
+part R313 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237791824e-10      1170
+/GRNOD/NODE/1171
+part R314 (F.Cu) 0.000 g
+    915934
+/ADMAS/1/172
+part R314 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237796359e-10      1171
+/GRNOD/NODE/1172
+part R321 (F.Cu) 0.001 g
+    917100    917268
+/ADMAS/1/173
+part R321 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233749035e-10      1172
+/GRNOD/NODE/1173
+part R402 (F.Cu) 0.000 g
+    922776    922839    922878    922928
+/ADMAS/1/174
+part R402 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237807693e-10      1173
+/GRNOD/NODE/1174
+part R403 (F.Cu) 0.000 g
+    922740    922780    922801    922837    922854    922884    922932
+/ADMAS/1/175
+part R403 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237807586e-10      1174
+/GRNOD/NODE/1175
+part R404 (F.Cu) 0.000 g
+    922347    922470    922537    922633    922713
+/ADMAS/1/176
+part R404 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237807693e-10      1175
+/GRNOD/NODE/1176
+part R409 (F.Cu) 0.001 g
+    921178    921405    921528    921661    921721    921871
+/ADMAS/1/177
+part R409 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748338e-10      1176
+/GRNOD/NODE/1177
+part R410 (F.Cu) 0.001 g
+    920828    920859    920944    921129
+/ADMAS/1/178
+part R410 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748384e-10      1177
+/GRNOD/NODE/1178
+part R411 (F.Cu) 0.001 g
+    921501    921522    921597    921636    921660    921780
+/ADMAS/1/179
+part R411 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748494e-10      1178
+/GRNOD/NODE/1179
+part R412 (F.Cu) 0.000 g
+    920884    921032    921205
+/ADMAS/1/180
+part R412 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+      1.23779654e-10      1179
+/GRNOD/NODE/1180
+part R413 (F.Cu) 0.001 g
+    919802    920011    920274    920536    920563    920627    920718    920773
+/ADMAS/1/181
+part R413 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748687e-10      1180
+/GRNOD/NODE/1181
+part R414 (F.Cu) 0.001 g
+    920540    920592    920609    920691    920764    920824    920887    920909    920930    921031
+    921126    921236
+/ADMAS/1/182
+part R414 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233746371e-10      1181
+/GRNOD/NODE/1182
+part R415 (F.Cu) 0.001 g
+    921034    921198    921328    921346    921500    921665
+/ADMAS/1/183
+part R415 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233750533e-10      1182
+/GRNOD/NODE/1183
+part R416 (F.Cu) 0.001 g
+    917529    917987
+/ADMAS/1/184
+part R416 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748765e-10      1183
+/GRNOD/NODE/1184
+part R417 (F.Cu) 0.000 g
+    917558
+/ADMAS/1/185
+part R417 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237789315e-10      1184
+/GRNOD/NODE/1185
+part R418 (F.Cu) 0.001 g
+    917393    917634
+/ADMAS/1/186
+part R418 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748687e-10      1185
+/GRNOD/NODE/1186
+part R419 (F.Cu) 0.001 g
+    919760    920091    920139    920276
+/ADMAS/1/187
+part R419 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748494e-10      1186
+/GRNOD/NODE/1187
+part R424 (F.Cu) 0.003 g
+    921936    922005    922073    922119    922137    922194    922218    922308    922322    922406
+    922436    922548    922650
+/ADMAS/1/188
+part R424 (F.Cu) 0.003 g
+#               MASS   grnd_ID
+     3.233555727e-09      1187
+/GRNOD/NODE/1188
+part R425 (F.Cu) 0.001 g
+    922593    922701    922737    922768    922821
+/ADMAS/1/189
+part R425 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748527e-10      1188
+/GRNOD/NODE/1189
+part R426 (F.Cu) 0.001 g
+    922277    922386    922561
+/ADMAS/1/190
+part R426 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748527e-10      1189
+/GRNOD/NODE/1190
+part R427 (F.Cu) 0.008 g
+    916647    916855    917074    917076    917078    917276    917286    917497
+/ADMAS/1/191
+part R427 (F.Cu) 0.008 g
+#               MASS   grnd_ID
+     8.435167118e-09      1190
+/GRNOD/NODE/1191
+part R428 (F.Cu) 0.001 g
+    917782    918239
+/ADMAS/1/192
+part R428 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748737e-10      1191
+/GRNOD/NODE/1192
+part R429 (F.Cu) 0.001 g
+    917433    918002
+/ADMAS/1/193
+part R429 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748737e-10      1192
+/GRNOD/NODE/1193
+part R432 (F.Cu) 0.000 g
+    918451    918622    918848
+/ADMAS/1/194
+part R432 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237792515e-10      1193
+/GRNOD/NODE/1194
+part R433 (F.Cu) 0.001 g
+    919063    919183    919499    919664    919832
+/ADMAS/1/195
+part R433 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748384e-10      1194
+/GRNOD/NODE/1195
+part R434 (F.Cu) 0.001 g
+    919251    919440    919564
+/ADMAS/1/196
+part R434 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748384e-10      1195
+/GRNOD/NODE/1196
+part R435 (F.Cu) 0.000 g
+    921108    921224    921280    921417
+/ADMAS/1/197
+part R435 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237796359e-10      1196
+/GRNOD/NODE/1197
+part R441 (F.Cu) 0.000 g
+    922770
+/ADMAS/1/198
+part R441 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237807689e-10      1197
+/GRNOD/NODE/1198
+part R444 (F.Cu) 0.001 g
+    919582
+/ADMAS/1/199
+part R444 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233749035e-10      1198
+/GRNOD/NODE/1199
+part R445 (F.Cu) 0.001 g
+    920424
+/ADMAS/1/200
+part R445 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233754027e-10      1199
+/GRNOD/NODE/1200
+part R446 (F.Cu) 0.001 g
+    917885
+/ADMAS/1/201
+part R446 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233749035e-10      1200
+/GRNOD/NODE/1201
+part R447 (F.Cu) 0.001 g
+    919079    919488
+/ADMAS/1/202
+part R447 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233749035e-10      1201
+/GRNOD/NODE/1202
+part R452 (F.Cu) 0.001 g
+    922251    922280    922411
+/ADMAS/1/203
+part R452 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+      5.23374843e-10      1202
+/GRNOD/NODE/1203
+part R453 (F.Cu) 0.001 g
+    921913    922142
+/ADMAS/1/204
+part R453 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748456e-10      1203
+/GRNOD/NODE/1204
+part R454 (F.Cu) 0.000 g
+    921371
+/ADMAS/1/205
+part R454 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237808254e-10      1204
+/GRNOD/NODE/1205
+part R455 (F.Cu) 0.000 g
+    917212    917408    917575    917648    917711    918030    918037    918288    918289    918496
+/ADMAS/1/206
+part R455 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237793328e-10      1205
+/GRNOD/NODE/1206
+part R502 (F.Cu) 0.000 g
+    917678
+/ADMAS/1/207
+part R502 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237789393e-10      1206
+/GRNOD/NODE/1207
+part R503 (F.Cu) 0.000 g
+    918169    918406    918515
+/ADMAS/1/208
+part R503 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237793328e-10      1207
+/GRNOD/NODE/1208
+part R504 (F.Cu) 0.000 g
+    916389
+/ADMAS/1/209
+part R504 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237797184e-10      1208
+/GRNOD/NODE/1209
+part R509 (F.Cu) 0.001 g
+    917640    917871    918218    918445
+/ADMAS/1/210
+part R509 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748562e-10      1209
+/GRNOD/NODE/1210
+part R510 (F.Cu) 0.001 g
+    919042    919182    919237    919372
+/ADMAS/1/211
+part R510 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748384e-10      1210
+/GRNOD/NODE/1211
+part R511 (F.Cu) 0.001 g
+    918592    918856
+/ADMAS/1/212
+part R511 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748494e-10      1211
+/GRNOD/NODE/1212
+part R512 (F.Cu) 0.000 g
+    919258    919459    919655
+/ADMAS/1/213
+part R512 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+      1.23779654e-10      1212
+/GRNOD/NODE/1213
+part R513 (F.Cu) 0.001 g
+    919192    919265    919382    919472    919671
+/ADMAS/1/214
+part R513 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748687e-10      1213
+/GRNOD/NODE/1214
+part R514 (F.Cu) 0.001 g
+    918116    918347    918570    918670
+/ADMAS/1/215
+part R514 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748384e-10      1214
+/GRNOD/NODE/1215
+part R515 (F.Cu) 0.001 g
+    918435    918623    918830    919085
+/ADMAS/1/216
+part R515 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748384e-10      1215
+/GRNOD/NODE/1216
+part R516 (F.Cu) 0.001 g
+    920878    921071    921167
+/ADMAS/1/217
+part R516 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748439e-10      1216
+/GRNOD/NODE/1217
+part R517 (F.Cu) 0.000 g
+    921489
+/ADMAS/1/218
+part R517 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237792515e-10      1217
+/GRNOD/NODE/1218
+part R518 (F.Cu) 0.001 g
+    921159    921184    921355    921491    921707
+/ADMAS/1/219
+part R518 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748387e-10      1218
+/GRNOD/NODE/1219
+part R519 (F.Cu) 0.001 g
+    920174    920175    920306    920332
+/ADMAS/1/220
+part R519 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748494e-10      1219
+/GRNOD/NODE/1220
+part R524 (F.Cu) 0.003 g
+    917466    917694    917921    917984    918012    918146    918210
+/ADMAS/1/221
+part R524 (F.Cu) 0.003 g
+#               MASS   grnd_ID
+     3.233555727e-09      1220
+/GRNOD/NODE/1221
+part R525 (F.Cu) 0.001 g
+    916977    917435
+/ADMAS/1/222
+part R525 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748687e-10      1221
+/GRNOD/NODE/1222
+part R526 (F.Cu) 0.001 g
+    916810    917012
+/ADMAS/1/223
+part R526 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748687e-10      1222
+/GRNOD/NODE/1223
+part R527 (F.Cu) 0.008 g
+    921097    921174    921239    921370    921381    921445    921507    921513    921638    921639
+    921759
+/ADMAS/1/224
+part R527 (F.Cu) 0.008 g
+#               MASS   grnd_ID
+     8.435164604e-09      1223
+/GRNOD/NODE/1224
+part R528 (F.Cu) 0.001 g
+    920817    920914
+/ADMAS/1/225
+part R528 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748411e-10      1224
+/GRNOD/NODE/1225
+part R529 (F.Cu) 0.001 g
+    920637    920913    921106
+/ADMAS/1/226
+part R529 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748411e-10      1225
+/GRNOD/NODE/1226
+part R532 (F.Cu) 0.000 g
+    920780    920863    920865    920921
+/ADMAS/1/227
+part R532 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237792515e-10      1226
+/GRNOD/NODE/1227
+part R533 (F.Cu) 0.001 g
+    921307    921650
+/ADMAS/1/228
+part R533 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748338e-10      1227
+/GRNOD/NODE/1228
+part R534 (F.Cu) 0.001 g
+    921103    921207    921387
+/ADMAS/1/229
+part R534 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748339e-10      1228
+/GRNOD/NODE/1229
+part R535 (F.Cu) 0.000 g
+    919411    919693    919782
+/ADMAS/1/230
+part R535 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237796359e-10      1229
+/GRNOD/NODE/1230
+part R541 (F.Cu) 0.000 g
+    916336    916595
+/ADMAS/1/231
+part R541 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237797184e-10      1230
+/GRNOD/NODE/1231
+part R544 (F.Cu) 0.001 g
+    919178    919280
+/ADMAS/1/232
+part R544 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233749035e-10      1231
+/GRNOD/NODE/1232
+part R545 (F.Cu) 0.001 g
+    917899    918213
+/ADMAS/1/233
+part R545 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233749035e-10      1232
+/GRNOD/NODE/1233
+part R546 (F.Cu) 0.001 g
+    920583    920662
+/ADMAS/1/234
+part R546 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233749035e-10      1233
+/GRNOD/NODE/1234
+part R547 (F.Cu) 0.001 g
+    919369    919659    919736    920004
+/ADMAS/1/235
+part R547 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233749035e-10      1234
+/GRNOD/NODE/1235
+part R552 (F.Cu) 0.001 g
+    922204    922375    922378    922402
+/ADMAS/1/236
+part R552 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748439e-10      1235
+/GRNOD/NODE/1236
+part R553 (F.Cu) 0.001 g
+    922669    922689
+/ADMAS/1/237
+part R553 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748622e-10      1236
+/GRNOD/NODE/1237
+part R554 (F.Cu) 0.000 g
+    921830    921937
+/ADMAS/1/238
+part R554 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+      1.23779213e-10      1237
+/GRNOD/NODE/1238
+part R555 (F.Cu) 0.000 g
+    919039    919227    919335    919527    919716
+/ADMAS/1/239
+part R555 (F.Cu) 0.000 g
+#               MASS   grnd_ID
+     1.237808163e-10      1238
+/GRNOD/NODE/1239
+part RS101 (F.Cu) 0.008 g
+    916781    917014    917034    917183    917201    917250    917438    917458    917467    917669
+    917702    917821    917839    917930    918022    918092
+/ADMAS/1/240
+part RS101 (F.Cu) 0.008 g
+#               MASS   grnd_ID
+     8.435172758e-09      1239
+/GRNOD/NODE/1240
+part TH101 (B.Cu) 0.001 g
+    917865    918143
+/ADMAS/1/241
+part TH101 (B.Cu) 0.001 g
+#               MASS   grnd_ID
+      5.23375009e-10      1240
+/GRNOD/NODE/1241
+part TH104 (B.Cu) 0.001 g
+    918251    918439
+/ADMAS/1/242
+part TH104 (B.Cu) 0.001 g
+#               MASS   grnd_ID
+      5.23375009e-10      1241
+/GRNOD/NODE/1242
+part TH401 (F.Cu) 0.001 g
+    920015    920344
+/ADMAS/1/243
+part TH401 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748339e-10      1242
+/GRNOD/NODE/1243
+part TH501 (F.Cu) 0.001 g
+    918350    918651    918803    919113
+/ADMAS/1/244
+part TH501 (F.Cu) 0.001 g
+#               MASS   grnd_ID
+     5.233748339e-10      1243
+/GRNOD/NODE/1244
+part U101 (F.Cu) 0.044 g
+    921343    921495    921584    921788    921802    921893    921920    922027    922037    922092
+    922136    922141    922217    922242    922243    922245    922296    922313    922317    922319
+/ADMAS/1/245
+part U101 (F.Cu) 0.044 g
+#               MASS   grnd_ID
+     4.395148927e-08      1244
+/GRNOD/NODE/1245
+part U102 (F.Cu) 0.010 g
+    917929    917954    918089    918112    918166    918402    918533    918569    918633    918790
+    918843    918865    919028    919066    919190    919261    919339    919431    919516    919896
+/ADMAS/1/246
+part U102 (F.Cu) 0.010 g
+#               MASS   grnd_ID
+     9.688274243e-09      1245
+/GRNOD/NODE/1246
+part U204 (F.Cu) 0.013 g
+    916533    916696    916760    916811    916896    916913    916960    917020    917080    917226
+    917243    917352    917460    917621    917794
+/ADMAS/1/247
+part U204 (F.Cu) 0.013 g
+#               MASS   grnd_ID
+     1.327063756e-08      1246
+/GRNOD/NODE/1247
+part U301 (F.Cu) 0.404 g
+    915631    915632    915633    915634    915635    915636    915637    915904    915963    916021
+    916035    916128    916204    916210    916211    916229    916307    916353    916362    916395
+/ADMAS/1/248
+part U301 (F.Cu) 0.404 g
+#               MASS   grnd_ID
+     4.041501659e-07      1247
+/GRNOD/NODE/1248
+part U401 (F.Cu) 0.058 g
+    919694    919696    919877    919889    919912    920052    920057    920195    920236    920242
+    920246    920279    920357    920408    920413    920419    920442    920450    920493    920575
+/ADMAS/1/249
+part U401 (F.Cu) 0.058 g
+#               MASS   grnd_ID
+      5.75650885e-08      1248
+/GRNOD/NODE/1249
+part U402 (F.Cu) 0.010 g
+    922694    922727    922729    922797    922809    922816    922849    922856    922875    922881
+    922885    922892    922895    922905    922916    922920    922926    922937    922946    922960
+/ADMAS/1/250
+part U402 (F.Cu) 0.010 g
+#               MASS   grnd_ID
+     9.966730596e-09      1249
+/GRNOD/NODE/1250
+part U403 (F.Cu) 0.069 g
+    918819    918901    919052    919105    919288    919289    919298    919301    919415    919449
+    919484    919495    919577    919633    919663    919675    919737    919770    919838    919856
+/ADMAS/1/251
+part U403 (F.Cu) 0.069 g
+#               MASS   grnd_ID
+     6.906778019e-08      1250
+/GRNOD/NODE/1251
+part U404 (F.Cu) 0.006 g
+    918129    918394    918684    918723    918829    918937    918983    919019    919271    919409
+    919490    919658
+/ADMAS/1/252
+part U404 (F.Cu) 0.006 g
+#               MASS   grnd_ID
+     5.584146847e-09      1251
+/GRNOD/NODE/1252
+part U405 (F.Cu) 0.020 g
+    917093    917156    917298    917326    917431    917555    917556    917645    917717    917764
+    917771    917802    917803    917830    917876    917884    917906    917919    917989    918027
+/ADMAS/1/253
+part U405 (F.Cu) 0.020 g
+#               MASS   grnd_ID
+     2.023560131e-08      1252
+/GRNOD/NODE/1253
+part U406 (F.Cu) 0.033 g
+    921576    921577    921621    921699    921763    921765    921821    921876    921879    921942
+    922004    922006    922058    922108    922110    922114    922183    922190    922229    922294
+/ADMAS/1/254
+part U406 (F.Cu) 0.033 g
+#               MASS   grnd_ID
+      3.30568187e-08      1253
+/GRNOD/NODE/1254
+part U501 (F.Cu) 0.058 g
+    917163    917409    917432    917479    917525    917540    917728    917748    917762    917810
+    917874    917922    917947    917964    918007    918108    918119    918182    918219    918232
+/ADMAS/1/255
+part U501 (F.Cu) 0.058 g
+#               MASS   grnd_ID
+     5.756508165e-08      1254
+/GRNOD/NODE/1255
+part U502 (F.Cu) 0.010 g
+    916131    916422    916434    916617    916796    916829    916946    917147    917167    917234
+    917436    917580
+/ADMAS/1/256
+part U502 (F.Cu) 0.010 g
+#               MASS   grnd_ID
+     9.966730883e-09      1255
+/GRNOD/NODE/1256
+part U503 (F.Cu) 0.069 g
+    917905    918137    918173    918426    918427    918594    918627    918637    918773    918827
+    918870    918969    919015    919024    919090    919131    919246    919283    919284    919292
+/ADMAS/1/257
+part U503 (F.Cu) 0.069 g
+#               MASS   grnd_ID
+     6.906777782e-08      1256
+/GRNOD/NODE/1257
+part U504 (F.Cu) 0.006 g
+    921268    921333    921422    921443    921480    921571    921641    921684    921754    921764
+    921801    921921    921996
+/ADMAS/1/258
+part U504 (F.Cu) 0.006 g
+#               MASS   grnd_ID
+     5.584138607e-09      1257
+/GRNOD/NODE/1258
+part U505 (F.Cu) 0.020 g
+    917031    917119    917241    917341    917390    917412    917420    917517    917521    917541
+    917593    917667    917740    917754    917761    917779    917791    917808    917847    917866
+/ADMAS/1/259
+part U505 (F.Cu) 0.020 g
+#               MASS   grnd_ID
+     2.023559971e-08      1258
+/GRNOD/NODE/1259
+part U506 (F.Cu) 0.033 g
+    921578    921757    921758    921760    921822    921837    921838    922000    922001    922003
+    922059    922063    922106    922226    922227    922230    922291    922305    922309    922329
+/ADMAS/1/260
+part U506 (F.Cu) 0.033 g
+#               MASS   grnd_ID
+     3.305681963e-08      1259
+/GRNOD/NODE/1260
+GEL 30 half on the board, mass only: 1.91 g
+    917392    917518    917630    917632    917633    917634    917660    917676    917692    917739
+    917743    917746    917747    917753    917781    917786    917862    917863    917865    917867
+/ADMAS/1/261
+GEL 30 half on the board, mass only: 1.91 g
+#               MASS   grnd_ID
+     1.910033213e-06      1260
+/GRPART/PART/1
+PA12 (cup, cap, carrier, rails, spacers): 2.5 % critical
+         1         2         3         4         5         6         7         8        31        32
+        41        42        43        44        45        46        51        52        53        54
+        61        62        63        64        73
+/DAMP/FREQUENCY_RANGE/1
+PA12 (cup, cap, carrier, rails, spacers): 2.5 % critical
+#              Cdamp                     grpart_id                        Tstart               Tstop
+               0.025                             1                             0               1e+30
+#           Freq_low           Freq_high
+                 500                3000
+/GRPART/PART/2
+PCB shell: 2 % critical
+        71
+/DAMP/FREQUENCY_RANGE/2
+PCB shell: 2 % critical
+#              Cdamp                     grpart_id                        Tstart               Tstop
+                0.02                             2                             0               1e+30
+#           Freq_low           Freq_high
+                 500                3000
+/GRPART/PART/3
+TPU 95A bands + slabs: 7 % critical (~35 % energy loss per impact, restitution ~0.8)
+        11        12        13        14
+/DAMP/FREQUENCY_RANGE/3
+TPU 95A bands + slabs: 7 % critical (~35 % energy loss per impact, restitution ~0.8)
+#              Cdamp                     grpart_id                        Tstart               Tstop
+                0.07                             3                             0               1e+30
+#           Freq_low           Freq_high
+                 500                3000
+/INIVEL/TRA/1
+1 m drop, back
+#                 Vx                  Vy                  Vz   Gnod_id   Skew_id
+               -4430                   0                   0         1         0
+#             tstart   sens_ID
+                   0         0
+/GRNOD/NODE/4
+floor candidates (bumpers within 1.5 mm, cup within 2.2 mm of the floor)
+    407845    407846    407847    407848    407849    407850    407851    407852    407854    407855
+    407856    407857    407858    407859    407860    407861    407862    407866    407867    407868
+/RWALL/PLANE/1
+concrete floor under the pack
+#  node_ID     Slide  grnd_ID1  grnd_ID2
+         0         2         4         0
+#                  d                fric            Diameter                           ifq
+                   4                 0.3                   0                             0
+#                 XM                  YM                  ZM
+        -26.36000038                   0                   0
+#                XM1                 YM1                 ZM1
+        -25.36000038                   0                   0
+/TH/RWALL/1
+floor
+DEF
+         1
+/TH/INTER/2
+contacts
+DEF
+         1         2         3         4         5         6         7         8         9        10
+        11        12        13        14        15        16        22
+/TH/PART/3
+parts
+DEF
+         1         2         3         4         5         6         7         8        11        12
+        13        14        21        22        23        24        31        32        41        42
+        43        44        45        46        51        52        53        54        61        62
+        63        64        71        72        73
+/END

@@ -38,9 +38,12 @@ for fx in (False, True):
     for i in range(12): M.step(vmax=4430.)
     act = int((M.fn.numpy() != 0).any(1).sum())
     k = 3 if dev == "cpu" else 200
-    ts = clock(lambda: [M.search() for _ in range(k)])/k
-    tf = clock(lambda: [M.forces(contact=False) for _ in range(k)])/k
-    tc = clock(lambda: [M.forces(contact=True) for _ in range(k)])/k
+    # changed 2026-12-25: the card idles at 210 MHz during the CPU set-up, so warm it up first, then alternate the three timings and take medians
+    w0 = time.perf_counter()
+    while dev != "cpu" and time.perf_counter()-w0 < 2: M.forces(contact=True); wp.synchronize()
+    fs = (M.search, lambda: M.forces(contact=False), lambda: M.forces(contact=True))
+    rr = np.array([[clock(lambda: [f() for _ in range(k)])/k for f in fs] for _ in range(3 if dev == "cpu" else 7)]); ts, tf, tc = np.median(rr, 0)
+    say("contact_rounds_"+("fixed" if fx else "float"), dict(columns="search, forces without contact, forces with contact (ms)", ms=(rr*1e3).round(3).tolist()))
     say("contact_"+("fixed_order_free" if fx else "float"), dict(surface_nodes=M.ns, faces=len(M.S), touching=act, lost_candidates=int(M.over.numpy()[0]), search_ms=round(ts*1e3, 3),
         contact_force_ms=round((tc-tf)*1e3, 3), per_step_ms_search_every_20=round((tc-tf+ts/20)*1e3, 3)))
 if dev != "cpu":

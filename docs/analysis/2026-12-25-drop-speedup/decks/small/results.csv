@@ -1,0 +1,17 @@
+test,quantity,value,unit,note
+cantilever_tet10,first bending frequency,212.1,Hz,sine fit to cantT01.csv column var 26 (tip z); beam theory 209.6
+cantilever_tet10,tip z displacement mean,-0.3007,mm,static beam theory 0.3064
+cantilever_tet10,tip z displacement peak,-0.5970,mm,step load 0.05 N without damping
+cantilever_tet10,cycles,345203,-,no mass scaling; end 10.497 ms
+foam_block_drop,largest crush,3.589,mm,59.8 % of 6 mm at 0.980 ms (top_face.csv)
+foam_block_drop,bounce speed,0.821,of impact speed,impact 4430 mm/s; LAW70 hysteresis 0.3
+foam_block_drop,peak floor force,480,N,gradient of the wall impulse in blkT01.csv at 0.99 ms
+foam_block_drop,cycles,11910,-,DT/NODA/CST 0.9 1e-7; end 4 ms
+board_strip_bend,first bending frequency,1043.6,Hz,sine fit to tip.csv
+board_strip_bend,bending stiffness D,11781,N mm,(2 pi f L^2 / 3.516)^2 x mass per area; theory 12097
+board_strip_bend,cycles,21676,-,no mass scaling; end 3 ms
+screw_pull_100N,axial spring 203152 at the end,177.2,N,bottom y -8.6; tension beyond the 100 N preload; mean of the last 3 points of smallT01.csv
+screw_pull_100N,axial spring 203154 at the end,187.5,N,bottom y +8.6
+screw_pull_100N,axial spring 203153 at the end,71.8,N,top y -8.6
+screw_pull_100N,axial spring 203155 at the end,81.1,N,top y +8.6
+screw_pull_100N,cycles,6001,-,DT/NODA/CST 0.9 1e-7; end 0.6 ms
