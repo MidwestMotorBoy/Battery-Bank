@@ -37,13 +37,13 @@ wrap=lambda s,a0,a1,z0,z1:pz((circ(PR,s*.5*PI,CR+.35)-circ(PR,s*.5*PI,CR+.03))^C
 add('bpaper',U(*[wrap(s,*sorted((-s*12,-s*50)),41.,50.) for s in(-1,1)]),'#c9b48a')
 PA,TPU,SOFT='#dcdcd6','#e07b39','#d8402a'
 st_,bt=bump2(True);sb,bb=bump2(False)
-add('cup',MT.mcup(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('lips',lips2_bent(),SOFT);add('pad',MT.mpad(),TPU)
+add('cup',MT.mcup(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('lips',lips2_bent(),SOFT);add('oring',oring(),SOFT);add('pad',MT.mpad(),TPU)
 add('bumpt',U(st_,bt,face(True),back(True)).translate((0,0,.05)),TPU);add('bumpb',U(sb,bb,face(False),back(False)).translate((0,0,-.05)),TPU);add('sides',strips_side(),TPU)
 scr=lambda x,y,z,L=9:U(pz(circ(x,y,1.0),z-L,z),pz(circ(x,y,1.9),z,z+1.4)); SZ=lambda i:ZL+LIDT+SEATH if i<3 else ZC+GH
-add('vent',vpatch(),'#f4f4f0');add('pins',pins(),'#2f6fb0');add('shoulder',U(shoulders(22.6),posts(),posts_b()^MT.mholder(False)),'#2f9e5b');add('guard',guard(),'#4d7696');add('gpad',gpad(),TPU);add('screw',U(*[scr(x,y,SZ(i),11.2) for i,(x,y) in enumerate(FSCR)]),'#3c4146')
+add('vent',vpatch(),'#f4f4f0');add('pins',pins(),'#2f9e5b');add('shoulder',U(shoulders(22.6),posts(),posts_b()^MT.mholder(False)),'#2f9e5b');add('guard',guard(),'#4d7696');add('gpad',gpad(),TPU);add('screw',U(*[scr(x,y,SZ(i),11.2) for i,(x,y) in enumerate(FSCR)]),'#3c4146')
 import coupon as K     # seal test piece, moved so it sits centred on the origin
 kt=lambda m:m.translate((-15,0,-K.Z0))
-add('k_cup',kt(K.t_cup()),PA);add('k_rim',kt(K.t_rim(True)),SOFT);add('k_carrier',kt(K.carrier()),'#d9c48a');add('k_lid',kt(K.t_lid()),'#a9bccb');add('k_lips',kt(K.t_lips(True)),SOFT);add('k_pins',kt(pins()),'#2f6fb0');add('k_feet',kt(K.feet_soft(0)),SOFT);add('k_guard',kt(guard()),'#4d7696');add('k_screw',kt(U(*[scr(x,y,SZ(i),11.2) for i,(x,y) in enumerate(K.TSCR)])),'#3c4146');add('k_bscrew',kt(screws()),'#8d9297')
+add('k_cup',kt(K.t_cup()),PA);add('k_rim',kt(K.t_rim(True)),SOFT);add('k_carrier',kt(K.carrier()),'#d9c48a');add('k_lid',kt(K.t_lid()),'#a9bccb');add('k_lips',kt(K.t_lips(True)),SOFT);add('k_oring',kt(oring()),SOFT);add('k_pins',kt(pins()),'#2f9e5b');add('k_feet',kt(K.feet_soft(0)),SOFT);add('k_guard',kt(guard()),'#4d7696');add('k_screw',kt(U(*[scr(x,y,SZ(i),11.2) for i,(x,y) in enumerate(K.TSCR)])),'#3c4146');add('k_bscrew',kt(screws()),'#8d9297')
 for id,T,c in list(Me):      # the same board meshes, moved with the test box
     if id=='board': Me.append(('k_board',np.asarray(T,float).reshape(-1,3)+[-15,0,-K.Z0],c))
 blob=bytearray();meta=[]

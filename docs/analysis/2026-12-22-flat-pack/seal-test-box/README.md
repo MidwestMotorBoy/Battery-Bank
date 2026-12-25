@@ -1,49 +1,64 @@
-# Seal test box, print and test guide (2026-12-22)
+# Seal test box, print and test guide (updated 2026-12-25)
 
-The flat pack at full depth, cut down from 104 to 72 mm wide. It holds a real P0 board where the final box will, with no cells. The port openings, port lips, port cover and double rim lip match the real design. So do the five lid screws, which are all outside the seal. It tests the seals only, not strength or heat.
+The flat pack at full depth, cut down from 105 to 74 mm wide. It holds a real P0 board where the final box will, with no cells. The port openings, snap clips, port cover, double rim lip and five lid screws match the real design. It tests the seals only, not strength or heat.
+
+**What changed on 25 December:** the soft printed lip round the ports is gone. A bought silicone O-ring now goes round each port, pushed in from outside. A second lid takes soft silicone in the same place, so you can test both. Two snap clips replace the two pins and hold the lid to the carrier.
 
 ## Files
-- `seal_test_box.3mf`: the cup, the lid, the board carrier, the port cover, the soft feet and four locating pins (two are spares). The cup and the lid are each one object with two parts, "rigid" and "soft".
-- `lid_other_sizes.3mf`: the same lid with the port holes 0.15 mm tighter and 0.15 mm looser per side. Print these only if the standard lid leaks or tears.
+- `port_gauge.3mf`: three small plates with the port openings, about 12 x 31 mm each. **Print this first.**
+- `seal_test_box.3mf`: the cup, the O-ring lid, the silicone lid, the board carrier, the port cover, the soft feet and four snap clips (two are spares). The cup, both lids and the port cover are each one object with two parts, "rigid" and "soft".
 - `stl/`: the same parts as separate STLs, in case the 3MF loads without its parts. Load the rigid and soft STL of a piece together and answer Yes when asked to load them as one object with multiple parts.
+
+## Also needed
+- Silicone O-rings, 8 mm inside x 1.5 mm thick. You need two, but buy a small pack. 50A hardness or softer is best, because they push on the ports. 70A is the common kind and is fine for this leak test.
+- For the silicone lid: a neutral-cure silicone made for electronics. Don't use bathroom silicone that smells of vinegar, because it can attack copper.
+- Nine M2 x 8 screws (four for the board, five for the lid), dry tissue, calipers and the Super Lube.
 
 ## Print
 | Setting | Value |
 |---|---|
 | Nozzle, layer height | 0.4 mm, 0.2 mm |
-| Rigid parts | PETG, dried first. It bonds to TPU better than PLA does, and it's what the real box would use. PLA also works for a first fit check |
+| Rigid parts | PETG, dried first. PLA also works for a first fit check |
 | Watertight settings for the rigid parts | 5 walls, 100 % fill, nozzle 5 to 10 °C above the preset, flow 5 % above the preset, slow outer wall |
 | Soft parts | TPU, the softest your printer feeds well (about 75A to 85A) |
-| Lid | As placed, inner face on the bed. A smooth plate matters, because that face is the sealing surface |
+| Lids | As placed, inner face on the bed. A smooth plate matters, because that face is a sealing surface |
+| Port openings in the lid | Seam away from the openings, slow outer wall. The O-ring seals on that wall |
 | Carrier | Standing up as placed, with a 5 mm brim |
-| Soft lips in the lid | Concentric fill, 100 %, elephant foot compensation on. The lip is only 3 layers thick, so gaps leak |
-| Soft feet | TPU, flat as placed |
-| Pins | Upright as placed, 100 % fill, with a brim. They should press into the carrier by thumb. If they don't, run a 4 mm drill through the holes by hand |
-| Port cover | Prints upside down with its soft pad, as placed. Turn supports on for this piece only: under the two screw arms, inside the port window and under the lip at the front edge. All three are easy to reach |
+| Snap clips | Lying flat as placed, PETG or nylon, 100 % fill. Not PLA, because the legs have to bend |
 | Seam on the two rim lips | At a corner, not on a straight side, and not the same corner for both |
-| Supports | Only for the port cover, see above |
+| Supports | None |
 
 If the soft and rigid parts don't bond, print the soft STLs on their own and glue them in.
 
-## Also needed
-Nine M2 x 8 screws (four for the board, five for the lid; M2 x 12 also fit the lid), five 5 mm washers for the lid screws, dry tissue and calipers. Try it dry first. If it leaks, try again with a thin smear of the Super Lube on the lips.
+## 1. Port gauge, before anything else
+| Notches | Gap round the port |
+|---|---|
+| 1 | 0.90 mm |
+| 2 | 1.00 mm (the design) |
+| 3 | 1.10 mm |
 
-## Tune the fit first
-Print the lid, let it cool and measure one port opening in the soft part. It's drawn 9.25 x 3.47 mm. Bambu owners often report small holes on stock settings, so expect it to be a little small. If it's more than 0.2 mm off, use the lid from the other file that corrects it, or change the hole compensation in Bambu Studio and print again.
+1. Measure the rubber ring on both ports of a spare board. The drawing says 10.35 x 4.57 mm, give or take 0.30 mm. Measure one opening on each plate too, and send me the numbers.
+2. Slip the plate with two notches over the ports, centred. Grease two O-rings lightly and push them into the gaps with something blunt.
+3. They should go in with firm finger pressure and touch all the way round. If they fall in, use the tighter plate. If they won't go in or they buckle, use the looser one. Tell me which plate won and I'll set the lid to it.
 
-## Test
+## 2. Test with the O-rings
 Use a spare board, not one you are still running tests on. Nothing may be connected to it: no cells, no cables, no supply.
 
-1. Measure the rubber ring on both ports of each board you have. The drawing says 10.35 x 4.57 mm, give or take 0.30 mm. Pick the board with the smallest rings and the one with the largest.
-2. Press two pins into the top of the carrier, pointed end up, until they stop. Slide the board between the two shoulders, ports up, with dry tissue behind it. It should fit snugly. If it's tight, shave the small ribs on the shoulders with a knife. Start the four board screws but leave them loose. Put the lid on, so its two soft sockets slip over the pins and the soft port lips bend outward evenly around both rings. Push the board up until its top edge touches the lid, then tighten the four screws. Leave the lid on.
-3. Drop the soft feet into the cup, flat side down. Slide the carrier in, with the lid on it, until it stands on the feet. The ports are on the side without the dent.
-4. Look at both ports from above. The lip should show the same width all round each ring. Don't push the lid sideways, because the pins decide where it sits.
-5. Press the lid down by the ports. Put the port cover's lip under the front edge of the cup, then roll the back of the cover down until it lies flat over the ports. Start all five screws, each with a 5 mm washer. Then tighten them a little at a time, going back and forth across the lid, until it stops on the screw ears. The feet push the carrier up, so it and the board's top edge rest flat on the lid. That sets the height of the ports. The two on the port side also hold the cover.
+1. Push two snap clips up through the top of the carrier from below, until their heads stop. Slide the board between the two shoulders, ports up, with dry tissue behind it. It should fit snugly. If it's tight, shave the small ribs on the shoulders with a knife. Start the four board screws but leave them loose.
+2. Press the lid on until both clips click. Push the board up until its top edge touches the lid, then tighten the four screws. Lid, board and carrier are now one piece. Lift it by the lid to check that the clips hold.
+3. Drop the soft feet into the cup, flat side down. Slide the whole piece in until it stands on the feet. The ports are on the side without the dent.
+4. Push a greased O-ring into the gap round each port. Look all the way round both before you go on.
+5. Hook the port cover under the front edge of the cup, roll it down flat, and start all five screws. Tighten them a little at a time, going back and forth across the lid, until it stops on the screw ears.
 6. Plug in every cable you use, with nothing on the other end. Each one should click in fully. The port sits 0.35 mm behind the cover, so tell me if a cable doesn't.
 7. Unplug the cables. Spray it from every side for 3 minutes with a hose from about 3 m.
 8. Dry the outside before you open it. Note whether the tissue or the board is wet, and where.
-9. Repeat with the second board.
+9. If it's dry, knock it about: drop it a few times from table height onto the narrow side and the port end, then spray it again. The second spray matters most, because drops are what shift the ports.
 
-If a board gets wet, let it dry completely before you power it.
+## 3. Test with the silicone
+1. Click the silicone lid onto the carrier and board, as in steps 1 and 2 above. Keep it out of the cup.
+2. Put tape over both USB openings. Fill the gap round each port until it's level with the lid, and push it into the small groove in the wall. The soft lip underneath keeps it out of the box.
+3. Peel the tape before it skins over. Let it cure for as long as the tube says, about two days at this thickness.
+4. Slide the piece into the cup, fit the port cover and screws, and run steps 6 to 9 again.
+5. To free the board, cut round the silicone with a thin blade, then pull the lid off the clips.
 
-A leak at the smaller rings only means the lip holes need to be tighter. A torn or folded lip at the larger rings means they need to be looser. Swap in the matching lid from `lid_other_sizes.3mf`. If it leaks with both boards at the same place, look at the rim or the wall. The screws can't let water in, because their holes are outside the seal and closed at the bottom.
+If a board gets wet, let it dry completely before you power it. If both lids leak at the same place, look at the rim or the wall. The screws can't let water in, because their holes are outside the seal and closed at the bottom.

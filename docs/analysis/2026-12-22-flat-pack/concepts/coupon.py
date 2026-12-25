@@ -12,8 +12,11 @@ def t_cup():
     m=U(pz(cout,Z0,ZR),rim(ZR,cv=ccav,wb=WALL),ears(ZL,scr=TSCR,cv=ccav,wb=WALL)-pz(ccav.offset(LAND+.05,R_),ZR,ZL+1))-pz(ccav,H0,ZR+2)
     return m-liproot(ccav)-fpil(ZL-PIL,ZL+1,.85,TSCR)-notch()
 def t_rim(bent): return rimlip(bent,cv=ccav)
-def t_lid(): return lid2(cv=ccav,scr=TSCR,wires=False)
-def t_lips(bent): return lips2_bent() if bent else lips2()
+def t_lid(seal=None): return lid2(cv=ccav,scr=TSCR,wires=False,seal=seal)
+def t_lips(bent,seal=None): return lips2_bent(seal) if bent else lips2(seal)
+GAUGE=(.9,1.,1.1)
+def gauge():        # three small plates with the ports' openings in three sizes (1, 2, 3 notches): slip one over the bare board's ports and push the O-rings in, to pick the size that suits the printer
+    return [pz(rrect(PX-6,PX+6,-15.5,15.5,2.),ZL,ZC)-ohole(g)-U(*[box(PX-6.1,PX-5.2,14-3*k-.5,14-3*k+.5,ZL-1,ZC+1) for k in range(i+1)]) for i,g in enumerate(GAUGE)]
 HOLES=[tuple(p) for p in S.CUP_PEGS]          # (y, z) of H101-H104
 feet=CS()
 FT=2.0                    # soft feet push the carrier up, so the board's top edge rests on the lid and the ports sit at the right height
@@ -21,7 +24,7 @@ FEET=[(PR,s*(HALF-1.4)) for s in(-1,1)]
 def carrier():      # stands on the floor, follows the end walls, trapped under the lid; the board screws onto four posts at its real place
     inn=ccav.offset(-.4,R_); sec=(inn-ccav.offset(-2.4,R_))^csU(rect(-9,60,23,60),rect(-9,60,-60,-23)); PL=(15.5,18.5)
     plate=rect(*PL,-31,31)^inn; notch=feet.offset(.6,R_)
-    b=pz(csU(sec,plate)-notch,H0+FT,62.); b=U(b,pz(rect(*PL,-21,21)-notch,H0+FT,ZT)); b=U(b,pz(sec,61.,ZT),*[MF.batch_hull([pz(circ(x,y,3.),ZT-7,ZT),pz(rect(PL[1]-1.,PL[1],y-1.5 if y>0 else y-1.,y+1. if y>0 else y+1.5),ZT-13,ZT)]) for x,y in PINS])
+    b=pz(csU(sec,plate)-notch,H0+FT,62.); b=U(b,pz(rect(*PL,-21,21)-notch,H0+FT,ZT)); b=U(b,pz(sec,61.,ZT),*[MF.batch_hull([pz(krect(x,y,1.4,1.35),KZ0,ZT),pz(rect(PL[1]-1.,PL[1],y-2.9,y+2.9),KZ0-6,ZT)]) for x,y in PINS])
     win=MF.batch_hull([box(PL[0]-1,PL[1]+1,-9,9,20,40),box(PL[0]-1,PL[1]+1,-1,1,40,48.5)]); b=b-win      # lighter; roofs at ~45 deg, no support
     for y,z in HOLES: b=U(b,MF.batch_hull([M.cylx(y,z,2.3,PL[1]-.1,XB),box(PL[0],PL[1],y-2.3,y+2.3,max(H0+FT,z-9.5),z+2.3)]))
     b=max(b.decompose(),key=lambda m:m.volume())
@@ -63,9 +66,9 @@ if __name__=='__main__':
     gp=gpad(ccav); T0=lambda m:m.translate((0,0,-gp.bounding_box()[5])).rotate((180,0,0))
     B0=lambda m:m.translate((0,0,-Z0)); L0=lambda m:m.translate((0,0,-ZL)); C0=lambda m:m.translate((0,0,-(H0+FT)))
     stl(f'{out}/1_cup_rigid.stl',B0(cup));stl(f'{out}/1_cup_soft.stl',B0(rp));stl(f'{out}/2_lid_rigid.stl',L0(lid));stl(f'{out}/2_lid_soft.stl',L0(lp));stl(f'{out}/3_carrier.stl',C0(ca));stl(f'{out}/5_feet_soft.stl',B0(ft).translate((0,0,-FLOOR)));stl(f'{out}/4_port_cover_rigid.stl',T0(gd));stl(f'{out}/4_port_cover_soft.stl',T0(gp))
+    sl,sp=t_lid('silicone'),t_lips(False,'silicone'); print('silicone lid bodies',len(sl.decompose()),'lid/lips',ov(sl,sp)); stl(f'{out}/2b_silicone_lid_rigid.stl',L0(sl)); stl(f'{out}/2b_silicone_lid_soft.stl',L0(sp))
+    gs=[L0(g).translate((14.*i-14-PX,0,0)) for i,g in enumerate(gauge())]; GA_=U(*gs); print('gauge bodies',len(GA_.decompose()),GA_.genus()); stl(f'{out}/0_port_gauge.stl',GA_); mf3(f'{out}/port_gauge.3mf',[('Port gauge',[('Port gauge',GA_,0)],(60,60))])
     pn=pins(); up=(0,0,ZL-ZT); print('pins in carrier',ov(pn,ca),'| raised core: pins vs lid',ov(pn.translate(up),lid),'grip in the soft sockets',ov(pn.translate(up),lp),'carrier vs lid',ov(ca.translate(up),lid),'board vs lid',ov(pcb.translate(up),lid),'carrier shoulder on board edge (crush ribs)',ov(ca,pcb))
-    q=pn.decompose()[0]; b=q.bounding_box(); P0=U(*[q.translate((-(b[0]+b[3])/2+7*i,-(b[1]+b[4])/2,-b[2])) for i in range(4)]); stl(f'{out}/6_pins.stl',P0)      # two are spares
-    mf3(f'{out}/seal_test_box.3mf',[('Test cup',[('Cup, rigid',B0(cup),0),('Rim lip, soft',B0(rp),1)],(40,60)),('Test lid',[('Lid, rigid',L0(lid),0),('Port lips, soft',L0(lp),1)],(90,60)),('Board carrier',[('Board carrier',C0(ca),0)],(140,60)),('Port cover',[('Port cover, rigid',T0(gd),0),('Port cover pad, soft',T0(gp),1)],(190,60)),('Pins',[('Pins',P0,0)],(185,150)),('Soft feet',[('Soft feet',B0(ft).translate((0,0,-FLOOR)),1)],(140,150))])
-    # the same lid with a tighter and a looser port lip, to find the best size on real connectors
-    mf3(f'{out}/lid_other_sizes.3mf',[(n,[('Lid, rigid',L0(lid),0),('Port lips, soft',L0(lips2(q)),1)],(x,60)) for n,q,x in(('Lid, tighter lips',.15,60),('Lid, looser lips',-.15,120))])
-    print('feet pad area',round(ft.slice(H0+1.).area(),1),'feet vs cup',ov(ft,cup),'touch carrier',ov(ft,ca),'other lids',[ov(lips2(q),lid) for q in(.15,-.15)])
+    P0=keys_flat(4); stl(f'{out}/6_snap_keys.stl',P0)      # two are spares
+    mf3(f'{out}/seal_test_box.3mf',[('Test cup',[('Cup, rigid',B0(cup),0),('Rim lip, soft',B0(rp),1)],(40,60)),('O-ring lid',[('Lid, rigid',L0(lid),0),('Clip collars, soft',L0(lp),1)],(90,60)),('Board carrier',[('Board carrier',C0(ca),0)],(140,60)),('Port cover',[('Port cover, rigid',T0(gd),0),('Port cover pad, soft',T0(gp),1)],(190,60)),('Silicone lid',[('Silicone lid, rigid',L0(sl),0),('Silicone lid, soft',L0(sp),1)],(90,150)),('Snap keys',[('Snap keys',P0,0)],(185,150)),('Soft feet',[('Soft feet',B0(ft).translate((0,0,-FLOOR)),1)],(140,150))])
+    print('feet pad area',round(ft.slice(H0+1.).area(),1),'feet vs cup',ov(ft,cup),'touch carrier',ov(ft,ca))

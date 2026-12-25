@@ -8,8 +8,8 @@ Nothing here has been printed or opened in Bambu Studio yet. Times are from Prus
 
 | File | What's in it | Time |
 |---|---|---|
-| `trial_box.3mf` | Cup with its two soft rim lips and two soft dots, lid with its soft port lips, port cover with its soft pad, soft pad under the cells with its two columns | About 5 h 40 min for the cup, 1 h for the lid, 30 min for the rest |
-| `../quick-prints/dry_run_core.3mf` | Both holders, four dummy cells, two pins, six soft buttons (two spare) | About 4 h |
+| `trial_box.3mf` | Cup with its two soft rim lips and two soft dots, lid with the soft collars for its two snap clips, port cover with its soft pad, soft pad under the cells with its two columns | About 5 h 40 min for the cup, 1 h for the lid, 30 min for the rest |
+| `../quick-prints/dry_run_core.3mf` | Both holders, four dummy cells, four snap clips (two spare), six soft buttons (two spare) | About 4 h |
 
 The bumpers aren't in here. Their size can still change with the drop runs.
 
@@ -22,7 +22,7 @@ The bumpers aren't in here. Their size can still change with the drop runs.
 ## Build it
 1. Follow the build steps on the [3D page](https://claude.ai/artifact/Rx1D29BBRCYbDvk4nPZB47), with dummy cells and a spare, unpowered board.
 2. Put the soft pad in the cup, columns up, then slide the core in with the lid on. It should go in by hand. If it sticks, look for rub marks on the blocks beside the board and sand those.
-3. Press the lid down by the ports. Put the port cover's lip under the front edge of the cup, then roll the back of the cover down until it sits flat. Fit the five M2 x 12 screws with a 6 mm washer under each head.
+3. Push a lightly greased silicone O-ring (8 x 1.5 mm) into the gap round each port. Press the lid down by the ports. Put the port cover's lip under the front edge of the cup, then roll the back of the cover down until it sits flat. Fit the five M2 x 12 screws with a 6 mm washer under each head.
 
 ## What to write down
 - Whether the port cover rolls in by hand, and whether it then holds the lid down without a gap. The lip has 0.15 mm of play.
