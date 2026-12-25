@@ -481,3 +481,21 @@ Both holders were still in one piece. Causes found in the shape: the slot for th
 Changed after this run (not dropped yet): the two wires sit 0.35 mm higher, half in the holder and half in a groove in the lid, which leaves 0.5 mm of plate; sloped webs under the bottom plate beside and behind both front posts; the openings in the top plate have rounded corners. No size or weight change (411 g). All fit checks pass.
 
 Still likely: PETG holders crack in a 1 m corner drop. Next run: holders in PA12, cup, lid and port cover in PETG that can break.
+
+## Board side, b5a0ab8 (2026-12-25; 70P cells, PA12, simulated, full 2.5 ms)
+The seal holds and no two cells touch.
+
+| | b5a0ab8 | 7f80a74 (BAK cells) | e490808, real screws (BAK cells) |
+|---|---|---|---|
+| Lid opening, most (ports / ends / back) | 0.44 / 0.11 / 0.07 mm | 0.74 mm | not read |
+| Floor | 1.9 kN | 2.7 kN | 2.6 kN |
+| Cells | 597-628 g | 670-846 g | 722-738 g |
+| Board | 620 g | 741 g | 1,029 g |
+| Board strain, highest / worst 1 % | 2,866 / 1,870 | 2,394 / 1,658 | 4,232 / 3,209 |
+| Ceramics over 1,000 / 2,000 of 111 | 6 (highest 1,137) / 0 | 1 / 0 | 102 / 62 |
+| Least gap between cells | 0.97 mm | 0.22 mm | 0, middle two hit |
+
+Screws up to 71 N, hook 71 N, no plastic strain above 5 % at screws, hook, ledge or rim corner. The nearest hard part stays 1.16 mm off the floor. Board strain is the one number that got worse than 7f80a74; the peak sits at an upper button slot (y 10, z 68), and it is 1,325 away from the slots.
+
+## PETG corner, 5a1f215: can't be continued
+The solver crashes when it reads the 1.6 ms restart file. In the first PETG failure (b5a0ab8) one element in the top of the port cover went from a normal state (1.25 MPa, no damage) to invalid numbers in one step, so that failure was numerical and not a crack or overload. Suspected, not proven: the seam between breakable and unbreakable cover material around the screws. The mixed run on 6e23db3 therefore uses a cover that can't break, and lists where it passes 5 %.
