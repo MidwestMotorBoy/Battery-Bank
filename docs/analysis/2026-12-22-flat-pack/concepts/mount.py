@@ -11,7 +11,8 @@ CAPR=2.2; CRUSH=.15          # head radius, how far its tapered end rubs on the 
 PT=7.8; GN=.22; SHELF=3.65   # top of the lower posts; play of the guides at the notches; last-stop shelf, high enough to keep the board off the PACK wires
 CX0,CX1,CYA,CYB=24.0,26.35,18.4,20.8; CPRE=.6; CGAP=.2; ARM=.6      # columns of the floor pad: footprint, squeeze when closed, room in the post, height of the strip that joins them to the pad
 BACK=.3; FP=.2      # gap of the side blocks to the cup; room round the barb (mountmc.py: 0.2 and 0.1 were too tight for stock print settings)
-RING=.25                     # recess in the holder plates for a 0.2 mm insulating ring on every cell end
+RING=.25                     # recess in the holder plates for a 0.2 mm insulating ring on every cell end. It runs out past the can: at 10.4 mm radius it left a lip 0.4 mm wide on
+                             # the can's edge, and the plate cracked there first in the PETG corner drop (the lid presses it down onto that lip)
 ob=lambda y,z,hy,hz,r:rrect(y-hy,y+hy,z-hz,z+hz,r)
 def button(y,z):
     c=lambda r:CS.circle(r,48).translate((y,z)); xp=XB-NUTP
@@ -51,7 +52,7 @@ def mholder(top):
         f=UF if top else LF
         h=U(h,px_(rect(y-2.5,y+2.5,z-3.2,z+3.2),XB-NUTP,XB))                          # close the screw hole
         h=h-px_(ob(y,z,HY,HZ+f,.8),20,XB+1)-(px_(rect(y-FY-FP,y+FY+FP,z-FZ-FP-f,z+FZ+FP+f),15,XB-NUTP)-U(*fcells))
-    h=h-U(*[pz(circ(x,y,10.4),*((Zc1-.01,Zc1+RING) if top else (Zc0-RING,Zc0+.01))) for x,y in FC])
+    h=h-U(*[pz(circ(x,y,CR+CLR),*((Zc1-.01,Zc1+RING) if top else (Zc0-RING,Zc0+.01))) for x,y in FC])
     h=U(h,keeper(top),shield(top))
     if top:
         w=csU(*[cup2().slice(z) for z in(71.,73.,75.,76.7)]).offset(BACK,R_)                      # the cup's wall beside the shoulders, plus BACK
