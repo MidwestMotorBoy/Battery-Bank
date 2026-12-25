@@ -499,3 +499,15 @@ Screws up to 71 N, hook 71 N, no plastic strain above 5 % at screws, hook, ledge
 
 ## PETG corner, 5a1f215: can't be continued
 The solver crashes when it reads the 1.6 ms restart file. In the first PETG failure (b5a0ab8) one element in the top of the port cover went from a normal state (1.25 MPa, no damage) to invalid numbers in one step, so that failure was numerical and not a crack or overload. Suspected, not proven: the seam between breakable and unbreakable cover material around the screws. The mixed run on 6e23db3 therefore uses a cover that can't break, and lists where it passes 5 %.
+
+## Narrow side, b5a0ab8, full 2.5 ms (2026-12-25; replaces the reading to 1.33 ms above)
+Continued from 1.2 ms without the 22 crushed holder elements that had stopped it. The two runs agree within 1.4 % where they overlap. Energy balance 13.9 %, the loosest of the b5a0ab8 runs.
+
+| | To 1.33 ms | Full run |
+|---|---|---|
+| Lid opening, most | 0.50 mm | 0.49 mm |
+| Least gap between cells | 0.69 mm | 0.69 mm |
+| Board strain, highest / worst 1 % | 2,245 / 1,224 | 2,821 / 1,328 (corner y -18, z 78 at 1.86 ms) |
+| Ceramics over 1,000 / 2,000 of 111 | 4 / 0 | 15 (highest C444, 1,283) / 0 |
+
+New: a dent of 0.51 mm3 in the inner edge of the cup's back rim beside a rear screw (x 2 to 4, y -21 to -18, z 77.1), from 2.2 ms and still growing at the end. In the replay sections nothing hard touches the rim there and its outline looks unchanged, so what presses on it is not known. C521 comes within 0.72 mm of a cell.
