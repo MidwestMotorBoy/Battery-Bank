@@ -555,3 +555,8 @@ L201 and six capacitors reach the wall. Parts have no contact in the model, so t
 Today's USB ports slide 0.15 to 0.17 mm sideways in their hard holes in three of the four drops, and end about 0.1 mm off. Their own ring has only about 0.15 mm of squeeze per side.
 
 Next: today's back again with contact between the cells, then the new flat pack 5317f9c (O-rings round the ports, snap clips between lid and holder): mixed corner, narrow side, board side.
+
+## Today's pack, 1 m onto its back, again with contact between the cells (12-25)
+Full 2.5 ms, no elements removed. C2 and C3 hit in the rebound from 0.87 ms with 1,186 N; C1 and C4 touch at 2.24 ms (72 N). The peaks are the same as before, because they come first: floor 6.37 kN, cells 1,577-1,697 g, board 1,730 g, strain worst 1 % 2,494, ceramics 110 / 12 of 111 over 1,000 / 2,000. L201 comes within 0.09 mm of the wall. Ports slide 0.13 mm, 0.10 mm left at the end.
+
+Today's pack is now complete on all five sides. Its cells hit each other in four of them (back, narrow side, board side, corner). Next: flat pack aa37c39 (O-rings, snap clips, beam on the top holder) on the port-end corner, then narrow side and board side.
