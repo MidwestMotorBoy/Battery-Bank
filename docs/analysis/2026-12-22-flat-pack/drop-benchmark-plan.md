@@ -560,3 +560,10 @@ Next: today's back again with contact between the cells, then the new flat pack 
 Full 2.5 ms, no elements removed. C2 and C3 hit in the rebound from 0.87 ms with 1,186 N; C1 and C4 touch at 2.24 ms (72 N). The peaks are the same as before, because they come first: floor 6.37 kN, cells 1,577-1,697 g, board 1,730 g, strain worst 1 % 2,494, ceramics 110 / 12 of 111 over 1,000 / 2,000. L201 comes within 0.09 mm of the wall. Ports slide 0.13 mm, 0.10 mm left at the end.
 
 Today's pack is now complete on all five sides. Its cells hit each other in four of them (back, narrow side, board side, corner). Next: flat pack aa37c39 (O-rings, snap clips, beam on the top holder) on the port-end corner, then narrow side and board side.
+
+## Flat pack aa37c39, port-end corner, first try (12-25): no answer yet
+Mixed materials as for 6e23db3, snap clips in PA12, O-rings in the model. The solver failed at 1.66 ms, still falling at 2.2 m/s: one lid piece beside the rear screw at y +22.75 blew up at 23 MPa with almost no lasting strain. That is numerical, not a crack. It is the third time, always beside a lid screw in a part that may break. Rerun queued with a lid that can't break.
+
+At the same moment (1.66 ms, not peaks), aa37c39 / 6e23db3: ports sideways 0.36 / 0.42 mm, ports down 0.14 / 0.18 mm, lid open at the ports 0.31 / 0.32 mm, lid past 5 % at front screw 5 0.58 / 1.93 mm3, board strain worst 1 % 669 / 548, ceramics over 1,000 0 / 0. Snap clips carry 34 N, almost all through the soft collars; most strain 6.5 % in a tiny spot of a leg; ledge and 1.0 mm roof barely loaded. O-rings add 3 N or less per port (movement only, no preload in the model). The stiffer holder helps little here (0.05 mm), because the holder slides along the row as a whole.
+
+Queue: narrow side (until about 3:30 PM CT), board side (about 5:45 PM), corner rerun (about 9 PM).
