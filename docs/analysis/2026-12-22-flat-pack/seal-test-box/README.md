@@ -2,11 +2,12 @@
 
 The flat pack at full depth, cut down from 105 to 74 mm wide. It holds a real P0 board where the final box will, with no cells. The port openings, snap clips, port cover, double rim lip and five lid screws match the real design. It tests the seals only, not strength or heat.
 
-**What changed on 25 December:** the soft printed lip round the ports is gone. A bought silicone O-ring now goes round each port, pushed in from outside. A second lid takes soft silicone in the same place, so you can test both. Two snap clips replace the two pins and hold the lid to the carrier.
+**What changed on 25 December:** the soft printed lip round the ports is gone. A bought silicone O-ring now goes round each port, pushed in from outside. Two more lids are there to compare: one takes soft silicone, and one has an improved printed lip with nothing to buy. Two snap clips replace the two pins and hold the lid to the carrier.
 
 ## Files
 - `port_gauge.3mf`: three small plates with the port openings, about 12 x 31 mm each. **Print this first.**
 - `seal_test_box.3mf`: the cup, the O-ring lid, the silicone lid, the board carrier, the port cover, the soft feet and four snap clips (two are spares). The cup, both lids and the port cover are each one object with two parts, "rigid" and "soft".
+- `printed_lip_lid.3mf`: the third lid, with the improved printed lip, and its own port cover. Use this cover only with this lid.
 - `stl/`: the same parts as separate STLs, in case the 3MF loads without its parts. Load the rigid and soft STL of a piece together and answer Yes when asked to load them as one object with multiple parts.
 
 ## Also needed
@@ -61,4 +62,9 @@ Use a spare board, not one you are still running tests on. Nothing may be connec
 4. Slide the piece into the cup, fit the port cover and screws, and run steps 6 to 9 again.
 5. To free the board, cut round the silicone with a thin blade, then pull the lid off the clips.
 
-If a board gets wet, let it dry completely before you power it. If both lids leak at the same place, look at the rim or the wall. The screws can't let water in, because their holes are outside the seal and closed at the bottom.
+## 4. Test with the printed lip
+1. Print the lip with concentric fill, 100 %, and elephant foot compensation on. It's only 3 layers thick, so gaps leak.
+2. Click the lid on so that the lip bends outward evenly round both rings. Then slide the piece into the cup and fit the port cover that came with this lid.
+3. Run steps 6 to 9 of part 2 again.
+
+If a board gets wet, let it dry completely before you power it. If all the lids leak at the same place, look at the rim or the wall. The screws can't let water in, because their holes are outside the seal and closed at the bottom.

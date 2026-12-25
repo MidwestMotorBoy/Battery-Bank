@@ -258,8 +258,10 @@ PADP=.8                  # print the pad under the cells this much taller than d
 # ---- lid: rigid plate with a stiff edge, soft port lip flush with its inner face, seat for the port guard
 LAP=1.45; LIPT,PORT_I,OPX=.6,.10,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
 # PORT SEAL. 'oring' (chosen 12-25): a bought soft silicone O-ring, 8 x 1.5 mm, pushed from outside into the gap round each port after the box is closed;
-# the port cover keeps it in. lipmc.py / oringmc.py: both ports seal in ~99 % of boxes as built and 79-94 % with the ports 0.25 mm off (soft lip 30-34 %).
+# the port cover keeps it in. lipmc.py / oringmc.py: both ports seal in ~99 % of boxes as built and 71-94 % with the ports 0.25 mm off (soft lip 55-66 %).
 # 'silicone' (backup lid): the gap is filled with soft silicone on the bench, over a soft lip that keeps it out of the pack.
+# 'lip' (third lid to test): the improved printed lip, nothing to buy. 1.1 mm of free lip, 0.45 mm overlap, and its own port cover whose underside reaches 0.25 mm down
+# round the ports, so the bent lip has room but can't fold over. 99 % as built, 98-99 % and 55-66 % with the ports 0.15 and 0.25 mm off (lipmc.py, ports seated 0.10 mm above the drawn core).
 PSEAL='oring'; OG=1.0; OLED,OLEAD,ORLF=.3,.25,.2      # gap round the port's ring, 45 deg stop at the bottom, lead-in at the top, room for the squeezed ring in the cover's underside
 def ohole(OG=OG): return U(pz(port_holes(OG),ZL+OLED-.001,ZC+9),pz(port_holes(OG-OLED),ZL-1,ZL+.01),*[pz(port_holes(OG-OLED+OLED*(i+.5)/5),ZL+OLED*i/5-.003,ZL+OLED*(i+1)/5+.003) for i in range(5)],*[pz(port_holes(OG+OLEAD*(i+.5)/5),ZC-OLEAD+OLEAD*i/5-.003,ZC-OLEAD+OLEAD*(i+1)/5+.003) for i in range(5)])
 def oring():                         # as squeezed: same volume as the free ring, drawn 1.0 wide
@@ -268,6 +270,12 @@ def oring():                         # as squeezed: same volume as the free ring
         w=f((i+.5)/k); q=port_holes(OG/2+w)-port_holes(OG/2-w); a,b=OG/2*i/k,OG/2*(i+1)/k
         o+=[pz(q,z0+h-OG/2+a-.002,z0+h-OG/2+b),pz(q,z0+OG/2-b,z0+OG/2-a+.002)]
     return U(*o)-ledge()
+LFREE,LOV,LDOWN=1.1,.45,.25
+lipo=lambda:rrect(PX-(S.USB_RING_H/2+LFREE),PX+(S.USB_RING_H/2+LFREE),-6.5-S.USB_RING_W/2-LFREE,6.5+S.USB_RING_W/2+LFREE,S.USB_RING_R+LFREE)
+def lipcut(): return U(pz(lipo()-rect(PX-9,PX+9,-.35,.35),ZL-1,ZL+9),pz(lipo().offset(LAP,R_),ZL-1,ZL+LIPT),lipkey(1.2))
+def lipkey(z): return pz(lipo().offset(1.25,R_)-lipo().offset(.6,R_),ZL+LIPT-.01,ZL+z)
+def lipsoft(bent): return U(pz(lipo().offset(LAP,R_)-port_holes(0. if bent else -LOV),ZL,ZL+LIPT),lipkey(1.2))
+def lipweb(): return pz(port_holes(LFREE-.2)-port_holes(.1),ZC-LDOWN,ZC+.1)
 def ledge(): return pz(port_holes(OG+.5),ZL,ZL+OLED)-ohole()
 opening_all=rrect(PX-OPX[1],PX+OPX[1],-6.5-OPX[0],6.5+OPX[0],2.6); opening2=opening_all-rect(PX-9,PX+9,-.5,.5)
 # The ports are sealed with soft silicone, laid from outside before the module goes into the cup. The soft lip under it only touches the port's ring (0.10 mm)
@@ -299,9 +307,10 @@ def clamp(g=0.):
     t=MF.batch_hull([box(XR+JG-.01,XR+JG+.3,-JY-g,JY+g,ZLG-JC-2.6-g,ZLG-JC+g),box(XR-JD-g,XR-JD+.01,-JY-g,JY+g,ZLG-JC-.75-g,ZLG-JC-.15+g)]); return U(b,s,t)
 def notch(): return box(XR-JD-.12,XR+5,-JY-.4,JY+.4,ZLG-4.2,ZLG)     # flat ledge under the rim for the lip; the rest of the rim keeps its 45 deg flare
 shellp=lambda g:csU(*[rrect(PX-3.869/2-g,PX+3.869/2+g,q*6.5-9.655/2-g,q*6.5+9.655/2+g,3.869/2+g-.01) for q in(-1,1)])
-def guard(cv=None):
+def guard(cv=None,seal=None):
     e=(cav if cv is None else cv); e=(e.offset(LAND,R_)-e.offset(LAND-3.2,R_))^rect(GX1-3.,60,-WY,WY)
-    m=U(pz(wide(cv=cv),ZC,ZC+GH),pz(e,ZC,TOPZ),clamp())-pz(rrect(PX-4.0,PX+4.0,-13.4,13.4,1.2),ZC+GW,ZC+9)-pz(shellp(GA),ZC-1,ZC+9)-pz(port_holes(OG+.1),ZC-1,ZC+ORLF)
+    m=U(pz(wide(cv=cv),ZC,ZC+GH),pz(e,ZC,TOPZ),clamp())-pz(rrect(PX-4.0,PX+4.0,-13.4,13.4,1.2),ZC+GW,ZC+9)-pz(shellp(GA),ZC-1,ZC+9)
+    m=U(m,lipweb()) if (seal or PSEAL)=='lip' else m-pz(port_holes(OG+.1),ZC-1,ZC+ORLF)
     return m-U(*[U(pz(circ(x,y,LFLOAT),ZC-1,ZC+9),pz(circ(x,y,HP),ZC+GH,ZC+9)) for x,y in FSCR[3:]])
 import os
 CW2,CH2=[float(v) for v in os.environ.get('CORNER','5.5,2.8').split(',')]      # stiff edge at the lid's two ends (|y| > 24): width and height. The cover now owns the front edge, so the ends need more of their own
@@ -333,11 +342,11 @@ def lid2(cv=None,scr=None,wires=True,seal=None):
     m=U(m,box(GX0-3.0,GX0-.2,-10.5,10.5,zt-.1,ZC+HK+1.2))
     m=m-pz(wide(.15,cv),ZC,zt+9)-box(GX0-.2,GX0+1,-10.6,10.6,zt,zt+9)
     if wires: m=m-U(*[box(XB-1.2,XF+1.6,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+1.0) for q in(-1,1)],*[box(16.,XB,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+.5) for q in(-1,1)])
-    m=m-ohole() if (seal or PSEAL)=='oring' else m-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-groove()-keyring(1.2)
+    m=m-ohole() if (seal or PSEAL)=='oring' else m-lipcut() if (seal or PSEAL)=='lip' else m-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-groove()-keyring(1.2)
     return m-sockets()-keypocket()-fpil(ZL-1,ZL+9,LFLOAT,scr)-fpil(zt+SEATH,zt+9,HP,rears(scr))-fpil(zt,zt+9,HP,[p for p in(scr or FSCR) if p[0]>=10])
 def lips2(seal=None):    # soft parts printed in the lid: the collars for the snap keys, and on the silicone lid also the lip under the bead
-    return socklips() if (seal or PSEAL)=='oring' else U(pz(opening_all.offset(LAP,R_)-port_holes(-PORT_I),ZL,ZL+LIPT),keyring(1.2),socklips())
-def lips2_bent(seal=None): return socklips() if (seal or PSEAL)=='oring' else U(pz(opening_all.offset(LAP,R_)-port_holes(0.),ZL,ZL+LIPT),keyring(1.2),socklips())      # its edge gives way 0.1 mm round the ring
+    return socklips() if (seal or PSEAL)=='oring' else U(lipsoft(False),socklips()) if (seal or PSEAL)=='lip' else U(pz(opening_all.offset(LAP,R_)-port_holes(-PORT_I),ZL,ZL+LIPT),keyring(1.2),socklips())
+def lips2_bent(seal=None): return socklips() if (seal or PSEAL)=='oring' else U(lipsoft(True),socklips()) if (seal or PSEAL)=='lip' else U(pz(opening_all.offset(LAP,R_)-port_holes(0.),ZL,ZL+LIPT),keyring(1.2),socklips())      # its edge gives way 0.1 mm round the ring
 LIPH=2.1; FOOT=.25       # free height. The lid sits 1.2 above the rim, so the lips can follow it 0.9 mm up (was 0.65 at 1.85). They bend instead of squashing, so the force hardly changes (rimbend.py: 0.061 N/mm, was 0.053)
 LIP0,LPIT=.25,1.4                       # first lip's foot, pitch of the two lips
 def liproot(cv,g=0.):   # one keyed root for both lips, wider at the bottom, so the soft part is held even if the bond is poor

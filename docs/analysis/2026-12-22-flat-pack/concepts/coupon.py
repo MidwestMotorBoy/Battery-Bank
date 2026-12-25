@@ -67,6 +67,10 @@ if __name__=='__main__':
     B0=lambda m:m.translate((0,0,-Z0)); L0=lambda m:m.translate((0,0,-ZL)); C0=lambda m:m.translate((0,0,-(H0+FT)))
     stl(f'{out}/1_cup_rigid.stl',B0(cup));stl(f'{out}/1_cup_soft.stl',B0(rp));stl(f'{out}/2_lid_rigid.stl',L0(lid));stl(f'{out}/2_lid_soft.stl',L0(lp));stl(f'{out}/3_carrier.stl',C0(ca));stl(f'{out}/5_feet_soft.stl',B0(ft).translate((0,0,-FLOOR)));stl(f'{out}/4_port_cover_rigid.stl',T0(gd));stl(f'{out}/4_port_cover_soft.stl',T0(gp))
     sl,sp=t_lid('silicone'),t_lips(False,'silicone'); print('silicone lid bodies',len(sl.decompose()),'lid/lips',ov(sl,sp)); stl(f'{out}/2b_silicone_lid_rigid.stl',L0(sl)); stl(f'{out}/2b_silicone_lid_soft.stl',L0(sp))
+    pl,pp,pg=t_lid('lip'),t_lips(False,'lip'),guard(ccav,'lip'); pb=t_lips(True,'lip'); gp=gpad(ccav)
+    print('lip lid bodies',len(pl.decompose()),'lid/lips',ov(pl,pp),'cover bodies',len(pg.decompose()),'cover/lid',ov(pg,pl),'cover/lip',ov(pg,pb),'cover/ports',ov(pg,U(hu['J401'],hu['J501']).translate((0,0,ZL-ZT))),'cover/cup',ov(pg,cup),'lip bodies',len(pp.decompose()))
+    for f,m in(('2c_lip_lid_rigid',L0(pl)),('2c_lip_lid_soft',L0(pp)),('4c_lip_port_cover_rigid',T0(pg)),('4c_lip_port_cover_soft',T0(gp))): stl(f'{out}/{f}.stl',m)
+    mf3(f'{out}/printed_lip_lid.3mf',[('Printed-lip lid',[('Printed-lip lid, rigid',L0(pl),0),('Printed-lip lid, soft',L0(pp),1)],(60,60)),('Printed-lip port cover',[('Printed-lip port cover, rigid',T0(pg),0),('Printed-lip port cover pad, soft',T0(gp),1)],(110,60))])
     gs=[L0(g).translate((14.*i-14-PX,0,0)) for i,g in enumerate(gauge())]; GA_=U(*gs); print('gauge bodies',len(GA_.decompose()),GA_.genus()); stl(f'{out}/0_port_gauge.stl',GA_); mf3(f'{out}/port_gauge.3mf',[('Port gauge',[('Port gauge',GA_,0)],(60,60))])
     pn=pins(); up=(0,0,ZL-ZT); print('pins in carrier',ov(pn,ca),'| raised core: pins vs lid',ov(pn.translate(up),lid),'grip in the soft sockets',ov(pn.translate(up),lp),'carrier vs lid',ov(ca.translate(up),lid),'board vs lid',ov(pcb.translate(up),lid),'carrier shoulder on board edge (crush ribs)',ov(ca,pcb))
     P0=keys_flat(4); stl(f'{out}/6_snap_keys.stl',P0)      # two are spares
