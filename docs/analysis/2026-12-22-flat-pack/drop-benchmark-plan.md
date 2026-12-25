@@ -511,3 +511,27 @@ Continued from 1.2 ms without the 22 crushed holder elements that had stopped it
 | Ceramics over 1,000 / 2,000 of 111 | 4 / 0 | 15 (highest C444, 1,283) / 0 |
 
 New: a dent of 0.51 mm3 in the inner edge of the cup's back rim beside a rear screw (x 2 to 4, y -21 to -18, z 77.1), from 2.2 ms and still growing at the end. In the replay sections nothing hard touches the rim there and its outline looks unchanged, so what presses on it is not known. C521 comes within 0.72 mm of a cell.
+
+## Port-end corner, 6e23db3, nylon holders with a PETG cup and lid (2026-12-25; simulated)
+Cup and lid can break at 5 %; the port cover is PETG that can't break (to avoid the solver fault); holders PA12 without a break rule. Read to 2.50 ms. The pack turns round at 2.19 ms. After 2.58 ms the solver breaks the rim with loose mesh points at over 300 m/s, which is not real, so there is no end state.
+
+**The seal holds, the cells don't touch, and no crack reaches the cup wall, rim or hook.**
+
+| | 6e23db3 mix | b5a0ab8, all PA12 |
+|---|---|---|
+| Lid opening, ports / back / ends | 0.56 / 0.33 / 0.31 mm | 0.59 / 0.33 / 0.30 mm |
+| Chips | lid 3.7 mm3, cup 0.4 mm3 | no break rule |
+| Top holder past 5 / 15 % pulled | 3.11 / 0.34 mm3 | 6.26 / 2.44 mm3 |
+| Bottom holder past 5 / 15 % pulled | 0.20 / 0.004 mm3 | 0.35 / 0.07 mm3 |
+| Cells | 613-1,005 g | 619-913 g |
+| Board | 935 g | 746 g |
+| Board strain, worst 1 % | 1,076 | 1,363 |
+| Ceramics over 1,000 / 2,000 of 111 | 2 (highest 1,348) / 0 | 9 / 0 |
+| Least gap between cells | 0.89 mm | 0.94 mm |
+| Screws 1-5, pull | 419/332/265/170/56 N | 426/339/267/179/65 N |
+
+The changed holders strain far less, but PETG holders would still crack: the C4 recess edge (36 %), the slot floor over C2 (21 %), the slot edge over C3 (23 %) and a front post (21 %) pass PETG's 5 %. So: **holders in PA12, cup and lid in PETG.** Those spots also pass the 15 % that printed PA12 is rated for across its layers, but they are small.
+
+Weak spots to look at: the lid at front screw 5 (3.86 mm3 past 5 %, up to 26 % pulled; breaking was switched off next to screws) and the port cover within 4 mm of that screw (0.96 mm3, up to 23 %).
+
+The dent in the back rim in the narrow-side drop is most likely the top holder's edge pressing down (12 N at 2.5 ms).
