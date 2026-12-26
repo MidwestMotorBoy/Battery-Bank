@@ -120,6 +120,19 @@ class Drop:
         for u in undo: u()
         for k, v in sorted(T.items(), key=lambda x: -x[1]): print(f"  {k:28s}{v / n * 1e3:9.3f} ms/step")
         print(f"  {'rest':28s}{(total - sum(T.values())) / n * 1e3:9.3f} ms/step\n  {'total':28s}{total / n * 1e3:9.3f} ms/step", flush=True)
+        if not wp.get_device(dev).is_cuda: return
+        # what the card itself spends in every kernel (its own clock), without waiting in between: wall time minus this sum is idle time
+        for _ in range(n): s.sim.step()
+        wp.synchronize_device(dev); t = time.perf_counter()
+        for _ in range(n): s.sim.step()
+        wp.synchronize_device(dev); wall = time.perf_counter() - t; wp.timing_begin(cuda_filter=wp.TIMING_ALL)
+        for _ in range(n): s.sim.step()
+        K = {}
+        for r in wp.timing_end(): a = K.setdefault(r.name, [0, 0.0]); a[0] += 1; a[1] += r.elapsed
+        print(f"  on the card, by kernel (calls and ms per step); wall time without waiting {wall / n * 1e3:.3f} ms/step")
+        for k, (c, v) in sorted(K.items(), key=lambda x: -x[1][1])[:30]: print(f"  {k[:70]:70s}{c / n:7.1f}{v / n:9.3f}")
+        print(f"  {'sum on the card':77s}{sum(v for _, v in K.values()) / n:9.3f}")
+        for g in s.solids.groups: print(f"  solids group: {'TETRA10' if g.ten else 'TETRA4'} LAW{g.law} damped {int(g.vh.shape[0] > 1)} {g.n} elements", flush=True)
 
 
 if __name__ == "__main__":
