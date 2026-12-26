@@ -32,7 +32,14 @@ Simplified: no thermal, wear, edge to edge (Iedge), Istf > 0, gap limits, Inacti
 Ifiltr > 0. Faces of removed elements (Idel) are taken out by erosion.py, without which they stay. The deck reader does not know Irem_i2 and sensors; their defaults are assumed. Other options raise an error.
 
 Search: one bounding volume tree over all faces, refitted. It runs again only when a node may have moved more than half the margin against the
-common motion. The candidate list is counted first and then filled, so it cannot overflow. Positions x0+u in single precision are used only there."""
+common motion. The candidate list is counted first and then filled, so it cannot overflow. Positions x0+u in single precision are used only there.
+
+Short list (core.FAST["guard"]): of the slots with a face within the margin only a few can touch soon. At every look (each 10 steps) `guard` works out for each
+slot how much relative motion it takes at least until `crossed` can say yes, and lists those that touch or need less than `allow` in `run`.
+A step handles only them. It misses nothing: `drift` adds up on the card the largest speed of all surface nodes against the common motion, twice that sum is
+more than any node has moved against any face, and in a step where it exceeds `allow` all slots are handled. Nothing is read back for this.
+`faces`: the normals of a step are worked out only for the faces that a slot of the short list can meet and four rings of neighbours; a node that has slid
+towards the edge of that patch (or a step that handles all slots) switches all faces on until the next look."""
 import warnings
 from types import SimpleNamespace as NS
 import numpy as np, warp as wp
@@ -51,6 +58,7 @@ def make(real):
     TOLB = 2e-6 if F32 else 1e-8           # as i24dst3
     BOX = 7.5e-6 if F32 else 1e-8          # PREC in i24optcd
     RND = 1.2e-7 if F32 else 2.3e-16
+    GUARD = 1e-4 if F32 else 1e-5          # mm for rounding and the tolerances of crossed
     TOLX = 1e-8 if F32 else 0.0            # a node this far inside before the step still counts as outside; OpenCourant has no such margin
 
     @wp.struct
@@ -106,8 +114,9 @@ def make(real):
         qv[j] = (G.v[q[0]] + G.v[q[1]] + G.v[q[2]] + G.v[q[3]]) * h; qm[j] = (mass1(G, q[0]) + mass1(G, q[1]) + mass1(G, q[2]) + mass1(G, q[3])) * h
 
     @wp.kernel(module="unique")
-    def areas(G: Geo, A: wp.array(dtype=vec3)):
+    def areas(G: Geo, A: wp.array(dtype=vec3), lev: wp.array(dtype=wp.int32), every: wp.array(dtype=wp.int32)):
         t = wp.tid(); n = G.tri[t]
+        if every[0] == 0 and lev[t] < 1: return
         if n[0] >= 0: A[t] = wp.cross(at(G, n[1], n[0]), at(G, n[2], n[0])); return
         c = -1 - n[0]; a = (G.x0[n[1]] - G.qx[c]) + (G.u[n[1]] - G.qu[c]); b = (G.x0[n[2]] - G.qx[c]) + (G.u[n[2]] - G.qu[c]); A[t] = wp.cross(a, b)
 
@@ -120,10 +129,12 @@ def make(real):
         rn[j, 4] = s * R(0.25); rn[j, 5] = e * R(0.25)
 
     @wp.kernel(module="unique")
-    def normals(G: Geo, M: wp.array(dtype=mat33)):
-        """Rows: at a corner of a triangle its area normal plus those of its two neighbours there; for a shell quad see rings."""
-        t = wp.tid(); o = G.A[t]; b = G.nbr[t]; q = G.at4[t]
+    def normals(G: Geo, M: wp.array(dtype=mat33), lev: wp.array(dtype=wp.int32), every: wp.array(dtype=wp.int32)):
+        """Rows: at a corner of a triangle its area normal plus those of its two neighbours there; for a shell quad see rings (always, a node can cross two of its triangles in one step)."""
+        t = wp.tid(); q = G.at4[t]
         if q >= 0: M[t] = wp.matrix_from_rows(G.rn[q // 4, 4], G.rn[q // 4, q % 4], G.rn[q // 4, (q + 1) % 4]); return
+        if every[0] == 0 and lev[t] < 3: return
+        o = G.A[t]; b = G.nbr[t]
         r0 = o; r1 = o; r2 = o
         if b[0] >= 0: r0 = G.A[b[0]]
         if b[1] >= 0: r1 = G.A[b[1]]
@@ -418,8 +429,13 @@ def make(real):
                fmu: wp.array(dtype=real), fst: wp.array(dtype=real), fvi: wp.array(dtype=real),
                face: wp.array(dtype=wp.int32), pen: wp.array(dtype=real), Kl: wp.array(dtype=real), fr: wp.array(dtype=vec3), fn: wp.array(dtype=vec3),
                jn: wp.array(dtype=vec3), jt: wp.array(dtype=vec3), en: wp.array(dtype=vec3),
-               f: wp.array(dtype=vec3), kn: wp.array(dtype=real), dt: real, dt2: real, fnear: wp.array(dtype=real), want_k: wp.int32):
-        s = act[wp.tid()]; i = sn[s]; gs = sg[s]; k = sk[s]; z = R(0.0); old = face[s]; near = fnear[k]
+               f: wp.array(dtype=vec3), kn: wp.array(dtype=real), dt: real, dt2: real, fnear: wp.array(dtype=real), want_k: wp.int32,
+               run: wp.array(dtype=wp.int32), nrun: wp.array(dtype=wp.int32), every: wp.array(dtype=wp.int32), lev: wp.array(dtype=wp.int32)):
+        s = act[wp.tid()]
+        if every[0] == 0:
+            if wp.tid() >= nrun[0]: return                                    # cannot touch yet, see guard
+            s = run[wp.tid()]
+        i = sn[s]; gs = sg[s]; k = sk[s]; z = R(0.0); old = face[s]; near = fnear[k]
         if old < 0:                                                           # new contact: in this one step every face the node went through pushes
             fresh = wp.int32(1); t = wp.int32(-1); p = z; K = z; N = vec3(); q = vec3()
             if old == -2: fresh = 0
@@ -441,7 +457,9 @@ def make(real):
                 if t < 0 or p1 > p * R(1.0 + 8.0 * RND) or (p1 >= p * R(1.0 - 8.0 * RND) and G.rank[b] > G.rank[t]): t = b; p = p1
                 K = wp.max(K, o.K); q = larger(q, o.q); N = N + o.n
                 en[s] = en[s] + o.e; jn[s] = jn[s] + o.n * dt2; jt[s] = jt[s] + o.q * dt2
-            if t >= 0: face[s] = t; pen[s] = p; Kl[s] = K; fr[s] = q; fn[s] = N
+            if t >= 0:
+                face[s] = t; pen[s] = p; Kl[s] = K; fr[s] = q; fn[s] = N
+                if lev[t] < 4: every[1] = 1
             return
         t, p, w, n, nf = follow(G, old, i, gs, near, z)
         if t < 0:
@@ -452,6 +470,7 @@ def make(real):
         o = push(G, i, t, G.K[old] * fst[k], w, n, nf, p, pen[s], Kl[s], fr[s], fmu[k], fvi[k], dt, dt2, want_k, f, kn)
         en[s] = en[s] + o.e; jn[s] = jn[s] + o.n * dt2; jt[s] = jt[s] + o.q * dt2
         face[s] = t; pen[s] = p; Kl[s] = o.K; fr[s] = o.q; fn[s] = o.n
+        if lev[t] < 4: every[1] = 1                                           # near the edge of the patch with normals: all of them from the next step on
 
     @wp.func
     def dist2(P: mat33):
@@ -471,6 +490,68 @@ def make(real):
         if va <= z and d4 - d3 >= z and d5 - d6 >= z:
             q = b + (c - b) * ((d4 - d3) / wp.max(d4 - d3 + d5 - d6, R(1e-30))); return wp.dot(q, q)
         s = R(1.0) / (va + vb + vc); q = a + ab * (vb * s) + ac * (vc * s); return wp.dot(q, q)
+
+    @wp.kernel(module="unique")
+    def guard(G: Geo, act: wp.array(dtype=wp.int32), sn: wp.array(dtype=wp.int32), sg: wp.array(dtype=real), first: wp.array(dtype=wp.int32),
+              ncand: wp.array(dtype=wp.int32), cand: wp.array(dtype=wp.int32), face: wp.array(dtype=wp.int32), allow: real, g: wp.array(dtype=wp.int32)):
+        """g = 1: the slot touches, or a node that moves no more than `allow` against its faces could start to touch. `allow` covers 2 S + 7 w dt, with S the way of the
+        fastest surface node against the common motion since now and w dt that of the last step alone, so that a corner moves less than d = 2 w dt in that step.
+        Two lower bounds of the motion needed, of which the larger counts; both follow from what `crossed` asks for:
+        box  the node must lie in the face's box grown by the gap or 1.01 d. It is off that box by some length in one direction now, and loses at most 2 S of it.
+        dist only without a gap. A path through the face ends less than 3.3 d behind it, and beside it by twice the 2.5 % overlap of the longest edge at most
+             (3 times taken; this covers the 0.001 sqrt(2 area) of a node just behind a face too). That needs a normal that turns by less than 60 degrees in a step:
+             true while d is below an eighth of the smallest height, so the bound is not used beyond that.
+        Whoever lets `crossed` catch more than that must widen this as well; tests/test_fast.py compares with all slots handled."""
+        j = wp.tid(); s = act[j]; g[j] = 0
+        if face[s] >= 0: g[j] = 1; return
+        i = sn[s]; z = R(0.0); slack = R(GUARD)
+        for c in range(first[s], first[s] + ncand[s]):
+            t = cand[c]; n = G.tri[t]; v = G.vg[t]; gap = sg[s] + wp.max(v[0], wp.max(v[1], v[2]))
+            P = wp.matrix_from_rows(at(G, n[0], i), at(G, n[1], i), at(G, n[2], i)); room = R(-1.0)
+            for k in range(3): room = wp.max(room, wp.max(wp.min(P[0, k], wp.min(P[1, k], P[2, k])), -wp.max(P[0, k], wp.max(P[1, k], P[2, k]))) - gap)
+            if gap <= z:
+                e = wp.sqrt(wp.max(wp.length_sq(P[1] - P[0]), wp.max(wp.length_sq(P[2] - P[1]), wp.length_sq(P[0] - P[2]))))
+                h = wp.length(wp.cross(P[1] - P[0], P[2] - P[0])) / wp.max(e, R(1e-30))
+                room = wp.max(room, wp.min(wp.sqrt(dist2(P)) - R(3.0 * EPS) * e, R(0.125) * h))
+            if not (room > allow + slack): g[j] = 1; return                   # also when a position is not a number
+
+    @wp.kernel(module="unique")
+    def order(act: wp.array(dtype=wp.int32), g: wp.array(dtype=wp.int32), pos: wp.array(dtype=wp.int32), run: wp.array(dtype=wp.int32), nrun: wp.array(dtype=wp.int32), n: wp.int32):
+        """The marked slots in their old order. nrun: how many there are."""
+        j = wp.tid()
+        if g[j] == 1: run[pos[j]] = act[j]
+        if j == n - 1: nrun[0] = pos[j] + g[j]
+
+    @wp.kernel(module="unique")
+    def seed(act: wp.array(dtype=wp.int32), g: wp.array(dtype=wp.int32), first: wp.array(dtype=wp.int32), ncand: wp.array(dtype=wp.int32), cand: wp.array(dtype=wp.int32),
+             face: wp.array(dtype=wp.int32), lev: wp.array(dtype=wp.int32)):
+        """Faces a marked slot can meet get level 5, `ring` gives their neighbours one less, and so on. From a face of level 4 on, one step needs the corner normals of
+        its neighbours (level 3), and those the area normals of up to two rings more (level 1): see follow, place, normals.
+        In a shell quad a node can pass two triangles and then the edge: levels 3, 2 and 1, of which it needs the area normals only."""
+        j = wp.tid(); s = act[j]
+        if g[j] == 0: return
+        if face[s] >= 0: wp.atomic_max(lev, face[s], 5)
+        for c in range(first[s], first[s] + ncand[s]): wp.atomic_max(lev, cand[c], 5)
+
+    @wp.kernel(module="unique")
+    def ring(nbr: wp.array(dtype=wp.vec3i), lev: wp.array(dtype=wp.int32)):
+        t = wp.tid(); l = lev[t] - 1; b = nbr[t]
+        if l < 1: return
+        for k in range(3):
+            if b[k] >= 0 and lev[wp.max(b[k], 0)] < l: wp.atomic_max(lev, b[k], l)
+
+    @wp.kernel(module="unique")
+    def drift(un: wp.array(dtype=wp.int32), v: wp.array(dtype=vec3), c: wp.array(dtype=v8), nu: f8, way: wp.array(dtype=f8)):
+        q = v[un[wp.tid()]]; wp.atomic_max(way, 1, wp.length(v8(f8(q[0]), f8(q[1]), f8(q[2])) - c[1] / nu))
+
+    @wp.kernel(module="unique")
+    def gauge(way: wp.array(dtype=f8), dt: f8, start: wp.int32, allow: f8, every: wp.array(dtype=wp.int32), full: wp.array(dtype=wp.int32)):
+        """way: motion since the look, largest speed in this step. every: 1 = handle all slots and faces in this step, 1 = and in all until the next look."""
+        d = way[1] * dt; way[1] = f8(0.9) * way[1]                            # not 0: only the few fastest nodes then have to write, and too large a speed is safe
+        if start == 1: way[0] = f8(0.0); every[1] = 0
+        else: way[0] = way[0] + d
+        every[0] = 0
+        if every[1] == 1 or not (f8(2.0) * way[0] + f8(7.0) * d <= allow): every[0] = 1; full[0] = full[0] + 1
 
     @wp.kernel(module="unique")
     def inside_starter(G: Geo, act: wp.array(dtype=wp.int32), sn: wp.array(dtype=wp.int32), sg: wp.array(dtype=real), first: wp.array(dtype=wp.int32),
@@ -571,8 +652,9 @@ def make(real):
         ul[wp.tid()] = u[un[wp.tid()]]
 
     @wp.kernel(module="unique")
-    def common(un: wp.array(dtype=wp.int32), u: wp.array(dtype=vec3), v: wp.array(dtype=vec3), ul: wp.array(dtype=vec3), c: wp.array(dtype=v8)):
-        j = wp.tid(); i = un[j]; d = u[i] - ul[j]
+    def common(un: wp.array(dtype=wp.int32), u: wp.array(dtype=vec3), v: wp.array(dtype=vec3), ul: wp.array(dtype=vec3), c: wp.array(dtype=v8), step: wp.int32):
+        # any vector will do as the common motion: half the margin against ANY of them keeps node and face from passing the margin. A good one only makes searches rarer.
+        j = wp.tid() * step; i = un[j]; d = u[i] - ul[j]
         c[0] += v8(f8(d[0]), f8(d[1]), f8(d[2])); c[1] += v8(f8(v[i][0]), f8(v[i][1]), f8(v[i][2]))
 
     @wp.kernel(module="unique")
@@ -611,7 +693,8 @@ def make(real):
         if m < r: wp.atomic_min(best, 0, m)
 
     _k[real] = NS(Geo=Geo, narrow=narrow, touching=touching, starter=inside_starter, engine=inside_engine, centres=centres, areas=areas, rings=rings, normals=normals, boxes=boxes, search=search, tally=tally, flag=flag, compact=compact, keep=keep, common=common,
-                  motion=motion, total=total, nearest=nearest)
+                  motion=motion, total=total, nearest=nearest,
+                  guard=guard, order=order, seed=seed, ring=ring, drift=drift, gauge=gauge)
     return _k[real]
 
 
@@ -817,7 +900,8 @@ class Contact(core.Part):
         s.fr, s.fn, s.jn, s.jt, s.en = (z(s.ns, T.vec3) for _ in range(5))
         s.first, s.ncand, s.flg, s.pos, s.act = (z(s.ns, I) for _ in range(5)); s.cand = z(1, I); s.ul = z(s.nu, T.vec3)
         s._c = z(2, wp.vec3d); s._m = z(3, wp.float64); s._o = wp.zeros((len(s.ids), 7), dtype=wp.vec3d, device=st.device)
-        s.sum = np.zeros((len(s.ids), 7, 3)); s.nact = 0; s.wait = 0; s.left = s.last = 0.0; s.ran = s.touch = False; s.searches = s.checks = s.late = 0; s.collected = -1; s.bvh = None; s.most = 0; s.lists = {}
+        s.sum = np.zeros((len(s.ids), 7, 3)); s.nact = 0; s.wait = 0; s.left = s.last = 0.0; s.ran = s.touch = False; s.searches = s.checks = s.late = 0; s.collected = -1; s.bvh = None; s.new = False; s.sample = 6000
+        s.run, s.lev = z(s.ns, I), z(s.nt, I); s.nrun, s.every, s.all, s.full = st.arr(np.array([s.ns]), I), st.arr(np.array([1, 0]), I), st.arr(np.array([1, 1]), I), z(1, I); s.way = z(2, wp.float64); s.stale = True; s.guarded = s.few = 0; s.speed = s.allow = 0.0; s.most = 0; s.lists = {}
 
     def tied(s, st):
         """Nodes whose faces a node must ignore because TYPE2 ties them together: both directions, as a compressed list per surface node.
@@ -850,11 +934,27 @@ class Contact(core.Part):
         s.ml = st.arr(s.ml_np.astype(st.T.np), st.real); s.G = s.geo(st); s.xs, s.xn = (st.arr(np.asarray(a).astype(np.int32), wp.int32) for a in s.tied(st))
 
     # ---- run
-    def prepare(s, st, g=None, k=None):
-        """Quad centres, face normals and corner normals of the present positions."""
-        g, k = g or s.G, k or s.k; L = lambda f, n, *a: wp.launch(f, n, [g, *a], device=st.device)
-        if len(s.d.sh4): L(k.centres, len(s.quad), g.qx, g.qu, g.qv, g.qm); L(k.rings, len(s.ring), g.rn)
-        L(k.areas, s.nt, g.A); L(k.normals, s.nt, g.M)
+    def centres(s, st, g=None, k=None):
+        """Quad centres and the corner normals of the quads."""
+        g, k = g or s.G, k or s.k
+        if len(s.d.sh4): core.launch(k.centres, len(s.quad), [g, g.qx, g.qu, g.qv, g.qm], st.device); core.launch(k.rings, len(s.ring), [g, g.rn], st.device)
+
+    def normals(s, st, g=None, k=None, every=None):
+        """Area normals and corner normals at the present positions: of all faces, or where s.lev says so when every[0] is 0."""
+        g, k = g or s.G, k or s.k; e = every or s.all
+        wp.launch(k.areas, s.nt, [g, g.A, s.lev, e], device=st.device); wp.launch(k.normals, s.nt, [g, g.M, s.lev, e], device=st.device)
+
+    def prepare(s, st, g=None, k=None): s.centres(st, g, k); s.normals(st, g, k)
+
+    def shorten(s, st, dt):
+        """After a look, with the present quad centres: which slots can touch, and which faces can they meet, until the next look?"""
+        L = lambda k, n, *a: wp.launch(k, n, [*a], device=st.device); k, n = s.k, s.nact; s.guarded += 1
+        s.allow = 1.25 * s.speed * dt * (2 * max(s.trust - 1, 1) + 7)       # speeds may grow by a quarter; if they grow more, gauge switches all slots on
+        L(k.guard, n, s.G, s.act, s.sn, s.sg, s.first, s.ncand, s.cand, s.face, st.real(s.allow), s.flg)
+        wp.utils.array_scan(s.flg[:n], s.pos[:n], inclusive=False); L(k.order, n, s.act, s.flg, s.pos, s.run, s.nrun, n)
+        if not core.FAST["faces"]: s.lev.fill_(5); return
+        s.lev.zero_(); L(k.seed, n, s.act, s.flg, s.first, s.ncand, s.cand, s.face, s.lev)
+        for _ in range(4): L(k.ring, s.nt, s.nbr, s.lev)
 
     def tree(s, st):
         wp.launch(s.k.boxes, s.npr, [s.G, s.pt, s.lo, s.hi], device=st.device)
@@ -863,7 +963,7 @@ class Contact(core.Part):
 
     def search(s, st, thin=0.1, margin=None, xs=None):
         L = lambda k, n, a: wp.launch(k, n, a, device=st.device); k = s.k; R = st.real
-        s.tree(st); s.prepare(st)
+        s.tree(st); s.centres(st)
         q = [s.G, s.bvh.id, s.pt, s.pm, s.un, s.us, s.uh, s.sm, s.sg, s.xs if xs is None else xs, s.xn, R(margin or s.margin), s.first, s.ncand]
         L(k.search, s.nu, q + [s.cand, 0, R(thin)])
         wp.utils.array_scan(s.ncand, s.first, inclusive=False)
@@ -872,7 +972,7 @@ class Contact(core.Part):
         n = s.listed(st); s.nact = end(s.pos, s.flg); s.most = max(s.most, n)
         if n > len(s.cand): s.cand = st.zeros(int(1.3 * n) + 1000, wp.int32)
         if n: L(k.search, s.nu, q + [s.cand, 1, R(thin)])
-        L(k.keep, s.nu, [s.un, st.u, s.ul]); s.searches += 1
+        L(k.keep, s.nu, [s.un, st.u, s.ul]); s.searches += 1; s.stale = True
 
     def listed(s, st):
         """Length of the candidate list, added up in 64 bits: past 2^31 the 32-bit sums in s.first wrap and the list would be written out of bounds."""
@@ -886,10 +986,9 @@ class Contact(core.Part):
     def look(s, st, dt):
         """How far did surface nodes move against the common motion since the last search? Searches if needed and sets when to look again."""
         L = lambda k, n, a: wp.launch(k, n, a, device=st.device); half = 0.5 * s.margin
-        def measure():
-            s._c.zero_(); s._m.zero_(); L(s.k.common, s.nu, [s.un, st.u, st.v, s.ul, s._c])
-            L(s.k.motion, s.nu, [s.un, st.u, st.v, s.ul, s._c, wp.float64(s.nu), s._m]); s.checks += 1; return s._m.numpy()
-        m = measure()
+        e = max(1, s.nu // s.sample) if core.FAST["sample"] else 1; s.few = (s.nu + e - 1) // e      # one node in e for the common motion, all for the largest
+        s._c.zero_(); s._m.zero_(); L(s.k.common, s.few, [s.un, st.u, st.v, s.ul, s._c, e])
+        L(s.k.motion, s.nu, [s.un, st.u, st.v, s.ul, s._c, wp.float64(s.few), s._m]); s.checks += 1; m = s._m.numpy(); s.speed = float(m[1]); s.new = True
         if m[0] > half:
             s.late += 1
             if s.late <= 5:
@@ -925,9 +1024,15 @@ class Contact(core.Part):
         if s.nact and dt <= 0:
             s.prepare(st); wp.launch(s.k.touching, s.nact, [s.G, s.act, s.sn, s.sk, s.sg, s.first, s.ncand, s.cand, s.fmu, s.fst, s.fvi, s.face, s.pen, st.f, st.k, s.near, int(st.want_k)], device=st.device)
         elif s.nact:
-            s.prepare(st)
-            wp.launch(s.k.narrow, s.nact, [s.G, s.act, s.sn, s.sk, s.sg, s.first, s.ncand, s.cand, s.fmu, s.fst, s.fvi, s.face, s.pen, s.Kl, s.fr, s.fn,
-                                           s.jn, s.jt, s.en, st.f, st.k, R(dt), R(dt2), s.near, int(st.want_k)], device=st.device)
+            s.centres(st); on = core.FAST["guard"]; s.stale |= not on       # after a step without it the short list waits for the next look
+            if s.new and on: s.shorten(st, dt); s.stale = False
+            on = on and not s.stale
+            if on:                                                          # how far may nodes have moved since the look: decided on the card, nothing is read back
+                wp.launch(s.k.drift, s.nu, [s.un, st.v, s._c, wp.float64(s.few), s.way], device=st.device)
+                wp.launch(s.k.gauge, 1, [s.way, wp.float64(dt), int(s.new), wp.float64(s.allow), s.every, s.full], device=st.device)
+            s.new = False; s.normals(st, every=s.every if on else s.all)
+            core.launch(s.k.narrow, s.nact, [s.G, s.act, s.sn, s.sk, s.sg, s.first, s.ncand, s.cand, s.fmu, s.fst, s.fvi, s.face, s.pen, s.Kl, s.fr, s.fn,
+                                           s.jn, s.jt, s.en, st.f, st.k, R(dt), R(dt2), s.near, int(st.want_k), s.run, s.nrun, s.every if on else s.all, s.lev], st.device, block=64)
 
     # ---- results
     def collect(s, st):
@@ -960,6 +1065,13 @@ class Contact(core.Part):
             if v < 1e29: return v
             if r >= stop: return float("inf")
             r = min(4 * r, stop)
+
+    def tell(s):
+        """One line on the short list, for profiles."""
+        if not s.on: return "no contact"
+        g = core.FAST["guard"] and not s.stale; f = g and core.FAST["faces"]
+        return (f"contact: {min(int(s.nrun.numpy()[0]), s.nact) if g else s.nact} of {s.nact} slots near a face handled per step, {int((s.face.numpy() >= 0).sum())} touch; normals of {int((s.lev.numpy() > 0).sum()) if f else s.nt} of {s.nt} faces; "
+                f"{int(s.full.numpy()[0])} steps so far fell back to all of them; {s.searches} searches, {s.checks} looks, {s.late} late")
 
     def memory(s):
         """Bytes held on the device by this part."""

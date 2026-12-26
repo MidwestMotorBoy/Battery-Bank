@@ -254,7 +254,7 @@ class Damping(core.Part):
         c = s.slot(part_ids); return np.where(c >= 0, s.alpha_np.sum(1)[c], 0.0) if s.n else np.zeros(len(c))
 
     def forces(s, st, t, dt):
-        if s.n: wp.launch(s.K.damp_coef, s.n, [s.alpha, s.tau, wp.float64(dt), s.dec, s.gain], device=st.device)
+        if s.n: core.launch(s.K.damp_coef, s.n, [s.alpha, s.tau, wp.float64(dt), s.dec, s.gain], st.device)
 
 
 class AddedMass(core.Part):
@@ -308,7 +308,7 @@ class Held(core.Part):
         s.a = [st.arr(s.idx, wp.int32), st.arr((~s.tr).astype(st.T.np), st.T.vec3), st.arr((~s.ro).astype(st.T.np), st.T.vec3)]
 
     def scatter(s, st, t, dt):
-        if s.n: wp.launch(s.K.hold, s.n, s.a + [st.v, st.w], device=st.device)
+        if s.n: core.launch(s.K.hold, s.n, s.a + [st.v, st.w], st.device)
 
 
 class PointLoads(core.Part):
@@ -331,7 +331,7 @@ class PointLoads(core.Part):
         s.work = st.zeros(1, wp.float64)
 
     def forces(s, st, t, dt):
-        if s.n: wp.launch(s.K.cload, s.n, s.a + [wp.float64(t), wp.float64(dt), st.v, st.w, st.f, st.mo, s.work], device=st.device)
+        if s.n: core.launch(s.K.cload, s.n, s.a + [wp.float64(t), wp.float64(dt), st.v, st.w, st.f, st.mo, s.work], st.device)
 
     def energy(s, st): return {"loads": float(s.work.numpy()[0])} if s.n else {}
 
@@ -398,8 +398,8 @@ class Springs(core.Part):
 
     def forces(s, st, t, dt):
         if s.n:
-            wp.launch(s.K.spring, s.n, s.a + [st.u, st.uc, st.v, st.w, st.m, st.j, wp.float64(t), wp.float64(dt), int(st.want_k),
-                                              s.on, s.ref, s.rot, s.old, s.en, st.f, st.mo, st.k, st.kr], device=st.device)
+            core.launch(s.K.spring, s.n, s.a + [st.u, st.uc, st.v, st.w, st.m, st.j, wp.float64(t), wp.float64(dt), int(st.want_k),
+                                              s.on, s.ref, s.rot, s.old, s.en, st.f, st.mo, st.k, st.kr], st.device)
 
     def energy(s, st): return {"springs": float(s.en.numpy().sum())} if s.n else {}
 
@@ -446,8 +446,8 @@ class Floor(core.Part):
     def scatter(s, st, t, dt):
         R = st.real
         for w in s.w:
-            if w.n: wp.launch(s.K.floor, w.n, [w.node, w.h0, d3(*w.q.n), w.q.slide, R(w.q.fric), R(st.dt), R(st.dtv), st.u, st.uc, st.m, st.mi,
-                                               st.f, st.v, w.jn, w.jt, w.lost], device=st.device)
+            if w.n: core.launch(s.K.floor, w.n, [w.node, w.h0, d3(*w.q.n), w.q.slide, R(w.q.fric), R(st.dt), R(st.dtv), st.u, st.uc, st.m, st.mi,
+                                               st.f, st.v, w.jn, w.jt, w.lost], st.device)
 
     def energy(s, st):
         L = sum((w.lost.numpy() for w in s.w), np.zeros(2)); return {"floor_normal": float(L[0]), "floor_friction": float(L[1])} if s.w else {}

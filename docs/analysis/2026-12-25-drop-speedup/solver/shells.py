@@ -391,8 +391,8 @@ class Shells(core.Part):
 
     def forces(s, st, t, dt):
         if not s.n: return
-        wp.launch(s.K.shell, s.n, [*s.a, st.x0, st.u, st.v, st.w, s.fo, s.mm, s.es, s.hg, s.dth, s.sig, s.pla, s.en, *s.damp,
-                                   wp.float64(t), st.real(dt), int(st.want_k), st.f, st.mo, st.k, st.kr], device=st.device)
+        core.launch(s.K.shell, s.n, [*s.a, st.x0, st.u, st.v, st.w, s.fo, s.mm, s.es, s.hg, s.dth, s.sig, s.pla, s.en, *s.damp,
+                                   wp.float64(t), st.real(dt), int(st.want_k), st.f, st.mo, st.k, st.kr], st.device)
 
     # ---- output, numpy
     def energy(s, st):

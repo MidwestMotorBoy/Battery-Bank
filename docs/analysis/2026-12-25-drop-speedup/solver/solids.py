@@ -573,8 +573,13 @@ def _make(node, real):
         if s8[k][6] > R(0.0): wp.atomic_add(out, row[k // npt], 1)
 
     @wp.kernel(module="unique", enable_backward=False)
-    def by_part(row: wp.array(dtype=wp.int32), en: wp.array(dtype=vec4), out: wp.array(dtype=wp.vec4d)):
-        e = wp.tid(); x = en[e]; wp.atomic_add(out, row[e], wp.vec4d(wp.float64(x[0]), wp.float64(x[1]), wp.float64(x[2]), wp.float64(x[3])))
+    def by_part(row: wp.array(dtype=wp.int32), en: wp.array(dtype=vec4), n: int, c: int, out: wp.array(dtype=wp.vec4d)):
+        # a thread adds up c elements in a row and hands the sum on when the part changes (core.stretch)
+        a = wp.tid() * c; r = row[a]; q = wp.vec4d()
+        for e in range(a, wp.min(a + c, n)):
+            if row[e] != r: wp.atomic_add(out, r, q); q = wp.vec4d(); r = row[e]
+            x = en[e]; q += wp.vec4d(wp.float64(x[0]), wp.float64(x[1]), wp.float64(x[2]), wp.float64(x[3]))
+        wp.atomic_add(out, r, q)
     _cache[node, real] = core.NS(T=T, vec6=vec6, vec8=vec8, vec8d=vec8d, vec5d=vec5d, vec5=vec5, vec4=vec4, par_t=par_t, mat36=mat36, idx10=idx10, build=build, built={}, dilate=dilate, ratio=ratio, decay=decay, pass_on=pass_on, follow=follow,
                            momentum=momentum, yielded=yielded, by_part=by_part)
     return _cache[node, real]
@@ -772,7 +777,7 @@ class Solids(core.Part):
         if s.ncond and not s.late.used: raise RuntimeError("condensed TETRA10: put solids.late at the end of the parts list")
         R = s.el; wk = int(st.want_k)
         if wk and s.ncond: s.km.zero_()
-        if s.damped.any() and dt != s.dtd: s.dtd = dt; wp.launch(s.K.decay, len(s.pids), [s.par, s.el(dt)], device=st.device)
+        if s.damped.any() and dt != s.dtd: s.dtd = dt; core.launch(s.K.decay, len(s.pids), [s.par, s.el(dt)], st.device)
         two = [g for g in s.groups if g.ten and g.law == 2]
         if two:
             s.dn.zero_()
@@ -789,11 +794,11 @@ class Solids(core.Part):
         q = q[s.mid]; s.tw, s.on = (st.arr(np.flatnonzero(x).astype(np.int32), wp.int32) for x in (q, ~q))
 
     def _pass(s, st, sel, first):
-        if len(sel): wp.launch(s.K.pass_on, len(sel), [sel, s.midw, s.endw, s.strw, st.f, st.k, s.km, s.fp, s.kp, first, int(sel is s.tw), int(st.want_k)], device=st.device)
+        if len(sel): core.launch(s.K.pass_on, len(sel), [sel, s.midw, s.endw, s.strw, st.f, st.k, s.km, s.fp, s.kp, first, int(sel is s.tw), int(st.want_k)], st.device)
 
     def _follow(s, st, dt, sel=None):
         for q in () if not s.ncond else (s.tw, s.on) if sel is None else (sel,):
-            if len(q): wp.launch(s.K.follow, len(q), [q, s.midw, s.endw, s.strw, st.f, st.mi, s.vrel, st.v, st.real(dt)], device=st.device)
+            if len(q): core.launch(s.K.follow, len(q), [q, s.midw, s.endw, s.strw, st.f, st.mi, s.vrel, st.v, st.real(dt)], st.device)
 
     def gather(s, st, t, dt):
         if s.ncond: s._pass(st, s.tw, 1); s._pass(st, s.on, 1)
@@ -805,7 +810,7 @@ class Solids(core.Part):
     def _en(s):
         """(part, 4): internal incl. plastic, plastic, bulk viscosity, damping."""
         o = s.st.zeros(max(1, 0 if s.empty else len(s.pids)), wp.vec4d)
-        for g in s.groups: wp.launch(s.K.by_part, g.n, [g.row, g.en, o], device=s.st.device)
+        for g in s.groups: k, c = core.stretch(s.st.device, g.n); wp.launch(s.K.by_part, k, [g.row, g.en, g.n, c, o], device=s.st.device)
         return o.numpy()
 
     def energy(s, st):
