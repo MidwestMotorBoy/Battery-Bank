@@ -254,10 +254,10 @@ def endlobe(g=0.,n=14):
         s=lambda q,k,e:pz(hull(circ(PR,q*1.5*PI,r),circ(PR,q*(1.5*PI+ENDT*(k/n)**2),r)),zt-ENDL*(1-k/n)-e,zt-ENDL*(1-k/n)-e+.002)
         o+=[MF.batch_hull([s(q,i,g),s(q,i+1,.002)]) for q in(-1,1)]
     return U(*o)
-VFR,VFZ=16.,(12.,28.)      # the two outer valleys on the back are filled a little on the outside near the floor: 2.6 mm of wall where the end cell swings into it instead of 1.3, full up to z 12, gone at z 28. That wall cracked 0.9 mm deep in the corner drop (7f1f9e0)
-def valfill(g=0.,n=14):        # solid across the wall and a bit of the inside, which cup2 cuts away again
-    f=[(fsh.offset(VFR,R_).offset(g-VFR,R_)^rect(-9,8,*sorted((q*16.,q*30.)))) for q in(-1,1)]; f=csU(*f); zs=np.linspace(*VFZ,n+1)
-    return U(pz(f,FL0,VFZ[0]+g),*[pz(f.translate((2.1*(k+1)/n,0)),zs[k]-.01,zs[k+1]+g) for k in range(n)])
+VFR,VFZ=45.,(13.,30.)      # the two outer valleys on the back are filled on the outside near the floor, in one smooth 45 mm curve, full up to z 13 and gone at z 30: 2.4 to 4.5 mm of wall where the end cell swings into it instead of 1.3. In the narrow side drop that wall broke right through (7f1f9e0, y -25 to -30.5, z 4 to 11.5)
+def valfill(g=0.,n=20):        # solid across the wall and a bit of the inside, which cup2 cuts away again. Going up, the curve gets tighter until it is the valley's own, so the outside has no sharp inner corner anywhere
+    a=csU(*[rect(-9,8,*sorted((q*11.4,q*34.2))) for q in(-1,1)]); f=lambda R:fsh.offset(R,R_).offset(g-R,R_)^a; zs=np.linspace(*VFZ,n+1)
+    return U(pz(f(VFR),FL0,VFZ[0]+g),*[pz(f(4.+(VFR-4.)*(1-(k+1)/n)**2.2),zs[k]-.01,zs[k+1]+g) for k in range(n)])
 def rim(z1,g=0.,cv=None,wb=WB):
     cv=cav if cv is None else cv; h=LAND-wb; zc=ZR-RIMT; t=RIMR*math.tan(math.pi/8); zf=zc-h; tf=RIMF*math.tan(math.pi/8)
     def out(z):      # how far the rim reaches past the cavity at height z
