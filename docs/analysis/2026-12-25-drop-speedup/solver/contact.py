@@ -197,6 +197,7 @@ def make(real):
                     D = at(G, d[j], i)
                     if gap > z: D = D + wp.normalize(G.A[nb[e]]) * (gs + G.vg[nb[e]][j])
                     vol = wp.dot(n, D - P[e])
+                elif gap > z: vol = R(-1.0)                                   # free edge of a shell: OpenCourant's stand-in for the missing neighbour lies lower, so it counts as convex
                 if gap < e_ and (w[1] < e_ or w[2] < e_): vol = -wp.abs(vol)
                 if large: leave = wp.bool(True)
                 elif vol < z: turn = 1

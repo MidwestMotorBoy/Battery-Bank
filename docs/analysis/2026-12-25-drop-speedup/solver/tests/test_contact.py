@@ -431,6 +431,8 @@ def t_oc():
     print(" A tilted TETRA10 block lands on a shell plate 1.6 mm thick"); X1, T1 = plate((10, 10), (12, 12), (0, 0, 0)); rim = np.flatnonzero((X1[:, 0] < 1e-9) | (X1[:, 0] > 10 - 1e-9))
     X2, T2 = box((4, 4, 5), (5, 5, 6), (3.52, 3.07, 0.85), True, tilt(4, 7, np.array([5.5, 5, 3.0]))); X2[:, 2] += 0.82 - X2[:, 2].min()
     compare("plate", write("oc_plate", [dict(X=X1, T=T1, E=20000.0, nu=0.2, rho=2e-9, thick=1.6, held=rim), dict(X=X2, T=T2, v=(500.0, 0, -3000.0), **steel)], [(1, 2, 0.2)], 8e-5, 1e-7), body=2, extra=(Shells,))
+    print(" The same plate, the block slides off its free edge"); X2, T2 = box((4, 4, 5), (5, 5, 6), (3.52, 7.07, 0.85), True, tilt(-2, 7, np.array([5.5, 9, 3.0]))); X2[:, 2] += 0.81 - X2[:, 2].min()
+    compare("free edge", write("oc_free", [dict(X=X1, T=T1, E=20000.0, nu=0.2, rho=2e-9, thick=1.6, held=rim), dict(X=X2, T=T2, v=(0, 3000.0, -1500.0), **steel)], [(1, 2, 0.2)], 1.5e-4, 1e-7), body=2, slide="y", tol=(0.005, 0.005), extra=(Shells,))
 
 
 CHECKS = dict(block=t_block, slide=t_slide, hertz=t_hertz, plate=t_plate, wall=t_wall, precision=t_precision, rough=t_rough, flush=t_flush, glued=t_glued, blow=t_blow, flood=t_flood, speed=t_speed, oc=t_oc)
