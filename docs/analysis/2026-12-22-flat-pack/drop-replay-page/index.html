@@ -41,7 +41,7 @@ svg text{font:14px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--soft)}svg
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--hair)}.stack th,.stack td{display:block;border:0;padding:2px 12px}.stack td::before{color:var(--soft)}.stack td::before{content:attr(data-h)}}
 @media(max-width:700px){header,section,main{padding-inline:16px}#view{margin-inline:-16px}#stage{height:620px}.row button{flex:1 1 auto;padding:0 10px;font-size:15px}table{font-size:14px}td,th{padding:8px}.ramp{grid-template-columns:repeat(4,50px)}}
 </style></head><body>
-<header><h1>In a drop, the flat pack bends its board less than today's pack</h1><p>Simulated 1 m drops in slow motion. Pick which side it lands on. Drag to turn the view, scroll or pinch to zoom.</p></header>
+<header><h1>In a drop, the newest flat pack keeps its cells from hitting each other</h1><p>Simulated 1 m drops in slow motion. Pick which side it lands on. Drag to turn the view, scroll or pinch to zoom.</p></header>
 <main><div id="view">
 <div class="row" id="drops" role="group" aria-label="Side it lands on"><span>Lands on</span></div>
 <div class="row" id="vers" role="group" aria-label="Flat pack version"></div>
@@ -53,7 +53,7 @@ svg text{font:14px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--soft)}svg
 <div class="key"><span>Circuit board, bending strain in microstrain</span><span class="ramp" id="ramp"></span><span><i class="sw" style="background:#7a1fd0"></i>Parts that reach the cup</span></div>
 </div></main>
 <section><h2>Force on the floor</h2><p id="why"></p><svg id="plot" role="img" aria-label="Floor force over time for both packs"></svg></section>
-<section><h2>The numbers</h2><div class="scroll"><table class="stack"><thead id="th2"></thead><tbody id="tb2"></tbody></table></div><p style="margin-top:16px">I use 1,000 to 2,000 microstrain as the limit for ceramic capacitors. Nothing here has been checked against a real drop, so trust it for comparing the packs, not for exact numbers. Board parts can pass through walls in this model, so it shows that they hit, not how hard. The replay leaves out the seals, gel, wires and screws, and the color and the chart are smoothed, so their peaks read a little lower than the table.</p></section>
+<section><h2>The numbers</h2><div class="scroll"><table class="stack"><thead id="th2"></thead><tbody id="tb2"></tbody></table></div><p style="margin-top:16px"><strong>On December 26 I found a fault in the model.</strong> It lets the edge of the board touch other parts too early. The board strain, board jolt and capacitor counts can be wrong for both packs on the narrow side, port end and corner, and for the flat pack on its back. I am running those drops again. The lid opening and the hits between cells are probably fine, and I am checking that too.</p><p>I use 1,000 to 2,000 microstrain as the limit for ceramic capacitors. Nothing here has been checked against a real drop, so trust it for comparing the packs, not for exact numbers. Board parts can pass through walls in this model, so it shows that they hit, not how hard. The replay leaves out the seals, gel, wires and screws, and the color and the chart are smoothed, so their peaks read a little lower than the table.</p></section>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
