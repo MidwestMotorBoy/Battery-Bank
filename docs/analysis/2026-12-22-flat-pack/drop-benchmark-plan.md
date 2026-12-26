@@ -665,3 +665,7 @@ Simulated, 1 m, new lid, PA12 holders and clips, PETG cup and lid that may crack
 - Back: the middle of the board swings 0.64 mm past its button heights and the holders no longer catch it. 672913a adds a rib on each holder behind it (trial, 0.9 g).
 
 **Next version: the end walls thicken toward the rim** (`endlobe()` in flat2.py): the outside grows as a parabola over the last 14 mm below the rim, 0 to 2.5 mm, at both ends only. It is 1.6 mm at z 66, 2.6 mm at z 71 and runs into the rim with no thin spot left. +0.7 g PETG, the side bumpers get thinner there. Fit checks pass. Not dropped yet; it also has the holder ribs.
+
+**The ribs of 672913a hardly help (GPU, 1 run, back drop):** worst 1 % 1,846 against 1,955, ceramics 80 / 2 against 80 / 3, middle still 0.61 mm ahead of its button heights (0.64). They carry at most 28 N: the top holder's thin lower end moves 0.21 mm toward the cells with them, and they end where the strain is worst (z 41 to 53).
+
+**Redrawn:** the rib's foot fills the valley between the two middle cells, about 0.2 mm off a 21.35 mm cell, so it leans on the cells. The top one now reaches down to z 39, between C456 and C521. Holders 9.53 g together (7.86 before the ribs). Fit checks pass. Not dropped yet.

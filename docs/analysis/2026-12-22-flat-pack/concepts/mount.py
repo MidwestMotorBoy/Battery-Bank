@@ -41,9 +41,9 @@ def keeper(top):              # a 0.7 mm wall right between two cans, thicker to
         for k in range(n):
             c=KCL+(KC-KCL)*(k+.5)/n; o.append(pz(q-cansC(c),*sorted((zi+sg*KLEAD*k/n,zi+sg*(KLEAD*(k+1)/n+.01)))))
     return U(*o)
-SPZ={True:(51.,71.5),False:(8.,28.)}; SPG=.15
-def spine(top):               # a rib on the middle wall between the cells that reaches to 0.15 mm behind the board, on its centre line, where no part sits. In a drop on the back the board's middle swings toward the cells (81d8d13: worst 1 % 1,955 ue); this catches it above and below the capacitors
-    z0,z1=SPZ[top]; b=pz(csU(rect(14.,18.,-3.,3.),rect(17.9,XB-SPG,-1.3,1.3))-cansC(.35),z0,z1); e=XB-SPG
+SPZ={True:(39.,71.5),False:(8.,28.)}; SPG=.15; SPW=.05
+def spine(top):               # a rib on the middle wall between the cells that reaches to 0.15 mm behind the board, on its centre line, where no part sits. In a drop on the back the board's middle swings toward the cells (81d8d13: worst 1 % 1,955 ue); this catches it, also between the two big capacitors where it strains most. The foot fills the valley between the two middle cells about 0.2 mm off a 21.35 mm cell, so the rib leans on the cells and not on the holder's thin end
+    z0,z1=SPZ[top]; b=pz(csU(rect(14.,22.05,-7.,7.),rect(17.9,XB-SPG,-1.3,1.3))-cansC(SPW),z0,z1); e=XB-SPG
     t=lambda z,zi:MF.batch_hull([pz(rect(14.,e-1.,-9,9),z,z+.01),pz(rect(14.,e,-9,9),*sorted((zi,zi+(1 if zi>z else -1)*.01)))])      # 45 deg at the tip, so it can't dig in
     return (b^U(t(z0,z0+1.),box(0,99,-9,9,z0+1.,z1))) if top else (b^U(t(z1-.01,z1-1.),box(0,99,-9,9,z0,z1-1.)))
 SH=(22.65,23.45)              # shields: a thin wall between the soldered wire ends on the board's back and the cells. 1.25 mm is left for the wire ends
