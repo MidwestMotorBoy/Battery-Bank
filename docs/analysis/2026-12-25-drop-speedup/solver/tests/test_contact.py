@@ -338,6 +338,25 @@ def t_speed(n=160):
     check("touching nodes found (all of both facing sides, less the rim)", on / (2 * (2 * n + 1) ** 2), 1.0, 0.02); return c
 
 
+def rough_pair(d):
+    """Two blocks pressed together whose faces touch in the drawing, the nodes off the common plane by up to d: many start a little inside the other block."""
+    def off(seed):
+        r = np.random.default_rng(seed)
+        def f(X): X = X.copy(); k = np.abs(X[:, 2] - 4) < 1e-9; X[k, 2] += r.uniform(-d, d, k.sum()); return X
+        return f
+    m = dict(E=E1, nu=NU, rho=RHO); X1, T1 = box((8, 8, 4), (7, 7, 4), quad=True, warpf=off(1)); X2, T2 = box((6, 6, 4), (6, 5, 4), (1.03, .97, 4.0), True, off(2))
+    return write("rough", [dict(X=X1, T=T1, held=np.flatnonzero(X1[:, 2] < 1e-9), **m), dict(X=X2, T=T2, v=(0, 0, -300.0), **m)], [(1, 2, 0.2)], 3e-5, 1e-7)
+
+
+def t_rough():
+    """Faces that touch from the start: nodes that begin inside are ignored until they have come out. Reference: OpenCourant."""
+    from solids import Solids
+    for d, J, F in ((1e-4, 9.1796e-5, 9.8997), (5e-3, 9.8572e-5, 8.2306)):
+        r = run(rough_pair(d), wp.float64, solid=Solids, extra=(Start,)); P = r.g("PN1")[:, 2]; T = r.t[-1]; t = np.linspace(0, T, 400); h = T / 50
+        f = (np.interp(t + h / 2, r.t, P) - np.interp(t - h / 2, r.t, P)) / h
+        check(f"off by {d:g} mm: normal impulse", abs(P[-1]), J, 0.02, "N s"); check(f"off by {d:g} mm: peak force", np.abs(f).max(), F, 0.02, "N")
+
+
 def t_oc():
     """The same decks on OpenCourant."""
     from shells import Shells
@@ -352,7 +371,7 @@ def t_oc():
     compare("plate", write("oc_plate", [dict(X=X1, T=T1, E=20000.0, nu=0.2, rho=2e-9, thick=1.6, held=rim), dict(X=X2, T=T2, v=(500.0, 0, -3000.0), **steel)], [(1, 2, 0.2)], 8e-5, 1e-7), body=2, extra=(Shells,))
 
 
-CHECKS = dict(block=t_block, slide=t_slide, hertz=t_hertz, plate=t_plate, wall=t_wall, precision=t_precision, speed=t_speed, oc=t_oc)
+CHECKS = dict(block=t_block, slide=t_slide, hertz=t_hertz, plate=t_plate, wall=t_wall, precision=t_precision, rough=t_rough, speed=t_speed, oc=t_oc)
 
 if __name__ == "__main__":
     for n in sys.argv[1:] or [k for k in CHECKS if k != "oc"]:

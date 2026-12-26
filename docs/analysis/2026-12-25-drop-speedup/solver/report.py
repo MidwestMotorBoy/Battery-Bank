@@ -17,6 +17,7 @@ HISTORY, and what the solver has to put into its record() dict (floats or 1-D ar
                                because its printed foam mass wanders). part_weights() gives nodes and weights
   contact_p    3 x interfaces  impulse of each contact so far, order of `contact_ids`, normal + friction, on       tracing
                                the side of surf_ID1 for TYPE24, on the main surface for TYPE2
+  contact_n    3 x interfaces  the normal part alone                                                               tracing
   spring_f     3 x springs     force in each spring, positive when node 2 has moved to + relative to node 1        tracing
   watch_u      3 x nodes       displacement of the nodes `watch` (constant list, see watch_nodes)                 lid opening, tracing
   board_eps    2 x shells      largest |principal| strain on the upper, then the lower face of each board shell   board strain, ceramics
@@ -148,7 +149,7 @@ def oc_history(d, folder, root=None, watch=None, board=71, frames=True):
     # momentum over the mass of the same moment: for LAW70 the mass OpenCourant prints wanders by 20 % (density x volume), the ratio does not
     h = {"t": th.t, "added": g["added_mass"] / g["mass"][0], "part_ids": np.array(pid), "part_v": P[:, :, 2:5] / P[:, :, 5:6], "part_m": P[0, :, 5], "E_kin": g["ke"] + g["re"], "E_int": g["ie"], "E_contact": g["contact"], "dt": g["dt"]}
     for q in th.groups:
-        if q.type == 101: h["contact_ids"] = np.array(q.ids); h["contact_p"] = q.data[:, :, :3] + q.data[:, :, 3:6]
+        if q.type == 101: h["contact_ids"] = np.array(q.ids); h["contact_n"] = q.data[:, :, :3]; h["contact_p"] = q.data[:, :, :3] + q.data[:, :, 3:6]
         elif q.type == 102: h["floor_p"] = -(q.data[:, 0, :3] + q.data[:, 0, 3:6])          # the file holds what the body gives to the wall
         elif q.type == 6: h["spring_ids"] = np.array(q.ids); h["spring_f"] = q.data[:, :, :3]
         elif q.type == 0 and q.names and len(q.vars) >= 3: h["th_node_ids"] = np.array(q.ids); h["th_node_u"] = q.data[:, :, :3]
@@ -182,7 +183,7 @@ def save_log(path, log, **const):
 
 def load_log(path):
     z = np.load(path); h = {k: z[k] for k in z.files}
-    for k in ("floor_p", "part_v", "contact_p", "spring_f", "watch_u", "th_node_u"):
+    for k in ("floor_p", "part_v", "contact_p", "contact_n", "spring_f", "watch_u", "th_node_u"):
         if k in h: h[k] = h[k].astype(float).reshape((len(h[k]), 3) if k == "floor_p" else (len(h[k]), -1, 3))
     if "board_eps" in h: h["board_eps"] = h["board_eps"].reshape(len(h["board_eps"]), 2, -1)
     return h

@@ -233,7 +233,7 @@ def springs():
         D.el("SPRING", prop, [(a, b)]); N.append(b)
     D.sensor(9, 1e-3)
     D.spring(1, {0: (K, C)}, 1e-9, 1e-9); pair(1, (0, 0, 0), (100, 0, 0))
-    D.spring(7, {0: (2 * m * (.9 / 2e-6) ** 2,)}, 0, 1e-9); pair(7, (0, 0, 0), None, "111"); N.pop()                                     # only sets the time step: 2e-6
+    D.spring(7, {0: (2 * m * (.9 / 2e-6) ** 2,)}, 0, 1e-9); pair(7, (0, 0, 0), None); N.pop()                                     # only sets the time step: 2e-6
     f1 = D.func([(-1., -3 * K), (0, 0), (1., K)]); D.spring(2, {0: (0, 0, f1)}, 1e-9, 1e-9); pair(2, (3, 0, 0), (100, 0, 0))            # stiffer in compression
     f2 = D.func([(-1.04, -40), (-.04, -40), (-.03, 0), (.97, 4 * K)]); D.spring(3, {2: (4 * K, C, f2)}, 1e-9, 1e-9, sens=9); pair(3, (0, 0, 2), (0, 0, 20.))   # screw: preload from 1 ms
     D.spring(4, {1: (K, C)}, 1e-9, 1e-9, sens=9, isflag=2); pair(4, (0, 0, 0), (0, 20., 0))
@@ -265,7 +265,7 @@ def floor():
         z = 2. * i; N, T = box(D, (20 * i, 0, z + 1.95e-5), (6, 6, 6) if i < 2 else (3, 3, 12), (4, 4, 4) if i < 2 else (2, 2, 12)); q = [int(x) for x in N.ravel()]; D.part(i + 1, 1, 1 + i // 2); D.el("TETRA4", i + 1, T); D.inivel((vx, 0, -V0), q)
         D.wall(i + 1, sl, mu, D.group(q), p=(0, 0, z)) if i < 2 else D.wall(i + 1, sl, mu, 0, p=(40, 0, z), n=(0, 0, 1), dist=1e-3)
         tops.append(int(N[1, 1, -1])); blocks.append(np.array(q) - 1)
-    a, b = D.node(80, 0, 0), D.node(81, 0, 0); D.admas(0, 1e-8, [a, b]); D.bcs([a, b], "111", "111")
+    a, b = D.node(80, 0, 0), D.node(81, 0, 0); D.admas(0, 1e-8, [a, b]); D.bcs([a], "111", "111")
     D.spring(9, {0: (2e-8 * (.9 / 1e-7) ** 2,)}, 0, 1e-12); D.el("SPRING", 9, [(a, b)])          # only sets the time step: 1e-7
     # the third wall takes its nodes by distance; the first block's lowest nodes are far from it (z = 0 against 4)
     D.write("floor", 3e-5, 2e-7, th=tops, extra="/TH/RWALL/2\nw\nDEF\n" + i10(1, 2, 3)); o = oc_run(D)

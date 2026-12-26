@@ -27,9 +27,9 @@ if __name__ == "__main__":
         print(f"part {p} g: peaks", "  ".join(f"{g.peak:.1f} at {g.t[np.argmax(np.abs(g.y))] * 1e3:.3f} ms" for g in G))
         for g in G: print("   ", " ".join(f"{np.interp(t, g.t, g.y):6.0f}" for t in T))
     S = np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.7, 2.0, 2.4]) * 1e-3; S = S[S <= end]; print("\nms".ljust(26), " ".join(f"{t * 1e3:8.1f}" for t in S))
-    for k, ids, u in (("part_v", "part_ids", "speed, mm/s, part"), ("contact_p", "contact_ids", "impulse, mN s, contact"), ("spring_f", "spring_ids", "force, N, spring")):
-        if k not in a: continue
-        f = 1e3 if k == "contact_p" else 1.0
+    for k, ids, u in (("part_v", "part_ids", "speed, mm/s, part"), ("contact_p", "contact_ids", "impulse, mN s, contact"), ("contact_n", "contact_ids", "normal impulse, contact"), ("spring_f", "spring_ids", "force, N, spring")):
+        if any(k not in h for h in H): continue
+        f = 1e3 if k[:7] == "contact" else 1.0
         for j, i in enumerate(a[ids]):
             x = at(a, k, j, S) * f
             if k != "part_v" and not np.abs(x).any() : continue
