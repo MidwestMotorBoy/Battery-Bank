@@ -471,13 +471,18 @@ def compare(a, b, names=("OpenCourant", "ours"), noise=None):
 
 def seal_line(h, d, file):
     """Opening along the seal line as sealopen.py measures it: at each point the mean z displacement of 3 lid nodes minus that of 3 cup nodes.
-    file: json with lid, cup (rows of 3 deck node ids), t_ms and most_open_mm (OpenCourant). -> (text, times, opening of every point)"""
+    file: json with lid, cup (rows of 3 deck node ids), t_ms and most_open_mm (OpenCourant). -> (text, times, opening of every point)
+    Nodes that belong to no element (the middle nodes left over when TETRA10 become TETRA4) stand still, so they are left out; a point with none left on one side is dropped."""
     import json
     q = json.load(open(file)); T = times(h, "watch_u"); at = {int(n): i for i, n in enumerate(d.nid[h["watch"]])}
-    z = lambda k: h["watch_u"][:, np.array([[at[int(n)] for n in r] for r in q[k]]), 2].mean(2)
-    o = z("lid") - z("cup"); m = o.max(1); t = np.array(q["t_ms"]) * 1e-3; ours = np.interp(t, T, m); oc = np.array(q["most_open_mm"], float); r = t <= T[-1] * 1.0001
+    live = np.zeros(len(d.X), bool); live[np.concatenate([d.t10.ravel(), d.t4.ravel(), d.sh4.ravel()]).astype(int)] = True; live = live[h["watch"]]
+    side = {k: np.array([[at[int(n)] for n in r] for r in q[k]]) for k in ("lid", "cup")}; use = {k: live[a] for k, a in side.items()}; ok = use["lid"].any(1) & use["cup"].any(1)
+    if not ok.any(): raise ValueError(f"{file}: no point of the seal line has nodes of elements on both sides")
+    z = lambda k: (h["watch_u"][:, side[k][ok], 2] * use[k][ok]).sum(2) / use[k][ok].sum(1)
+    o = z("lid") - z("cup"); lost = sum(int((~a).sum()) for a in use.values()); m = o.max(1); t = np.array(q["t_ms"]) * 1e-3; ours = np.interp(t, T, m); oc = np.array(q["most_open_mm"], float); r = t <= T[-1] * 1.0001
     L = ["seal line, largest opening, mm", "  ms          " + " ".join(f"{x * 1e3:6.2f}" for x in t[r]), "  OpenCourant " + " ".join(f"{x:6.3f}" for x in oc[r]), "  ours        " + " ".join(f"{x:6.3f}" for x in ours[r]),
          f"  most at these times: OpenCourant {oc[r].max():.3f}, ours {ours[r].max():.3f}; ours over all records {m.max():.3f} at {T[m.argmax()] * 1e3:.2f} ms; largest difference {np.abs(ours - oc)[r].max():.3f}"]
+    if lost: L.append(f"  {lost} nodes of the file belong to no element and were left out, {int((~ok).sum())} of {len(ok)} points dropped")
     return "\n".join(L), T, o
 
 
