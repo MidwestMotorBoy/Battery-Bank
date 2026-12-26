@@ -400,6 +400,25 @@ def t_blow():
     check("normal impulse (reference: a look every step)", abs(r.g("PN1")[-1, 2]), 1.43655e-3, 0.02, "N s"); check("late looks", r.c.late, 0, 0, absolute=True)
 
 
+def t_flood():
+    """The faces of a runaway node cover the model: more pairs than 32 bits can count must end in a clear message, not in a write out of bounds."""
+    m = dict(E=E1, nu=NU, rho=RHO); X1, T1 = box((2, 2, 1), (2, 2, 1)); X2, T2 = box((2, 2, 1), (2, 2, 1), (0, 0, 1.01))
+    d = deck.read(write("flood", [dict(X=X1, T=T1, **m), dict(X=X2, T=T2, **m)], [(1, 2, 0.2)], 1e-6, 1e-7)); st = core.State(d.X, wp.float64, DEV); c = Contact(d, st); core.Sim(st, [c, Blocks(d, st)]); c.search(st)
+    scan = wp.utils.array_scan; said = ""
+    def many(a, b, inclusive=True):                                         # as if every slot had found 2^32 / slots faces
+        if a is c.ncand: a.fill_(2**32 // c.ns + 1)
+        scan(a, b, inclusive=inclusive)
+    fill = []; k = c.k; launch = wp.launch
+    def watch(f, *a, **b):
+        if f is k.search and a[1][-2] == 1: fill.append(1); return          # the pass that would write; not run here
+        launch(f, *a, **b)
+    wp.utils.array_scan, wp.launch = many, watch
+    try: c.search(st)
+    except RuntimeError as e: said = str(e)
+    finally: wp.utils.array_scan, wp.launch = scan, launch
+    print("  message:", said or "none", "| list written:", bool(fill), "| room in it:", len(c.cand)); check("stopped with a message before writing", float("too many" in said and not fill), 1, 0)
+
+
 def t_oc():
     """The same decks on OpenCourant."""
     from shells import Shells
@@ -414,7 +433,7 @@ def t_oc():
     compare("plate", write("oc_plate", [dict(X=X1, T=T1, E=20000.0, nu=0.2, rho=2e-9, thick=1.6, held=rim), dict(X=X2, T=T2, v=(500.0, 0, -3000.0), **steel)], [(1, 2, 0.2)], 8e-5, 1e-7), body=2, extra=(Shells,))
 
 
-CHECKS = dict(block=t_block, slide=t_slide, hertz=t_hertz, plate=t_plate, wall=t_wall, precision=t_precision, rough=t_rough, flush=t_flush, glued=t_glued, blow=t_blow, speed=t_speed, oc=t_oc)
+CHECKS = dict(block=t_block, slide=t_slide, hertz=t_hertz, plate=t_plate, wall=t_wall, precision=t_precision, rough=t_rough, flush=t_flush, glued=t_glued, blow=t_blow, flood=t_flood, speed=t_speed, oc=t_oc)
 
 if __name__ == "__main__":
     for n in sys.argv[1:] or [k for k in CHECKS if k != "oc"]:

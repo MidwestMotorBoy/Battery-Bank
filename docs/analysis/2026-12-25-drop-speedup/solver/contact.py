@@ -458,6 +458,10 @@ def make(real):
         if ncand[s] > 0 or face[s] >= 0: g[s] = 1
 
     @wp.kernel(module="unique")
+    def tally(ncand: wp.array(dtype=wp.int32), out: wp.array(dtype=wp.int64)):
+        out[0] += wp.int64(ncand[wp.tid()])
+
+    @wp.kernel(module="unique")
     def compact(g: wp.array(dtype=wp.int32), pos: wp.array(dtype=wp.int32), act: wp.array(dtype=wp.int32)):
         s = wp.tid()
         if g[s] == 1: act[pos[s]] = s
@@ -506,7 +510,7 @@ def make(real):
                 m = wp.min(m, wp.sqrt(dist2(corners(G, t, i, sg[s]))))
         if m < r: wp.atomic_min(best, 0, m)
 
-    _k[real] = NS(Geo=Geo, narrow=narrow, starter=inside_starter, engine=inside_engine, centres=centres, areas=areas, normals=normals, boxes=boxes, search=search, flag=flag, compact=compact, keep=keep, common=common,
+    _k[real] = NS(Geo=Geo, narrow=narrow, starter=inside_starter, engine=inside_engine, centres=centres, areas=areas, normals=normals, boxes=boxes, search=search, tally=tally, flag=flag, compact=compact, keep=keep, common=common,
                   motion=motion, total=total, nearest=nearest)
     return _k[real]
 
@@ -745,10 +749,19 @@ class Contact(core.Part):
         wp.utils.array_scan(s.ncand, s.first, inclusive=False)
         L(k.flag, s.ns, [s.ncand, s.face, s.flg]); wp.utils.array_scan(s.flg, s.pos, inclusive=False); L(k.compact, s.ns, [s.flg, s.pos, s.act])
         end = lambda a, b: int(a[-1:].numpy()[0]) + int(b[-1:].numpy()[0])
-        n = end(s.first, s.ncand); s.nact = end(s.pos, s.flg); s.most = max(s.most, n)
+        n = s.listed(st); s.nact = end(s.pos, s.flg); s.most = max(s.most, n)
         if n > len(s.cand): s.cand = st.zeros(int(1.3 * n) + 1000, wp.int32)
         if n: L(k.search, s.nu, q + [s.cand, 1, R(thin)])
         L(k.keep, s.nu, [s.un, st.u, s.ul]); s.searches += 1
+
+    def listed(s, st):
+        """Length of the candidate list, added up in 64 bits: past 2^31 the 32-bit sums in s.first wrap and the list would be written out of bounds."""
+        o = st.zeros(1, wp.int64); wp.launch(s.k.tally, s.ns, [s.ncand, o], device=st.device); n = int(o.numpy()[0])
+        if n > 2**30:
+            v = np.linalg.norm(st.v.numpy().astype(float), axis=1); j = int(np.nanargmax(v))
+            raise RuntimeError(f"contact: {n} pairs of node and face at {st.t * 1e3:.4f} ms, far too many: the faces of a runaway node cover the model. "
+                               f"Fastest: node {s.d.nid[j]} (part {s.part_of(j)}, at {np.round(st.X[j], 2)}) with {v[j] / 1e3:.0f} m/s")
+        return n
 
     def look(s, st, dt):
         """How far did surface nodes move against the common motion since the last search? Searches if needed and sets when to look again."""
