@@ -1,6 +1,7 @@
 """Checks of solids.py. Run: python tests/test_solids.py [names]. Prints numbers against theory or OpenCourant, then PASS or FAIL.
 
 basic      patch, plastic and foam laws at one element, rigid rotation, momentum and energy        (seconds)
+squeeze    is the time step still short enough when a mid node is pushed into its element?                 (20 s)
 foam       ../decks/small/foam_block_drop, float32 and float64                                       (30 s)
 bars       small decks written here and run with OpenCourant: PA12 bent past yield as TETRA10 and TETRA4, with and without strain
            rate and damping, foam cubes. References in tests/solids_oc.json                          (1 min)
@@ -189,6 +190,38 @@ def basic():
                 check("momentum change / momentum", np.linalg.norm(p1 - p0) / np.linalg.norm(p0), 0, 1e-11 if real is F64 else 1e-4); check("total energy, spread", np.ptp(E0) / np.mean(E0), 0, .005)
 
 
+def squeeze(n=150):
+    """True w^2 dt^2 (limit 4) of single LAW2 TETRA10 with a mid node pushed in, every node at the mass-scaled limit. Tangent from the solver's own forces."""
+    r = np.random.default_rng(1); E = solids.EDGES; X, C, U = [], [], []; a, b = .58541019662496845446, .13819660112501051518; Y = []
+    for g in range(4):
+        l = np.full(4, b); l[g] = a; q = np.zeros((10, 4)); q[range(4), range(4)] = 4 * l - 1
+        for k, (i, j) in enumerate(E): q[4 + k, i] = 4 * l[j]; q[4 + k, j] = 4 * l[i]
+        Y.append(q)
+    det = lambda x: np.array([np.linalg.det((m := x.T @ q)[:, 1:] - m[:, :1]) for q in Y])
+    while len(C) < n:                                              # elements of any good shape and volume 1/6
+        x = r.normal(size=(4, 3)); D = np.linalg.det(x[1:] - x[0]); x = x if D > 0 else x[[0, 2, 1, 3]]; D = abs(D)
+        if D / np.linalg.norm(x[:, None] - x[None], axis=2).max() ** 3 > .15: x = x / D ** (1 / 3); C.append(np.arange(10) + 10 * len(C)); X.append(np.r_[x, (x[E[:, 0]] + x[E[:, 1]]) / 2])
+    P = np.eye(10); P[4:, :4] = .5 * np.array([np.isin(range(4), e) for e in E]); P = np.kron(P, np.eye(3)); C = np.array(C)
+    for J in (1., .6, .3, .1):
+        U = np.zeros((n, 10, 3)); ok = np.ones(n, bool)
+        for e in range(n):
+            k, v = 4 + r.integers(6), r.normal(size=3); v /= np.linalg.norm(v); lo, hi = 0., .7
+            for _ in range(40):
+                U[e, k] = .5 * (lo + hi) * v; bad = (det(X[e] + U[e]) / det(X[e])).min() < J; lo, hi = (lo, .5 * (lo + hi)) if bad else (.5 * (lo + hi), hi)
+            U[e, k] = lo * v; ok[e] = J == 1 or hi < .7
+        if J == 1: U[:] = 0
+        d, st, sol, sim = one(2, True, n=(5, 5, 1)); d = sol.d; import copy; d = copy.copy(d); d.X = np.concatenate(X) + np.repeat(np.arange(n), 10)[:, None] * [5., 0, 0]; d.mats = {k: copy.copy(m) for k, m in d.mats.items()}
+        for m in d.mats.values(): m.A = 1e9                        # stays elastic
+        d.t10 = C.astype(d.t10.dtype); d.t10_part = np.full(n, d.t10_part[0]); d.t10_id = np.arange(1, n + 1); d.nid = np.arange(1, 10 * n + 1); d.grnod = {}; d.inivel = []; d.run = copy.copy(d.run); d.run.dtmin = 0; st, sol, aux, sim = setup(d)
+        s0 = sol.groups[0].s8.numpy().copy()
+        def force(x):
+            sol.groups[0].s8.assign(s0); st.u.assign((U + x).reshape(-1, 3)); st.v.assign(x.reshape(-1, 3)); st.f.zero_(); st.k.zero_(); sol.forces(st, 0., 1.); return st.f.numpy().reshape(n, 30).copy()
+        force(0 * U); kc = st.k.numpy()[C[:, 0]].copy(); K = np.zeros((n, 30, 30))
+        for j in range(30): x = np.zeros((n, 30)); x[:, j] = 1e-6; x = x.reshape(U.shape); K[:, :, j] = (force(-x) - force(x)) / 2e-6
+        w = np.array([2 * .9 ** 2 * np.linalg.eigvals(P.T @ K[e] @ P / (np.repeat([1.] * 4 + [solids.RM] * 6, 3) * kc[e])[:, None]).real.max() for e in np.flatnonzero(ok)])
+        print(f"smallest Gauss point volume {J:g} of its start: {len(w)} elements, w^2 dt^2 median {np.median(w):.2f}, 95 % {np.quantile(w, .95):.2f}, largest {w.max():.2f}, above 4: {(w > 4).sum()}"); check("share above 4", (w > 4).mean(), 0, .02)
+
+
 def path_on(st, sol, Fs):
     for A, B in zip(Fs[:-1], Fs[1:]):
         st.v.assign((st.X @ (B - A).T).astype(st.T.np)); st.u.assign((st.X @ (B - np.eye(3)).T).astype(st.T.np)); sol.forces(st, 0., 1.)
@@ -255,7 +288,7 @@ if __name__ == "__main__":
     if a[:1] == ["decks"]: os.makedirs(a[1], exist_ok=True); [write(a[1], k, **q) for k, q in BARS.items()]
     elif a[:1] == ["collect"]: collect(a[1])
     else:
-        for n in a or ["basic", "foam", "bars", "cantilever"]:
+        for n in a or ["basic", "squeeze", "foam", "bars", "cantilever"]:
             print("==", n)
             if n in BARS: bars(only=[n])
             else: globals()[n]()

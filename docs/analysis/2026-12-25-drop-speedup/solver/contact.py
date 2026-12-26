@@ -434,7 +434,7 @@ def make(real):
             for t in range(pt[p][0], pt[p][0] + pt[p][1]):
                 a = G.tri[t]; P = wp.matrix_from_rows(at(G, a[0], i), at(G, a[1], i), at(G, a[2], i)); g = G.vg[t]
                 h = wp.max(g[0], wp.max(g[1], g[2])); d = wp.sqrt(dist2(P))
-                if d > rad + uh[j] + h: continue
+                if not (d <= rad + uh[j] + h): continue                 # also when a position is not a number
                 if xs[j + 1] > xs[j]:
                     skip = wp.bool(False)
                     for c in range(xs[j], xs[j + 1]):
@@ -448,7 +448,7 @@ def make(real):
                 for s in range(us[j], us[j + 1]):
                     if (pm[p] & sm[s]) == wp.uint64(0): continue
                     gap = sg[s] + h
-                    if d > rad + gap or (gap > R(0.0) and wp.abs(out - gap) > rad + thin * gap): continue
+                    if not (d <= rad + gap) or (gap > R(0.0) and wp.abs(out - gap) > rad + thin * gap): continue
                     if fill == 1: cand[first[s] + ncand[s]] = t
                     ncand[s] = ncand[s] + 1
 

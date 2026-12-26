@@ -31,6 +31,10 @@ Copied from OpenCourant
               that goes fades: its stress is scaled with OFF = 0.8, 0.64, ... once per Gauss point and step, until OFF < 0.1 removes it (about
               3 steps for a TETRA10, 11 for a TETRA4). Without a /FAIL card none of this code is compiled into the kernels.
   Mass, step  s10mass3.F, s10len3.F, s10cumu3.F, s4deri3.F. See `mode`.
+Different from OpenCourant
+  Its stiffness for the time step looks only at the four corners of a TETRA10. A mid node pushed into its element squeezes one Gauss point, the
+  true stiffness rises with 1 / J^2 there and nothing notices: the step gets unstable (w^2 dt^2 far above 4, tests/test_solids.py squeeze) and a light
+  node can be thrown away. So LAW2 elements also count what each Gauss point has beyond the corners. An element in good shape is not touched. squeeze=0 turns it off.
 Simplified
   Edges must be straight at the start (checked). /FAIL: only JOHNSON, only on LAW2, no D5; anything else raises. `failure=False` leaves the cards out
   (`ignored_failure` tells if there were any).
@@ -68,6 +72,7 @@ EDGES = np.array([(0, 1), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3)])
 RM = 28.0 / 3.0                                   # relative mass of a mid node against a corner share (FACIROT)
 _NODE = [[0, 4, 6, 7], [4, 1, 5, 8], [6, 5, 2, 9], [7, 8, 9, 3]]      # corner i itself, or the mid node of edge (i, g)
 NPAR = 32
+SQUEEZE = 400.0                                   # most a squeezed Gauss point may count in the stiffness for the time step, times the corners' value
 CAP = 20000                                       # most elements per group that may go on at small strain
 # parameter row of a part, both laws: RHO ... GF; then LAW2 or LAW70; then damping
 RHO, QA2, QB, GF, G_, K_ = range(6)
@@ -382,7 +387,7 @@ def _make(node, real):
                 s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat36), fs: wp.array(dtype=vec5), en: wp.array(dtype=vec4), f: wp.array(dtype=nvec3),
                 kn: wp.array(dtype=N), Qe: wp.array(dtype=mat33), dn: wp.array(dtype=N), hot: wp.array(dtype=wp.uint8), avg: wp.array(dtype=wp.int32), km: wp.array(dtype=N),
                 of: wp.array(dtype=wp.int32), fc: wp.array(dtype=wp.int32), fF: wp.array(dtype=mat33), fR: wp.array(dtype=vec8d), del2: real,
-                dt: real, wantk: int, cond: int):
+                dt: real, wantk: int, cond: int, sq: real):
             e = wp.tid(); o_ = of[e]
             if o_ < 0: return
             n = conn[e]; G = Gi[e]; r = row[e]; m = par[r]; ti = tab[r]; V0 = R(0.25) * Ve[e]
@@ -396,7 +401,7 @@ def _make(node, real):
                 bu[i] += x; bu[j] += x; bv[i] += y; bv[j] += y
             fo = mat103(); ts = mat43(); ene = vec4(); sk = R(0.0); top = R(0.0)
             I = wp.identity(n=3, dtype=real); q = mat33(); fac = R(0.0); dm = R(0.0); wm = vec3()
-            B = mat33(); X0 = mat33(); g0 = R(0.0)              # B: gradients of the present shape. Double precision needs no F: B = (start axes + spread)^-1, J from its determinant
+            B = mat33(); X0 = mat33(); g0 = R(0.0); ex = R(0.0)  # ex: stiffness of squeezed points beyond that of the corners. B: gradients of the present shape. Double precision needs no F: B = (start axes + spread)^-1, J from its determinant
             if LAW == 70: q = Qe[e]; Qi = inv(I + q); B = G @ Qi; qi = q @ Qi
             else:
                 if SHORT: X0 = inv(G); g0 = wp.determinant(G)
@@ -414,6 +419,12 @@ def _make(node, real):
                     bp = bu - bv * dt; Up = U - W * dt; z = vec8d()
                     for g in range(4): h = grad(bp, Up, g, G); jf = wp.max(R(1.0) + detm1(h), R(1e-6)); fF[5 * o_ - 5 + g] = I + h; z[g] = F64(jf); z[4 + g] = F64(1.0) / F64(jf)
                     fF[5 * o_ - 1] = I + wp.matrix_from_cols(Up[1], Up[2], Up[3]) @ G; fR[o_ - 1] = z; of[e] = o_
+            gr = G
+            if LAW == 2 and wantk == 1:
+                if o_ > 0: gr = G @ inv(fF[5 * o_ - 1])
+                elif SHORT: gr = inv(X0 + wp.matrix_from_cols(U[1], U[2], U[3]))
+                else: gr = G @ inv(I + wp.matrix_from_cols(U[1], U[2], U[3]) @ G)
+            dd, big = shape_rate(gr, m[GF]); far_ = R(1.1) * wp.ddot(gr, gr)
             for j in range(4):
                 g = j
                 if FAIL == 1: g = (4 - j) % 4                  # points 1, 4, 3, 2: the starter swaps corners 2 and 4 (hm_read_solid.F). The points after one that fails feel OFF at once
@@ -430,6 +441,7 @@ def _make(node, real):
                     z = fR[o_ - 1]; z[4 + g] = wp.max(z[4 + g] * (F64(1.0) - F64(dt * (d[0] + d[1] + d[2]))), F64(1e-6)); fR[o_ - 1] = z; dJ = R(F64(1.0) / z[4 + g] - F64(1.0)); V1 = V0 * R(z[g] * z[4 + g]); vr = V0 / V1
                 s, de, rc = point(4 * e + g, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, fs, e, g, d, w, et, dJ, V1, dt)
                 ene += de; rc = rc * vr; sk += rc; top = wp.max(top, rc)
+                if LAW == 2 and cond == 1 and wantk == 1 and sq > R(0.0) and wp.ddot(B, B) > far_: dg, bg = shape_rate(B, m[GF]); ex += rc * (wp.min(dg, sq * dd) - dd)
                 P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(B)) * (V1 * (R(1.0) + dJ))
                 t1 = vec3(P[0, 0], P[1, 0], P[2, 0]); t2 = vec3(P[0, 1], P[1, 1], P[2, 1]); t3 = vec3(P[0, 2], P[1, 2], P[2, 2]); tt = -(t1 + t2 + t3)
                 ts[0] += tt; ts[1] += t1; ts[2] += t2; ts[3] += t3
@@ -441,18 +453,12 @@ def _make(node, real):
             elif fac == R(0.0) and avg[e] == 1:                # first yielding: from the next step on dilate works out the average around these corners
                 if s8[4 * e][6] + s8[4 * e + 1][6] + s8[4 * e + 2][6] + s8[4 * e + 3][6] > R(0.0):
                     for i in range(4): hot[n[i]] = wp.uint8(1)
-            gr = G
-            if LAW == 2 and wantk == 1:
-                if o_ > 0: gr = G @ inv(fF[5 * o_ - 1])
-                elif SHORT: gr = inv(X0 + wp.matrix_from_cols(U[1], U[2], U[3]))
-                else: gr = G @ inv(I + wp.matrix_from_cols(U[1], U[2], U[3]) @ G)
             if LAW == 2 and o_ > 0:
                 for g in range(5): fF[5 * o_ - 5 + g] = (I + wp.skew(wm)) @ fF[5 * o_ - 5 + g]
             if wantk == 1:
-                dd, big = shape_rate(gr, m[GF])
                 gone = wp.bool(m[RHO] * V0 < del2 * top * dd)  # /DT/BRICK/DEL: no more force, but its stiffness still counts in this step (mqviscb.F)
                 if cond == 1:
-                    kc = R(0.5) * sk * dd
+                    kc = R(0.5) * wp.max(sk * dd, R(1.0 / 1.05) * (sk * dd + ex))       # 1.05: an element in its start shape has that much in hand
                     for i in range(4): kn[n[i]] += N(kc)
                     for i in range(4, 10): km[n[i]] += N(kc * R(RM))
                 else:
@@ -622,13 +628,14 @@ def maxwell_range(c, lo, hi):
 class Solids(core.Part):
     name = "solids"
 
-    def __init__(s, deck, st, mode="condensed", damping=True, tet4_step="oc", elements=None, failure=True):
+    def __init__(s, deck, st, mode="condensed", damping=True, tet4_step="oc", elements=None, failure=True, squeeze=SQUEEZE):
         """elements: number type inside the elements (stress, history, geometry), None: that of the nodes. wp.float32 with double-precision nodes is
         the mixed mode: differences between nodes, force sums, masses, contact and the foam's E history stay double.
         tet4_step: "oc" copies the step length of a TETRA4 (smallest height), "safe" uses one that is stable for a free single element.
+        squeeze: see SQUEEZE and "Different from OpenCourant" above; 0 is what OpenCourant does.
         failure=False leaves out the /FAIL cards of the deck (`ignored_failure` tells if there were any)."""
         if mode not in ("condensed", "plain", "deck"): raise ValueError(mode)
-        s.d, s.st, s.mode = deck, st, mode; s.el = elements or st.real; s.K = _make(st.real, s.el); s.damping = damping; s.safe4 = int(tet4_step == "safe")
+        s.d, s.st, s.mode = deck, st, mode; s.el = elements or st.real; s.K = _make(st.real, s.el); s.damping = damping; s.squeeze = squeeze; s.safe4 = int(tet4_step == "safe")
         s.del2 = (deck.run.dtdel / deck.run.dtdelscale) ** 2 if deck.run.dtdel else 0.0
         d = deck; s.t10, s.t4 = d.t10, d.t4; s.empty = len(d.t10) + len(d.t4) == 0; s.groups = []; s.late = _Late(s); s.ncond = 0
         st.is_mid = np.zeros(st.nn, bool)
@@ -773,7 +780,7 @@ class Solids(core.Part):
             wp.launch(s.K.ratio, len(s.avg[0]), [*s.avg, s.dn], device=st.device)
         for g in s.groups:
             a = [g.conn, g.G, g.V, g.row, s.par, s.tabw, s.txw, s.tyw, st.u, st.v, g.s8, g.e6, g.h3, s.c5, g.vh, g.fs, g.en, st.f, st.k, g.Q]; b = [g.of, g.fc, g.fF, g.fR, R(s.del2), R(dt), wk]
-            wp.launch(g.kernel, g.n, a + ([s.dn, s.hot, g.av, s.km, *b, g.cond] if g.ten else [*b, s.safe4]), device=st.device)
+            wp.launch(g.kernel, g.n, a + ([s.dn, s.hot, g.av, s.km, *b, g.cond, R(s.squeeze)] if g.ten else [*b, s.safe4]), device=st.device)
 
     def _split(s, st):
         """Mid nodes that a constraint reads or loads take their turn before and after the constraints; all others once: force before, velocity after."""

@@ -7,7 +7,7 @@ import contextlib, io, json, os, re, subprocess, sys, time
 from types import SimpleNamespace as NS
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, "..")]
 import numpy as np, warp as wp
-import deck, run
+import deck, run, solids
 from test_contact import box, tilt, OC
 
 TMP = os.environ.get("CRACK_TMP", "/tmp/s/crack/run"); REF = os.path.join(HERE, "crack_oc.json"); bad = []
@@ -126,8 +126,8 @@ def reference(name):
     return r
 
 
-def ours(name, real=wp.float64, **kw):
-    d = deck.read(DECKS[name](name)); D = run.Drop(d, "cpu", real, **kw); L, w = [], time.time()
+def ours(name, real=wp.float64, squeeze=0.0, **kw):
+    d = deck.read(DECKS[name](name)); D = run.Drop(d, "cpu", real, squeeze=squeeze, **kw); L, w = [], time.time()
     while D.st.t < d.run.tend:
         t = D.st.t; D.sim.step()
         if D.st.n % 5 == 1 or D.st.t >= d.run.tend:                                   # forces and energy belong to the time before the step
@@ -140,16 +140,16 @@ def ours(name, real=wp.float64, **kw):
 # difference at the four TIMES over the largest value of OpenCourant; dm = mass gained by ties.
 # punch, punch4: near ties at the damage limit decide. OpenCourant itself, with its nodes moved by up to 1e-6 to 1e-3 mm (opencourant(shift=...)), changes by KE 1.0 %,
 # impulse 0.7 % and 13 of 495 elements (punch); by IE 2.3 %, KE 3.4 %, pz 3.0 %, impulse 2.8 % and 4 of 229 elements (punch4).
-# crush, crush10: no failure law, /DT/BRICK/DEL alone removes them. crush: 122 elements against 104, because core.py lets the time step grow by 5 % per step after
-# a drop and OpenCourant by 10 %; with 10 % it is 103, all of them OpenCourant's (which itself gives 104 to 108 with moved nodes).
+# crush, crush10: no failure law, /DT/BRICK/DEL alone removes them. OpenCourant itself gives 104 to 108 with moved nodes in crush.
 # tie: KE and IE differ that much already before the first crack (a shock at t = 0), the momentum of both parts agrees to 1e-4 there.
 B = dict(n=0, both=0, late=1, IE=.01, KE=.005, pz=.01); P = dict(n=.03, both=.08, late=1, IE=.02, KE=.03, pz=.03, PN=.04); G = dict(n=0, both=0, late=1, IE=.02, KE=.07, pz=.01, dm=.001)
-LIMITS = dict(bar=B, bar4=dict(B, late=6), rate=B, so2=B, so3=dict(B, n=.02), so4=B, plate=dict(B, KE=.015), punch=dict(P, both=.05, KE=.02, pz=.01, PN=.02), punch4=dict(P, both=.04, late=4, IE=.035, KE=.05, pz=.04), punch0=dict(P, both=.03, late=4, KE=.015, PN=.01), crush=dict(P, n=.2, both=.04, KE=.04, IE=.03), crush10=dict(P, n=.05, both=.05, KE=.015, pz=.015, PN=.015),
+LIMITS = dict(bar=B, bar4=dict(B, late=6), rate=B, so2=B, so3=dict(B, n=.02), so4=B, plate=dict(B, KE=.015), punch=dict(P, both=.05, KE=.02, pz=.01, PN=.02), punch4=dict(P, both=.04, late=4, IE=.035, KE=.05, pz=.04), punch0=dict(P, both=.03, late=4, KE=.015, PN=.01), crush=dict(P, n=.03, both=.04, KE=.04, IE=.03), crush10=dict(P, n=.05, both=.05, KE=.015, pz=.015, PN=.015),
               tie=G, tie0=G, tie4=dict(G, n=.02, both=.02, late=6, pz=.02), tiep=dict(G, n=.05, both=.05, late=6))
 
 
-def compare(name, ref, lim, real=wp.float64):
-    D, L, w = ours(name, real); i, p, t, m = D.erosion.removed(); a, b = dict(zip(ref["id"], ref["t"])), dict(zip(i.tolist(), t)); both = [k for k in a if k in b]
+def compare(name, ref, lim, real=wp.float64, squeeze=0.0):
+    """squeeze=0: the step length exactly as OpenCourant takes it."""
+    D, L, w = ours(name, real, squeeze); i, p, t, m = D.erosion.removed(); a, b = dict(zip(ref["id"], ref["t"])), dict(zip(i.tolist(), t)); both = [k for k in a if k in b]
     print(f"== {name}, {real.__name__}: {D.st.n} steps in {w:.1f} s; gone {len(i)} elements of {len(D.erosion.eid)}, OpenCourant {len(a)}, the same ones {len(both)}")
     f = lambda j: np.array([np.interp(x * ref["tend"], L[:, 0], L[:, j]) for x in TIMES]); nb = len(D.solids.pids)
     def off(what, x, y, key): x, y = np.array(x), np.array(y); check(f"{what}, largest difference / largest value", np.abs(x - y).max() / np.abs(y).max(), 0, lim[key], absolute=True)
@@ -178,6 +178,8 @@ def other():
     """Single precision, failure left out, the records of run.py, and cards that must be refused."""
     print("== single precision"); R = json.load(open(REF))
     for n in ("bar", "tie4"): compare(n, R[n], dict(LIMITS[n], n=.05, both=.05, KE=.07, pz=.03, dm=.01), wp.float32)
+    print("== with the safer step length for squeezed elements, the default of a run")
+    for n in ("so2", "punch", "crush10"): compare(n, R[n], dict(P, n=.06, both=.08), squeeze=solids.SQUEEZE)
     print("== failure=False is a deck without /FAIL"); X = []
     for k in (0, 1):
         p = DECKS["bar"]("bar"); t = open(p).read(); i = t.index("/FAIL"); j = t.index("/PROP")

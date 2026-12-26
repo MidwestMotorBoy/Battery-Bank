@@ -144,7 +144,7 @@ class Sim:
         if len(s.turns): wp.launch(K.limit_turn, len(s.turns), [s.turns, st.j, st.kr, st.ji, s._lim, dt2], device=st.device)
         if s.blind > 0: s.blind -= 1; return
         q = s._lim.numpy(); s.fresh = True; st.added = float(q[1]); dt = s.cfl * float(q[0])
-        st.dt = min(dt, s.dtmax or 1e30, 1.05 * st.dt if st.dt else 1e30)
+        st.dt = min(dt, s.dtmax or 1e30, 1.1 * st.dt if st.dt else 1e30)          # resol.F: at most 10 % longer than the last
         if s.ahead and s.dtmin * (1 - 1e-9) <= st.dt <= 1.002 * s.dtmin: st.dt = s.dtmin; s.blind = s.ahead - 1
 
     def run(s, tend, every=None, progress=None):
