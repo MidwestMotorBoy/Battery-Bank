@@ -727,8 +727,8 @@ class Contact(core.Part):
             if s.late == 1: warnings.warn(f"contact: a node moved {m[0]:.3f} mm between two looks, more than the search allows ({half} mm); a contact may have started late")
         fast = max(2 * m[1], m[2]) + 1e-30                                  # twice the largest relative speed now, at least the largest speed itself
         s.left = (half - m[0]) / fast
-        if s.left < max(5 * dt, 0.1 * half / fast): s.search(st); s.left = half / fast
-        s.wait = 1000
+        if s.left < max(5 * dt, 0.25 * half / fast): s.search(st); s.left = half / fast
+        s.wait = 40                                                         # nodes can speed up: never trust a look for longer than 40 steps
 
     def forces(s, st, t, dt):
         if not s.on: return
