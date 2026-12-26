@@ -104,8 +104,10 @@ class Part:
 
 
 class Sim:
-    def __init__(s, st, parts, cfl=0.9, dtmin=0.0, dtmax=None, kevery=1):
-        s.st, s.parts, s.cfl, s.dtmin, s.dtmax, s.kevery = st, parts, cfl, dtmin, dtmax, kevery
+    def __init__(s, st, parts, cfl=0.9, dtmin=0.0, dtmax=None, kevery=1, ahead=0):
+        """ahead: while added mass holds the step within 0.2 % of dtmin, take exactly dtmin and read the smallest step back only every `ahead` steps.
+        The host can then queue steps while the card works, so a busy PC no longer leaves the card idle. 0: read it every step."""
+        s.st, s.parts, s.cfl, s.dtmin, s.dtmax, s.kevery, s.ahead, s.blind, s.fresh = st, parts, cfl, dtmin, dtmax, kevery, ahead, 0, True
         s.K = _kernels(st.real); s._lim = st.zeros(2, wp.float64); s.log = []       # smallest nodal step / cfl, mass added so far
         for p in parts: p.mass(st)
         for p in parts: p.link(st)
@@ -134,11 +136,14 @@ class Sim:
     def pick_dt(s):
         """Largest step the nodal masses and stiffnesses allow; below dtmin, mass is added instead (as /DT/NODA/CST does)."""
         st, K, R = s.st, s.K, s.st.real
-        dt2 = R((s.dtmin / s.cfl) ** 2 if s.dtmin > 0 else 0.0); s._lim[:1].fill_(1e30)
+        dt2 = R((s.dtmin / s.cfl) ** 2 if s.dtmin > 0 else 0.0)
+        if s.fresh: s._lim[:1].fill_(1e30); s.fresh = False                             # smallest since the last look
         wp.launch(K.limit_move, st.nn, [st.m, st.k, st.mi, s._lim, s.count, dt2], device=st.device)
         if len(s.turns): wp.launch(K.limit_turn, len(s.turns), [s.turns, st.j, st.kr, st.ji, s._lim, dt2], device=st.device)
-        q = s._lim.numpy(); st.added = float(q[1]); dt = s.cfl * float(q[0])
+        if s.blind > 0: s.blind -= 1; return
+        q = s._lim.numpy(); s.fresh = True; st.added = float(q[1]); dt = s.cfl * float(q[0])
         st.dt = min(dt, s.dtmax or 1e30, 1.05 * st.dt if st.dt else 1e30)
+        if s.ahead and s.dtmin * (1 - 1e-9) <= st.dt <= 1.002 * s.dtmin: st.dt = s.dtmin; s.blind = s.ahead - 1
 
     def run(s, tend, every=None, progress=None):
         nxt = s.st.t
