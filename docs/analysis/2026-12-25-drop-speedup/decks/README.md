@@ -47,6 +47,8 @@ A solid block flying at such an edge, OpenCourant (`python solver/tests/test_edg
 | 1.3 | straight at the edge | 0.50 mm | 1.29 mm |
 | 0.6 | sliding along it at 800 mm/s while closing at 500 mm/s, no friction | 0.48 mm, with a false sideways impulse as large as the pressing one | 0.59 mm, sideways 2 % |
 
+`Gap_max` has to be smaller than the smallest real gap at the edge. Today's pack has its edge 0.001 mm off the cup: there 0.01 still catches falsely when the edge slides past (58 N in a small test), 0.0005 does not.
+
 Three more rules for the edge:
 * Leave at least 0.02 mm between the board's edge and any part that would start level with it (the lid's underside at z 78.75): two edges at exactly the same height push each other sideways.
 * Check a finished deck by its forces: the board's edge must not touch the cup before it has used up the real air (flat pack: 0.58 mm to the ribs at rest, about 1.3 mm towards the back).
