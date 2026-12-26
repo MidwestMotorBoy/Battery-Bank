@@ -308,7 +308,7 @@ def _make(real):
             for k in range(6):
                 x = U[4 + k] * R(CM); y = W[4 + k] * R(CM); i = EI[k]; j = EJ[k]
                 bu[i] += x; bu[j] += x; bv[i] += y; bv[j] += y
-            fo = mat103(); ts = mat43(); ene = vec4(); sk = R(0.0)
+            fo = mat103(); ts = mat43(); ene = vec4(); sk = R(0.0); top = R(0.0)
             I = wp.identity(n=3, dtype=real); q = mat33(); fac = R(0.0); dm = R(0.0); wm = vec3()
             if LAW == 70: q = Qe[e]
             else:
@@ -333,7 +333,7 @@ def _make(real):
                 if LAW == 2 and o_ > 0:
                     z = fR[o_ - 1]; z[4 + g] = wp.max(z[4 + g] * (R(1.0) - dt * (d[0] + d[1] + d[2])), R(1e-6)); fR[o_ - 1] = z; dJ = R(1.0) / z[4 + g] - R(1.0); V1 = V0 * z[g] * z[4 + g]
                 s, de, rc = point(4 * e + g, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, d, w, et, dJ, V1, dt)
-                ene += de; sk += rc * (V0 / V1)
+                ene += de; sk += rc * (V0 / V1); top = wp.max(top, rc / V1)
                 P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(Fi) @ GT) * (V1 * (R(1.0) + dJ))
                 t1 = vec3(P[0, 0], P[1, 0], P[2, 0]); t2 = vec3(P[0, 1], P[1, 1], P[2, 1]); t3 = vec3(P[0, 2], P[1, 2], P[2, 2]); tt = -(t1 + t2 + t3)
                 ts[0] += tt; ts[1] += t1; ts[2] += t2; ts[3] += t3
@@ -350,7 +350,7 @@ def _make(real):
                 gr = G
                 if LAW == 2: gr = G @ inv(Fc)
                 dd, big, pl = shape_rate(gr, m[GF])
-                if m[RHO] * Ve[e] < del2 * sk * dd: of[e] = -1; wp.atomic_add(fc, 1, 1); return
+                if m[RHO] < del2 * top * dd: of[e] = -1; wp.atomic_add(fc, 1, 1); return
                 if cond == 1:
                     kc = R(0.5) * sk * dd
                     for i in range(4): kn[n[i]] += kc
