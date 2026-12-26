@@ -63,7 +63,7 @@ class Drop:
     def kinetic(s):
         st, L = s.st, lambda k, n, a: wp.launch(k, n, a, device=s.st.device)
         s.e.zero_(); L(s.K.move_energy, st.nn, [st.m, st.v, s.skip, s.e]); L(s.K.spin_energy, st.nn, [st.j, st.w, s.e])
-        if s.solids.ncond: L(s.K.mid_energy, len(s.solids.mid), [s.solids.mid_index, st.m, s.solids.vrel, s.e])
+        if s.solids.ncond: L(s.K.mid_energy, len(s.solids.mid), [s.solids.midw, st.m, s.solids.vrel, s.e])
         return float(s.e.numpy()[0])
 
     def record(s, slow):
@@ -71,7 +71,7 @@ class Drop:
         st = s.st; s.pv.zero_(); wp.launch(s.K.means, len(s.pw[0]), [*s.pw, st.v, s.pv], device=st.device)
         r = {"t": st.t, "added": st.added / st.mass0, "part_v": s.pv.numpy().ravel().copy(), "dt": st.dt, "steps": st.n}
         if s.d.rwall: f = s.floor.record(st, st.t); r["floor_p"] = -(f["floor_impulse"] + f["floor_impulse_t"])
-        if s.d.type24: c = s.contact.record(st, st.t); r["contact_p"] = np.concatenate([c[f"PN{i}"] + c[f"PT{i}"] for i in s.contact.ids])
+        if s.d.type24: c = s.contact.record(st, st.t); r["contact_p"] = np.concatenate([c[f"PN{i}"] + c[f"PF{i}"] for i in s.contact.ids])
         if s.d.springs: r["spring_f"] = s.springs.record(st, st.t)["spring_f"].copy()
         E = {}
         for p in s.sim.parts: E.update({f"{p.name}_{k}": v for k, v in p.energy(st).items()})
