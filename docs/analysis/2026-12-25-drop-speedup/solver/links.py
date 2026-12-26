@@ -419,12 +419,12 @@ class _Bodies(_Link):
 
     def up(s, st, l, ch):
         if s.s_ids[l] is None: return
-        wp.launch(s.K.body_gather, len(s.s_ids[l]), [s.s_ids[l], s.a_node, s.a_body, s.a_master, s.r0, s.q, ch.rot, st.f, st.mo, st.k, st.kr, s.fs, int(st.want_k)], device=st.device)
+        core.launch(s.K.body_gather, len(s.s_ids[l]), [s.s_ids[l], s.a_node, s.a_body, s.a_master, s.r0, s.q, ch.rot, st.f, st.mo, st.k, st.kr, s.fs, int(st.want_k)], st.device)
 
     def down(s, st, l, ch):
         if s.s_ids[l] is None: return
-        wp.launch(s.K.body_turn, len(s.b_ids[l]), [s.b_ids[l], s.a_master, st.w, s.q, s.qp, D(st.dt)], device=st.device)
-        wp.launch(s.K.body_scatter, len(s.s_ids[l]), [s.s_ids[l], s.a_node, s.a_body, s.a_master, s.r0, s.q, s.qp, ch.rot, st.v, st.w, D(st.dt)], device=st.device)
+        core.launch(s.K.body_turn, len(s.b_ids[l]), [s.b_ids[l], s.a_master, st.w, s.q, s.qp, D(st.dt)], st.device)
+        core.launch(s.K.body_scatter, len(s.s_ids[l]), [s.s_ids[l], s.a_node, s.a_body, s.a_master, s.r0, s.q, s.qp, ch.rot, st.v, st.w, D(st.dt)], st.device)
 
 
 class Rbe2(_Bodies):
@@ -489,11 +489,11 @@ class Rbody(_Bodies):
 
     def up(s, st, l, ch):
         super().up(st, l, ch)
-        if s.b_ids[l] is not None: wp.launch(s.K.keep_spin, len(s.b_ids[l]), [s.b_ids[l], s.a_master, st.w, s.wold, st.f, st.mo, s.fb, s.mb], device=st.device)
+        if s.b_ids[l] is not None: core.launch(s.K.keep_spin, len(s.b_ids[l]), [s.b_ids[l], s.a_master, st.w, s.wold, st.f, st.mo, s.fb, s.mb], st.device)
 
     def down(s, st, l, ch):
         if s.b_ids[l] is None: return
-        wp.launch(s.K.rbody_spin, len(s.b_ids[l]), [s.b_ids[l], s.a_master, s.q, s.J0, s.j0, s.wd, s.wold, st.j, st.w, st.mo, D(ch.dtp), D(st.dtv), D(st.dt)], device=st.device)
+        core.launch(s.K.rbody_spin, len(s.b_ids[l]), [s.b_ids[l], s.a_master, s.q, s.J0, s.j0, s.wd, s.wold, st.j, st.w, st.mo, D(ch.dtp), D(st.dtv), D(st.dt)], st.device)
         super().down(st, l, ch)
 
     def record(s, st, t):
@@ -547,11 +547,11 @@ class Rbe3(_Link):
 
     def up(s, st, l, ch):
         if s.r_ids[l] is None: return
-        wp.launch(s.K.rbe3_gather, len(s.r_ids[l]), [s.r_ids[l], s.a_ref, s.a_ptr, s.a_node, s.a_wt, ch.rot, st.x0, st.u, st.f, st.mo, st.k, st.kr, s.fs, s.ms, int(st.want_k)], device=st.device)
+        core.launch(s.K.rbe3_gather, len(s.r_ids[l]), [s.r_ids[l], s.a_ref, s.a_ptr, s.a_node, s.a_wt, ch.rot, st.x0, st.u, st.f, st.mo, st.k, st.kr, s.fs, s.ms, int(st.want_k)], st.device)
 
     def down(s, st, l, ch):
         if s.r_ids[l] is None: return
-        wp.launch(s.K.rbe3_scatter, len(s.r_ids[l]), [s.r_ids[l], s.a_ref, s.a_ptr, s.a_node, s.a_wt, ch.rot, st.x0, st.u, st.v, st.w, st.real(st.dt)], device=st.device)
+        core.launch(s.K.rbe3_scatter, len(s.r_ids[l]), [s.r_ids[l], s.a_ref, s.a_ptr, s.a_node, s.a_wt, ch.rot, st.x0, st.u, st.v, st.w, st.real(st.dt)], st.device)
 
     def record(s, st, t):
         if not s.work: return {}
@@ -792,19 +792,19 @@ class Tied(_Link):
             har = np.where(bad, 0, 1 / (1 / np.where(ms > 0, ms, 1) + (q / np.where(M > 0, M, 1)).sum(1))); n = s.np_; s.Kpen = K
             s.p = NS(node=i(p.node.astype(np.int32)), mas=st.arr(p.mas.astype(np.int32), wp.vec4i), h=st.arr(p.h, T.vec4), kind=i(p.kind.astype(np.int32)), K=st.arr(K, st.real), C=st.arr(p.visc * np.sqrt(2 * K * har), st.real),
                      visc=st.arr(p.visc, st.real), d0=st.zeros(n, T.vec3), fs=st.zeros(n, T.vec3), e=st.zeros(n, st.real), work=st.zeros(n, D))
-            wp.launch(s.K.pen_first, n, [s.p.node, s.p.mas, s.p.h, st.x0, st.u, s.p.d0], device=st.device)
+            core.launch(s.K.pen_first, n, [s.p.node, s.p.mas, s.p.h, st.x0, st.u, s.p.d0], st.device)
 
     def forces(s, st, t, dt):
         if not s.np_: return
-        p = s.p; wp.launch(s.K.pen_force, s.np_, [p.node, p.mas, p.h, p.kind, p.K, p.C, p.visc, p.d0, st.x0, st.u, st.v, st.f, st.k, p.fs, p.e, p.work, st.real(dt), int(st.want_k)], device=st.device)
+        p = s.p; core.launch(s.K.pen_force, s.np_, [p.node, p.mas, p.h, p.kind, p.K, p.C, p.visc, p.d0, st.x0, st.u, st.v, st.f, st.k, p.fs, p.e, p.work, st.real(dt), int(st.want_k)], st.device)
 
     def up(s, st, l, ch):
         if s.t_ids[l] is None: return
-        wp.launch(s.K.tie_gather, len(s.t_ids[l]), [s.t_ids[l], s.a_node, s.a_mas, s.a_h, s.a_kind, ch.rot, st.x0, st.u, st.f, st.mo, st.k, st.kr, s.fs, int(st.want_k)], device=st.device)
+        core.launch(s.K.tie_gather, len(s.t_ids[l]), [s.t_ids[l], s.a_node, s.a_mas, s.a_h, s.a_kind, ch.rot, st.x0, st.u, st.f, st.mo, st.k, st.kr, s.fs, int(st.want_k)], st.device)
 
     def down(s, st, l, ch):
         if s.t_ids[l] is None: return
-        wp.launch(s.K.tie_scatter, len(s.t_ids[l]), [s.t_ids[l], s.a_node, s.a_mas, s.a_h, s.a_kind, ch.rot, st.x0, st.u, st.v, st.w, st.real(st.dt)], device=st.device)
+        core.launch(s.K.tie_scatter, len(s.t_ids[l]), [s.t_ids[l], s.a_node, s.a_mas, s.a_h, s.a_kind, ch.rot, st.x0, st.u, st.v, st.w, st.real(st.dt)], st.device)
 
     def energy(s, st):
         if not s.np_: return {}

@@ -6,6 +6,32 @@ wp.config.quiet = True
 wp.config.enable_backward = False       # no gradients: halves the code to compile
 wp.init()
 _types = {}
+# Speed-ups that change no result, each can be switched off (run.py --plain NAMES) to see on the card what it is worth: bench.py --deck.
+#   guard   contact: a step only handles the slots that can close before the next look (contact.py)
+#   faces   contact: normals only of the faces those slots can meet
+#   sample  contact: common motion of the surface nodes from about 6,000 of them; the largest motion against it still from all
+#   blocks  small launches in small blocks of threads: 9,000 shells in blocks of 256 keep only 35 of the 128 processors of a 4090 busy
+#   sums    sums over all nodes or elements for the records: every thread adds up a stretch of its own first (atomic adds to one place queue up)
+FAST = dict(guard=True, faces=True, sample=True, blocks=True, sums=True)
+_cuda = {}
+
+
+def is_cuda(device):
+    if device not in _cuda: _cuda[device] = wp.get_device(device).is_cuda
+    return _cuda[device]
+
+
+def launch(kernel, n, args, device, block=None):
+    """wp.launch with a block size that spreads a small launch over the whole card. block: fixed size, for a kernel whose n changes (each size is compiled anew)."""
+    if FAST["blocks"] and is_cuda(device):
+        b = block or (32 if n <= 8192 else 64 if n <= 32768 else 128 if n <= 65536 else 256)
+        if b < 256: return wp.launch(kernel, n, args, device=device, block_dim=b)
+    return wp.launch(kernel, n, args, device=device)
+
+
+def stretch(device, n):
+    """(threads, entries each thread adds up) for a sum over n entries. One entry each on the CPU: nothing queues there and the order of the sum stays."""
+    c = 256 if FAST["sums"] and is_cuda(device) else 1; return (n + c - 1) // c, c
 
 
 def types(real):
@@ -130,7 +156,7 @@ class Sim:
         for p in s.parts: p.accel(st, st.t, st.dt)
         if s.moves is None: L(K.velocity, [st.f, st.mi, st.v, R(st.dtv)])
         for at, a in ((s.moves, [st.f, st.mi, st.v]), (s.turns, [st.mo, st.ji, st.w])):
-            if at is not None and len(at): wp.launch(K.some, len(at), [at, *a, R(st.dtv)], device=st.device)
+            if at is not None and len(at): launch(K.some, len(at), [at, *a, R(st.dtv)], st.device)
         for p in s.parts: p.scatter(st, st.t, st.dt)
         L(K.position, [st.u, st.uc, st.v, R(st.dt)])
         st.t += st.dt; st.n += 1
@@ -141,7 +167,7 @@ class Sim:
         dt2 = R((s.dtmin / s.cfl) ** 2 if s.dtmin > 0 else 0.0)
         if s.fresh: s._lim[:1].fill_(1e30); s.fresh = False                             # smallest since the last look
         wp.launch(K.limit_move, st.nn, [st.m, st.k, st.mi, s._lim, s.count, dt2], device=st.device)
-        if len(s.turns): wp.launch(K.limit_turn, len(s.turns), [s.turns, st.j, st.kr, st.ji, s._lim, dt2], device=st.device)
+        if len(s.turns): launch(K.limit_turn, len(s.turns), [s.turns, st.j, st.kr, st.ji, s._lim, dt2], st.device)
         if s.blind > 0: s.blind -= 1; return
         q = s._lim.numpy(); s.fresh = True; st.added = float(q[1]); dt = s.cfl * float(q[0])
         st.dt = min(dt, s.dtmax or 1e30, 1.1 * st.dt if st.dt else 1e30)          # resol.F: at most 10 % longer than the last

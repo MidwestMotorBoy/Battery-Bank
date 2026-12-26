@@ -21,8 +21,13 @@ def _kernels(real):
     T = core.types(real); vec3 = T.vec3; f8 = wp.float64
 
     @wp.kernel(module="unique")
-    def means(node: wp.array(dtype=wp.int32), col: wp.array(dtype=wp.int32), w: wp.array(dtype=f8), v: wp.array(dtype=vec3), out: wp.array(dtype=wp.vec3d)):
-        i = wp.tid(); a = v[node[i]]; out[col[i]] += wp.vec3d(f8(a[0]), f8(a[1]), f8(a[2])) * w[i]
+    def means(node: wp.array(dtype=wp.int32), col: wp.array(dtype=wp.int32), w: wp.array(dtype=f8), v: wp.array(dtype=vec3), n: int, c: int, out: wp.array(dtype=wp.vec3d)):
+        # in this and the sums below a thread first adds up c entries of its own (core.stretch), here as long as they are of one part
+        b = wp.tid() * c; r = col[b]; q = wp.vec3d()
+        for i in range(b, wp.min(b + c, n)):
+            if col[i] != r: out[r] += q; q = wp.vec3d(); r = col[i]
+            a = v[node[i]]; q += wp.vec3d(f8(a[0]), f8(a[1]), f8(a[2])) * w[i]
+        out[r] += q
 
     @wp.kernel(module="unique")
     def fastest(v: wp.array(dtype=vec3), skip: wp.array(dtype=wp.uint8), out: wp.array(dtype=f8)):
@@ -39,13 +44,17 @@ def _kernels(real):
         if j[i] > real(0.0): wp.atomic_add(out, 0, f8(real(0.5) * j[i] * wp.dot(w[i], w[i])))
 
     @wp.kernel(module="unique")
-    def move_energy(m: wp.array(dtype=real), v: wp.array(dtype=vec3), skip: wp.array(dtype=wp.uint8), out: wp.array(dtype=f8)):
-        i = wp.tid()
-        if skip[i] == wp.uint8(0): wp.atomic_add(out, 0, f8(real(0.5) * m[i] * wp.dot(v[i], v[i])))
+    def move_energy(m: wp.array(dtype=real), v: wp.array(dtype=vec3), skip: wp.array(dtype=wp.uint8), n: int, c: int, out: wp.array(dtype=f8)):
+        b = wp.tid() * c; q = f8(0.0)
+        for i in range(b, wp.min(b + c, n)):
+            if skip[i] == wp.uint8(0): q += f8(real(0.5) * m[i] * wp.dot(v[i], v[i]))
+        wp.atomic_add(out, 0, q)
 
     @wp.kernel(module="unique")
-    def mid_energy(mid: wp.array(dtype=wp.int32), m: wp.array(dtype=real), r: wp.array(dtype=vec3), out: wp.array(dtype=f8)):
-        i = wp.tid(); wp.atomic_add(out, 0, f8(real(0.5) * m[mid[i]] * wp.dot(r[i], r[i])))
+    def mid_energy(mid: wp.array(dtype=wp.int32), m: wp.array(dtype=real), r: wp.array(dtype=vec3), n: int, c: int, out: wp.array(dtype=f8)):
+        b = wp.tid() * c; q = f8(0.0)
+        for i in range(b, wp.min(b + c, n)): q += f8(real(0.5) * m[mid[i]] * wp.dot(r[i], r[i]))
+        wp.atomic_add(out, 0, q)
     _k[real] = NS(means=means, pick=pick, fastest=fastest, spin_energy=spin_energy, move_energy=move_energy, mid_energy=mid_energy)
     return _k[real]
 
@@ -69,14 +78,15 @@ class Drop:
         s.frames = None; s.ended = "running"; s.about = {}; s.skip = A(np.asarray(getattr(st, "is_mid", np.zeros(st.nn, bool))).astype(np.uint8), wp.uint8); s.log = []; s.seen = -1; s.named = 0
 
     def kinetic(s):
-        st, L = s.st, lambda k, n, a: wp.launch(k, n, a, device=s.st.device)
-        s.e.zero_(); s.er.zero_(); L(s.K.move_energy, st.nn, [st.m, st.v, s.skip, s.e]); L(s.K.spin_energy, st.nn, [st.j, st.w, s.er])
-        if s.solids.ncond: L(s.K.mid_energy, len(s.solids.mid), [s.solids.midw, st.m, s.solids.vrel, s.e])
+        st = s.st
+        def L(k, n, *a): m, c = core.stretch(st.device, n); wp.launch(k, m, [*a, n, c, s.e], device=st.device)
+        s.e.zero_(); s.er.zero_(); L(s.K.move_energy, st.nn, st.m, st.v, s.skip); wp.launch(s.K.spin_energy, st.nn, [st.j, st.w, s.er], device=st.device)
+        if s.solids.ncond: L(s.K.mid_energy, len(s.solids.mid), s.solids.midw, st.m, s.solids.vrel)
         return float(s.e.numpy()[0]), float(s.er.numpy()[0])
 
     def record(s, slow):
         """One record in the names of report.py. slow: also the board strain and the watched nodes."""
-        st = s.st; s.pv.zero_(); wp.launch(s.K.means, len(s.pw[0]), [*s.pw, st.v, s.pv], device=st.device)
+        st = s.st; s.pv.zero_(); n = len(s.pw[0]); m, c = core.stretch(st.device, n); wp.launch(s.K.means, m, [*s.pw, st.v, n, c, s.pv], device=st.device)
         r = {"t": st.t, "added": st.added / st.mass0, "part_v": s.pv.numpy().ravel().copy(), "dt": st.dt, "steps": st.n}
         if s.d.rwall: f = s.floor.record(st, st.t); r["floor_n"] = f["floor_impulse"].copy(); r["floor_p"] = -(f["floor_impulse"] + f["floor_impulse_t"])
         if s.d.type24: c = s.contact.record(st, st.t); r["contact_n"] = np.concatenate([c[f"PN{i}"] for i in s.contact.ids]); r["contact_p"] = r["contact_n"] + np.concatenate([c[f"PF{i}"] for i in s.contact.ids])
@@ -176,10 +186,14 @@ class Drop:
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); a = p.add_argument
     a("deck"); a("out"); a("--device", default="cuda:0" if wp.is_cuda_available() else "cpu"); a("--real", type=int, default=64); a("--elements", type=int, choices=(32, 64), help="precision inside the solid elements, default: --real"); a("--ahead", type=int, default=0, help="steps between two looks at the step length while added mass holds it at the target, see core.Sim"); a("--tend", type=float); a("--cfl", type=float); a("--kevery", type=int, default=1)
-    a("--margin", type=float, default=0.12); a("--mode", default="condensed"); a("--dtmin", type=float); a("--ref"); a("--seal"); a("--noise", type=float, default=0.0); a("--seed", type=int, default=1); a("--profile", type=int, default=0); a("--warm", type=int, default=200); a("--wall", type=float); a("--say", type=float, default=2e-5); a("--no-failure", action="store_true", help="leave out the /FAIL cards"); a("--squeeze", type=float, default=solids.SQUEEZE, help="see solids.py, 0: step length as OpenCourant takes it, not safe with squeezed elements")
+    a("--margin", type=float, default=0.12); a("--mode", default="condensed"); a("--dtmin", type=float); a("--ref"); a("--seal"); a("--noise", type=float, default=0.0); a("--seed", type=int, default=1); a("--profile", type=int, default=0); a("--warm", type=int, default=200); a("--wall", type=float); a("--say", type=float, default=2e-5); a("--plain", nargs="?", const="all", default="", metavar="NAMES", help="switch speed-ups off that change no result, all or a list such as guard,faces (names: core.FAST)"); a("--no-failure", action="store_true", help="leave out the /FAIL cards"); a("--squeeze", type=float, default=solids.SQUEEZE, help="see solids.py, 0: step length as OpenCourant takes it, not safe with squeezed elements")
     a("--frames", metavar="FOLDER", help="write OpenCourant's animation files, time history and listing there (frames.py)"); a("--every", type=float, help="seconds between frames, default /ANIM/DT of the deck")
     a("--early-stop", type=float, nargs="?", const=0.6e-3, metavar="HOLD", help="end the run once the pack has turned round and no watched peak has grown for HOLD seconds (0.6e-3); rule in stop.py. Off by default")
-    o = p.parse_args(); o.out += "" if o.out.endswith(".npz") else ".npz"; t = time.time(); d = deckmod.read(o.deck); X0 = d.X; pi = list(report.watch_nodes(d)); d.X = X0 + (np.random.default_rng(o.seed).uniform(-o.noise, o.noise, X0.shape) if o.noise else 0); print(f"read {len(d.X)} nodes, {len(d.t10)} TETRA10, {len(d.t4)} TETRA4, {len(d.sh4)} shells in {time.time() - t:.1f} s", flush=True)
+    o = p.parse_args()
+    for k in list(core.FAST) if o.plain == "all" else filter(None, o.plain.split(",")):
+        if k not in core.FAST: p.error(f"--plain {k}: choose from {', '.join(core.FAST)}")
+        core.FAST[k] = False
+    o.out += "" if o.out.endswith(".npz") else ".npz"; t = time.time(); d = deckmod.read(o.deck); X0 = d.X; pi = list(report.watch_nodes(d)); d.X = X0 + (np.random.default_rng(o.seed).uniform(-o.noise, o.noise, X0.shape) if o.noise else 0); print(f"read {len(d.X)} nodes, {len(d.t10)} TETRA10, {len(d.t4)} TETRA4, {len(d.sh4)} shells in {time.time() - t:.1f} s", flush=True)
     ref = report.history(d, o.ref) if o.ref else None; pr = ref.get("th_node_ids", np.zeros(0, int)) if ref else np.zeros(0, int); ix = {int(n): i for i, n in enumerate(d.nid)} if len(pr) else {}
     pi += [ix[int(n)] for n in pr]                                       # the pairs of the unmoved deck, so both histories are compared at the same places
     if o.seal:
