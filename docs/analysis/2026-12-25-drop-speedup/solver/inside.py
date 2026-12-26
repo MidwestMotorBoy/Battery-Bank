@@ -2,7 +2,8 @@
 
     python inside.py DECK_0000.rad [LISTING_0000.out]
 
-"inside" is what the starter marks: ignored until it has come out. "engine" are the further ones that the first step marks (not in any listing); "touching" (less than 1e-8 mm off the face) pushes from the first step. The listing says "THERE ARE n INITIAL PENETRATIONS IN THIS INTERFACE" for each contact that has any."""
+"inside" is what the starter marks: ignored until it has come out. "engine" are the further ones that the first step marks (not in any listing); "touching" (less than 1e-8 mm off the face) pushes from the first step. The listing leaves out a marked node
+that also lies exactly on a later face (its depth is overwritten with 0, ICONT_I in i24pen3 is not), so it can show fewer than ours. It says "THERE ARE n INITIAL PENETRATIONS IN THIS INTERFACE" for each contact that has any."""
 import re, sys
 import numpy as np, warp as wp
 import core, deck

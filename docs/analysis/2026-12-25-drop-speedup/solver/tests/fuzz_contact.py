@@ -108,11 +108,11 @@ def replay(path, show=3, real=wp.float64):
     key = q.sn.astype(np.int64) * 1000 + q.sk; o = np.argsort(key); a, b = np.searchsorted(c[:, 0], x[:, 0], "left"), np.searchsorted(c[:, 0], x[:, 0], "right"); by = np.argsort(d.nid); nid = np.asarray(d.nid)
     for s in range(len(x)):
         st.u.assign((X[s] - X[0]).astype(st.T.np)); st.v.assign(V[s].astype(st.T.np)); st.m.assign(M[s].astype(st.T.np)); st.f.zero_(); st.want_k = False; k.forces(st, x[s, 0], x[s, 1])
-        if s == 0: continue
         if np.abs(V[s]).max() > 2e5: print(f"  OpenCourant itself blows up at {x[s, 0] * 1e6:.1f} us"); c = c[:a[s]]; break
         r = c[a[s]:b[s]]; kk = by[np.searchsorted(nid[by], r[:, 2].astype(int))] * 1000 + r[:, 1].astype(int) - 1; j = o[np.searchsorted(key[o], kk)]
-        F, P, G = np.zeros((k.ns, 6)), np.zeros(k.ns), k.face.numpy(); np.add.at(F, j, np.c_[-r[:, 13:16] * r[:, 9:10], -r[:, 10:13]]); np.maximum.at(P, j, r[:, 7]); many = np.bincount(j, minlength=k.ns) > 1
+        F, P, G = np.zeros((k.ns, 6)), np.zeros(k.ns), k.face.numpy().copy(); np.add.at(F, j, np.c_[-r[:, 13:16] * r[:, 9:10], -r[:, 10:13]]); np.maximum.at(P, j, r[:, 7]); many = np.bincount(j, minlength=k.ns) > 1
         e = np.abs(F - np.c_[k.fn.numpy(), k.fr.numpy()] * (G >= 0)[:, None]); e[many, 3:] = 0; e = e.max(1); big = np.abs(F[:, :3]).max(initial=0)     # several faces in the first step: their friction is not kept one by one
+        if s == 0: e[:] = 0; G[:] = -1; P[:] = 0                             # the first step only gives forces, no history: compared at the nodes below
         for n in np.flatnonzero((e > 1e-6 * big + 1e-9) | (((G >= 0) != (P > 0)) & (np.where(G >= 0, k.pen.numpy(), P) > 1.1e-15))):
             bad.append((s, int(nid[q.sn[n]]), k.ids[q.sk[n]], e[n], big))
             if n in seen or len(seen) >= show: continue
