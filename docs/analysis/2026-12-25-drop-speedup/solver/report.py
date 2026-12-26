@@ -175,18 +175,27 @@ def oc_history(d, folder, root=None, watch=None, board=71, frames=True):
 
 
 # ---------------------------------------------------------------- our solver's log
-def save_log(path, log, **const):
+def pack_log(log, **const):
     """log: list of dicts of floats and 1-D arrays (core.Sim.run). One array per name, first axis = record. A name that is missing from some
     records also gets '<name>@t', the times it has. const: arrays that do not change (part_ids, part_m, contact_ids, spring_ids, watch)."""
     out = {k: np.asarray(v) for k, v in const.items()}; t = np.array([r["t"] for r in log], float)
     for k in dict.fromkeys(k for r in log for k in r):
         i = [j for j, r in enumerate(log) if k in r]; a = np.array([np.asarray(log[j][k]) for j in i]); out[k] = a if k in ("t", "added") or k.startswith("E_") or a.dtype != np.float64 else a.astype(np.float32)
         if len(i) < len(log): out[k + "@t"] = t[i]
-    np.savez_compressed(path, **out)
+    return out
+
+
+def save_log(path, log, **const):
+    """pack_log into a file, by way of a second name, so a run that is killed in the middle leaves the last whole file."""
+    np.savez_compressed(path + ".part.npz", **pack_log(log, **const)); os.replace(path + ".part.npz", path)
 
 
 def load_log(path):
-    z = np.load(path); h = {k: z[k] for k in z.files}
+    z = np.load(path); return shape_log({k: z[k] for k in z.files})
+
+
+def shape_log(h):
+    """Turns the flattened vectors back into (record, item, 3)."""
     for k in ("floor_p", "part_v", "contact_p", "contact_n", "spring_f", "watch_u", "th_node_u"):
         if k in h: h[k] = h[k].astype(float).reshape((len(h[k]), 3) if k == "floor_p" else (len(h[k]), -1, 3))
     if "board_eps" in h: h["board_eps"] = h["board_eps"].reshape(len(h["board_eps"]), 2, -1)

@@ -90,18 +90,25 @@ class Drop:
                 if k.any(): r["board_eps"] = np.concatenate([np.abs(q.prin_upper[k]).max(1), np.abs(q.prin_lower[k]).max(1)])
         s.log.append(r); return r
 
-    def run(s, tend, fast=1e-6, slow=1e-5, say=2e-5, out=None, wall=None):
-        """Steps to tend. Stops early when a value is not finite, a node runs away or after `wall` seconds; `ended` says how it went."""
-        st, T0 = s.st, time.time(); i = j = k = 0
+    def run(s, tend, fast=1e-6, slow=1e-5, say=2e-5, out=None, wall=None, early=None):
+        """Steps to tend. Stops early when a value is not finite, a node runs away or after `wall` seconds; `ended` says how it went.
+        early: hold time of the rule in stop.py, which then may end the run once every peak is past."""
+        st, T0 = s.st, time.time(); i = j = k = 0; saved = T0; cost = 0.0; due = early or 0.0; pairs = report.seal_pairs(s.d) if early else None
         while True:
             t = st.t * (1 + 1e-9)
             if t >= i * fast or st.t >= tend:
                 r = s.record(t >= j * slow or st.t >= tend); i = int(t / fast) + 1
                 if t >= j * slow: j = int(t / slow) + 1
                 if not np.isfinite(r["part_v"]).all(): print("NOT FINITE at", st.t); s.ended = "not finite"; break
+                over = False
+                if early and "watch_u" in r and t >= due:
+                    import stop
+                    q = stop.check(report.shape_log(report.pack_log(s.log, **s.const())), s.d, early, tend, pairs); over = q.stop and st.t < tend; due = max(st.t + 5e-5, q.turn + early)
+                    if over: print(f"EARLY STOP at {st.t * 1e3:.4f} ms: the pack turned round at {q.turn * 1e3:.3f} ms and no watched peak has grown for {early * 1e3:.2f} ms", flush=True)
+                    elif st.t >= q.turn + early: print(f"  t {st.t * 1e3:.4f} ms: goes on, still changing: {', '.join(q.wait)}", flush=True)
                 if s.frames:
                     s.frames.th(r)
-                    if t >= s.frames.due * s.frames.every or st.t >= tend: s.frames.take(); s.frames.due = int(t / s.frames.every) + 1
+                    if t >= s.frames.due * s.frames.every or st.t >= tend or over: s.frames.take(); s.frames.due = int(t / s.frames.every) + 1
                 ev = s.solids.events()
                 for n, p, gone in ev[:20]: print(f"  t {st.t * 1e3:.4f} ms: element {n} of part {p} " + ("crushed, removed" if gone else "turned inside out, goes on at small strain"), flush=True)
                 if len(ev) > 20: print(f"  t {st.t * 1e3:.4f} ms: and {len(ev) - 20} more elements", flush=True)
@@ -109,11 +116,12 @@ class Drop:
                     s.fast.zero_(); wp.launch(s.K.fastest, st.nn, [st.v, s.skip, s.fast], device=st.device)
                     if s.fast.numpy()[0] > (100 * s.vmax) ** 2:
                         v = np.linalg.norm(st.v.numpy(), axis=1); n = int(np.argmax(v)); print(f"STOPPED at {st.t * 1e3:.4f} ms: node {s.d.nid[n]} at {np.round(st.X[n] + st.u.numpy()[n], 2)} runs away with {v[n] / 1e3:.0f} m/s", flush=True); s.ended = "runaway"; break
-                if t >= k * say or st.t >= tend:
+                if t >= k * say or st.t >= tend or over:
                     k = int(t / say) + 1; el = time.time() - T0; e = dict(zip(s.E_names, r["E_parts"]))
                     print(f"t {st.t * 1e3:.4f} ms  step {st.n}  dt {st.dt * 1e6:.4f} us  added {r['added'] * 100:.3f} %  Ekin {r['E_kin']:.1f}  " + "  ".join(f"{a} {b:.2f}" for a, b in e.items() if abs(b) > 1e-3) + f"  [{el:.0f} s, {el / max(st.n, 1) * 1e3:.2f} ms/step]", flush=True)
                     if s.frames: s.frames.say(r, e)
-                    if out: s.save(out)
+                    if out and time.time() - saved > max(20 * cost, 5): saved = time.time(); s.save(out); cost = time.time() - saved; saved += cost      # at most 5 % of the time
+                if over: s.ended = "early stop"; break
                 if st.t >= tend: s.ended = "normal"; break
                 if wall and time.time() - T0 > wall: s.ended = "wall time"; break
             s.sim.step()
@@ -123,8 +131,10 @@ class Drop:
         if out: s.save(out)
         return s.log
 
-    def save(s, path):
-        report.save_log(path, s.log, part_ids=s.part_ids, part_m=s.part_m, ended=np.array(s.ended), contact_ids=np.array(getattr(s.contact, "ids", [])), spring_ids=np.array([q.id for q in s.d.springs]), watch=s.watch, cell_pairs=np.array(s.gap.pairs), E_names=np.array(getattr(s, "E_names", [])))
+    def const(s):
+        return dict(part_ids=s.part_ids, part_m=s.part_m, ended=np.array(s.ended), contact_ids=np.array(getattr(s.contact, "ids", [])), spring_ids=np.array([q.id for q in s.d.springs]), watch=s.watch, cell_pairs=np.array(s.gap.pairs), E_names=np.array(getattr(s, "E_names", [])))
+
+    def save(s, path): report.save_log(path, s.log, **s.const())
 
     def profile(s, n):
         """Time of each part's hooks over n steps, with the device brought to rest after each call (so the sum is an upper bound)."""
@@ -161,6 +171,7 @@ if __name__ == "__main__":
     a("deck"); a("out"); a("--device", default="cuda:0" if wp.is_cuda_available() else "cpu"); a("--real", type=int, default=64); a("--tend", type=float); a("--cfl", type=float); a("--kevery", type=int, default=1)
     a("--margin", type=float, default=0.12); a("--mode", default="condensed"); a("--dtmin", type=float); a("--ref"); a("--seal"); a("--noise", type=float, default=0.0); a("--seed", type=int, default=1); a("--profile", type=int, default=0); a("--warm", type=int, default=200); a("--wall", type=float); a("--say", type=float, default=2e-5)
     a("--frames", metavar="FOLDER", help="write OpenCourant's animation files, time history and listing there (frames.py)"); a("--every", type=float, help="seconds between frames, default /ANIM/DT of the deck")
+    a("--early-stop", type=float, nargs="?", const=0.6e-3, metavar="HOLD", help="end the run once the pack has turned round and no watched peak has grown for HOLD seconds (0.6e-3); rule in stop.py. Off by default")
     o = p.parse_args(); o.out += "" if o.out.endswith(".npz") else ".npz"; t = time.time(); d = deckmod.read(o.deck); X0 = d.X; pi = list(report.watch_nodes(d)); d.X = X0 + (np.random.default_rng(o.seed).uniform(-o.noise, o.noise, X0.shape) if o.noise else 0); print(f"read {len(d.X)} nodes, {len(d.t10)} TETRA10, {len(d.t4)} TETRA4, {len(d.sh4)} shells in {time.time() - t:.1f} s", flush=True)
     ref = report.history(d, o.ref) if o.ref else None; pr = ref.get("th_node_ids", np.zeros(0, int)) if ref else np.zeros(0, int); ix = {int(n): i for i, n in enumerate(d.nid)} if len(pr) else {}
     pi += [ix[int(n)] for n in pr]                                       # the pairs of the unmoved deck, so both histories are compared at the same places
@@ -173,7 +184,7 @@ if __name__ == "__main__":
     if o.frames:
         from frames import Frames
         s.frames = Frames(s, o.frames, o.every)
-    s.run(o.tend or d.run.tend, out=o.out, wall=o.wall, say=o.say); print(f"{s.st.n} steps in {s.seconds:.1f} s = {s.seconds / s.st.n * 1e3:.3f} ms/step")
+    s.run(o.tend or d.run.tend, out=o.out, wall=o.wall, say=o.say, early=o.early_stop); print(f"{s.st.n} steps in {s.seconds:.1f} s = {s.seconds / s.st.n * 1e3:.3f} ms/step")
     d.X = X0
     if o.seal: print(report.seal_line(report.load_log(o.out), d, o.seal)[0])
     if ref:
