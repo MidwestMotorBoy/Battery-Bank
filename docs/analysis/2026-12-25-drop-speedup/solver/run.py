@@ -11,6 +11,7 @@ from shells import Shells
 from links import Rbe2, Rbody, Rbe3, Tied
 from loads import AddedMass, InitialVelocity, Held, PointLoads, Springs, Floor
 from contact import Contact
+from erosion import Erosion
 
 _k = {}
 
@@ -52,18 +53,19 @@ def _kernels(real):
 class Drop:
     """All parts of one deck, ready to step."""
 
-    def __init__(s, d, device="cpu", real=wp.float32, cfl=None, kevery=1, probes=(), board=71, margin=0.12, mode="condensed", dtmin=None):
+    def __init__(s, d, device="cpu", real=wp.float32, cfl=None, kevery=1, probes=(), board=71, margin=0.12, mode="condensed", dtmin=None, failure=True):
         s.d, s.board = d, board; s.st = st = core.State(d.X, real, device)
-        s.loads = PointLoads(d, st); s.floor = Floor(d, st); s.held = Held(d, st); s.solids = Solids(d, st, mode=mode); s.shells = Shells(d, st)
+        s.loads = PointLoads(d, st); s.floor = Floor(d, st); s.held = Held(d, st); s.solids = Solids(d, st, mode=mode, failure=failure); s.shells = Shells(d, st, failure=failure)
         s.springs = Springs(d, st); s.contact = Contact(d, st, margin=margin)
         s.links = [Rbe2(d, st), Rbody(d, st), Rbe3(d, st), Tied(d, st)]
-        parts = [AddedMass(d, st), InitialVelocity(d, st), s.loads, s.floor, s.held, s.solids, s.shells, s.springs, s.contact, *s.links, s.solids.late]
+        s.erosion = Erosion(d, st, s.solids, s.contact, s.links[3])
+        parts = [AddedMass(d, st), InitialVelocity(d, st), s.loads, s.floor, s.held, s.solids, s.shells, s.springs, s.contact, s.erosion, *s.links, s.solids.late]
         s.sim = core.Sim(st, parts, cfl=cfl or d.run.dtscale, dtmin=d.run.dtmin if dtmin is None else dtmin, kevery=kevery)
         s.K = _kernels(real); A = st.arr
         n, c, w, s.part_ids, s.part_m = report.part_weights(d); s.pw = [A(n.astype(np.int32), wp.int32), A(c.astype(np.int32), wp.int32), A(w, wp.float64)]
         s.pv = st.zeros(len(s.part_ids), wp.vec3d); s.watch = report.watch_nodes(d, extra=probes)
         s.wn = A(s.watch.astype(np.int32), wp.int32); s.wu = st.zeros(len(s.watch), st.T.vec3); s.e = st.zeros(1, wp.float64); s.fast = st.zeros(1, wp.float64); s.vmax = max([float(np.linalg.norm(q.v)) for q in d.inivel], default=0.0)
-        s.skip = A(np.asarray(getattr(st, "is_mid", np.zeros(st.nn, bool))).astype(np.uint8), wp.uint8); s.log = []
+        s.skip = A(np.asarray(getattr(st, "is_mid", np.zeros(st.nn, bool))).astype(np.uint8), wp.uint8); s.log = []; s.seen = -1; s.named = 0
 
     def kinetic(s):
         st, L = s.st, lambda k, n, a: wp.launch(k, n, a, device=s.st.device)
@@ -86,6 +88,9 @@ class Drop:
             if s.shells.n:
                 q = s.shells.surface_strain(); k = q.part == s.board
                 if k.any(): r["board_eps"] = np.concatenate([np.abs(q.prin_upper[k]).max(1), np.abs(q.prin_lower[k]).max(1)])
+        if s.erosion.on:
+            if s.erosion.looks != s.seen: s.seen = s.erosion.looks; q = s.erosion.by_part(); s.gone = np.array([q.get(int(p), (0, 0.0)) for p in s.solids.pids], float)
+            r["gone"], r["gone_mass"] = s.gone.T.copy()                                         # per part of gone_ids: elements removed so far and their mass, t
         s.log.append(r); return r
 
     def run(s, tend, fast=1e-6, slow=1e-5, say=2e-5, out=None, wall=None):
@@ -98,12 +103,13 @@ class Drop:
                 if t >= j * slow: j = int(t / slow) + 1
                 if not np.isfinite(r["part_v"]).all(): print("NOT FINITE at", st.t); break
                 ev = s.solids.events()
-                for n, p, gone in ev[:20]: print(f"  t {st.t * 1e3:.4f} ms: element {n} of part {p} " + ("crushed, removed" if gone else "turned inside out, goes on at small strain"), flush=True)
-                if len(ev) > 20: print(f"  t {st.t * 1e3:.4f} ms: and {len(ev) - 20} more elements", flush=True)
+                q = max(0, 40 - s.named); s.named += len(ev)                                        # the first 40 by name, after that only how many
+                for n, p, gone in ev[:q]: print(f"  t {st.t * 1e3:.4f} ms: element {n} of part {p} " + ("broken or crushed, removed" if gone else "turned inside out, goes on at small strain"), flush=True)
+                if len(ev) > q: print(f"  t {st.t * 1e3:.4f} ms: {len(ev) - q} more elements removed or at small strain, {s.named} so far", flush=True)
                 if s.vmax > 0:
-                    s.fast.zero_(); wp.launch(s.K.fastest, st.nn, [st.v, s.skip, s.fast], device=st.device)
+                    s.fast.zero_(); wp.launch(s.K.fastest, st.nn, [st.v, s.erosion.free if s.erosion.on else s.skip, s.fast], device=st.device)
                     if s.fast.numpy()[0] > (100 * s.vmax) ** 2:
-                        v = np.linalg.norm(st.v.numpy(), axis=1); n = int(np.argmax(v)); print(f"STOPPED at {st.t * 1e3:.4f} ms: node {s.d.nid[n]} at {np.round(st.X[n] + st.u.numpy()[n], 2)} runs away with {v[n] / 1e3:.0f} m/s", flush=True); break
+                        v = np.linalg.norm(st.v.numpy(), axis=1) * (s.erosion.free.numpy() == 0 if s.erosion.on else 1); n = int(np.argmax(v)); print(f"STOPPED at {st.t * 1e3:.4f} ms: node {s.d.nid[n]} at {np.round(st.X[n] + st.u.numpy()[n], 2)} runs away with {v[n] / 1e3:.0f} m/s", flush=True); break
                 if t >= k * say or st.t >= tend:
                     k = int(t / say) + 1; el = time.time() - T0; e = dict(zip(s.E_names, r["E_parts"]))
                     print(f"t {st.t * 1e3:.4f} ms  step {st.n}  dt {st.dt * 1e6:.4f} us  added {r['added'] * 100:.3f} %  Ekin {r['E_kin']:.1f}  " + "  ".join(f"{a} {b:.2f}" for a, b in e.items() if abs(b) > 1e-3) + f"  [{el:.0f} s, {el / max(st.n, 1) * 1e3:.2f} ms/step]", flush=True)
@@ -115,7 +121,8 @@ class Drop:
         return s.log
 
     def save(s, path):
-        report.save_log(path, s.log, part_ids=s.part_ids, part_m=s.part_m, contact_ids=np.array(getattr(s.contact, "ids", [])), spring_ids=np.array([q.id for q in s.d.springs]), watch=s.watch, E_names=np.array(getattr(s, "E_names", [])))
+        e = dict(zip(("gone_element", "gone_part", "gone_time", "gone_element_mass"), s.erosion.removed()), gone_ids=np.asarray(s.solids.pids)) if s.erosion.on else {}
+        report.save_log(path, s.log, **e, part_ids=s.part_ids, part_m=s.part_m, contact_ids=np.array(getattr(s.contact, "ids", [])), spring_ids=np.array([q.id for q in s.d.springs]), watch=s.watch, E_names=np.array(getattr(s, "E_names", [])))
 
     def profile(s, n):
         """Time of each part's hooks over n steps, with the device brought to rest after each call (so the sum is an upper bound)."""
@@ -150,13 +157,13 @@ class Drop:
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); a = p.add_argument
     a("deck"); a("out"); a("--device", default="cuda:0" if wp.is_cuda_available() else "cpu"); a("--real", type=int, default=64); a("--tend", type=float); a("--cfl", type=float); a("--kevery", type=int, default=1)
-    a("--margin", type=float, default=0.12); a("--mode", default="condensed"); a("--dtmin", type=float); a("--ref"); a("--seal"); a("--noise", type=float, default=0.0); a("--seed", type=int, default=1); a("--profile", type=int, default=0); a("--warm", type=int, default=200); a("--wall", type=float); a("--say", type=float, default=2e-5)
+    a("--margin", type=float, default=0.12); a("--mode", default="condensed"); a("--dtmin", type=float); a("--ref"); a("--seal"); a("--noise", type=float, default=0.0); a("--seed", type=int, default=1); a("--profile", type=int, default=0); a("--warm", type=int, default=200); a("--wall", type=float); a("--say", type=float, default=2e-5); a("--no-failure", action="store_true", help="leave out the /FAIL cards")
     o = p.parse_args(); o.out += "" if o.out.endswith(".npz") else ".npz"; t = time.time(); d = deckmod.read(o.deck); X0 = d.X; pi = list(report.watch_nodes(d)); d.X = X0 + (np.random.default_rng(o.seed).uniform(-o.noise, o.noise, X0.shape) if o.noise else 0); print(f"read {len(d.X)} nodes, {len(d.t10)} TETRA10, {len(d.t4)} TETRA4, {len(d.sh4)} shells in {time.time() - t:.1f} s", flush=True)
     ref = report.history(d, o.ref) if o.ref else None; pr = ref.get("th_node_ids", np.zeros(0, int)) if ref else np.zeros(0, int); ix = {int(n): i for i, n in enumerate(d.nid)} if len(pr) else {}
     pi += [ix[int(n)] for n in pr]                                       # the pairs of the unmoved deck, so both histories are compared at the same places
     if o.seal:
         import json; q = json.load(open(o.seal)); ia = {int(n): i for i, n in enumerate(d.nid)}; pi += [ia[int(n)] for k in ("lid", "cup") for r in q[k] for n in r]
-    t = time.time(); s = Drop(d, o.device, wp.float32 if o.real == 32 else wp.float64, o.cfl, o.kevery, probes=pi, margin=o.margin, mode=o.mode, dtmin=o.dtmin); print(f"set up in {time.time() - t:.1f} s, {o.device}, float{o.real}", flush=True)
+    t = time.time(); s = Drop(d, o.device, wp.float32 if o.real == 32 else wp.float64, o.cfl, o.kevery, probes=pi, margin=o.margin, mode=o.mode, dtmin=o.dtmin, failure=not o.no_failure); print(f"set up in {time.time() - t:.1f} s, {o.device}, float{o.real}", flush=True)
     if o.profile:
         for _ in range(o.warm): s.sim.step()
         s.profile(o.profile); sys.exit()

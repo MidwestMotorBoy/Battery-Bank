@@ -21,13 +21,19 @@ Copied from OpenCourant
               three Maxwell elements at every Gauss point (damping_range_solid.F90), scaled with the tangent ratio of the law, so it
               is done here with the solids' own parameters. loads.Damping is not needed for it. Its work is energy()["maxwell"];
               OpenCourant counts it in INTERNAL ENERGY for LAW70 but not for LAW2.
-  Crushed     an element whose own step falls below /DT/BRICK/DEL is removed for good (its mass stays on the nodes, its faces stay in
-              contact). When a Gauss point of a LAW2 element would turn inside out, the element goes on at small strain: with the
+  Crushed     an element whose own step falls below /DT/BRICK/DEL is removed for good (its mass stays on the nodes; erosion.py
+              takes its contact faces and ties away). When a Gauss point of a LAW2 element would turn inside out, the element goes on at small strain: with the
               shape of the step before, turned with it, and a density that follows the strain rate (s10deri3, s10mallb3, srho3).
               `events()` tells which elements.
+  Breaking    /FAIL/JOHNSON on LAW2 (fail_johnson.F, hm_read_fail_johnson.F): each Gauss point sums d(plastic strain) / failure strain,
+              which depends on triaxiality and strain rate. Ifail_so says what a point with damage 1 does: 1 (and 0) the element goes with its
+              first point; else it stays for good and the point keeps only its pressure (2), only compression (3) or nothing (4). An element
+              that goes fades: its stress is scaled with OFF = 0.8, 0.64, ... once per Gauss point and step, until OFF < 0.1 removes it (about
+              3 steps for a TETRA10, 11 for a TETRA4). Without a /FAIL card none of this code is compiled into the kernels.
   Mass, step  s10mass3.F, s10len3.F, s10cumu3.F, s4deri3.F. See `mode`.
 Simplified
-  Edges must be straight at the start (checked). No breaking: deck.fails is not used, `ignored_failure` tells if there was any.
+  Edges must be straight at the start (checked). /FAIL: only JOHNSON, only on LAW2, no D5; anything else raises. `failure=False` leaves the cards out
+  (`ignored_failure` tells if there were any).
   LAW70: one loading curve, no unloading curve, Iflag 4, no tension curve; anything else raises. LAW2: no VP 1 or 3 with C.
 
 mode="condensed" (OpenCourant Itetra10 = 2, about 2-3 times fewer steps)
@@ -69,6 +75,7 @@ A_, B_, N_, EPM, SGM, C_, EP0 = range(6, 13)
 E0, AA, ESM, EXPO, HYS, EMX, YEM, A1F, A2F, GG = range(6, 16)
 DGV, DAL, DBE = 20, 21, 24                        # sum of the Maxwell stiffness ratios, ratios, 1/tau
 YOUNG = 27
+D1_, D2_, D3_, D4_, FE0, FMIN, FSO = range(13, 20)         # /FAIL/JOHNSON of a LAW2 part (LAW70 uses 13 to 15 for itself)
 
 _cache = {}
 
@@ -78,7 +85,7 @@ def _make(real):
     T = core.types(real); R = real; vec3, mat33 = T.vec3, T.mat33
     vec6 = wp.types.vector(6, real); vec8 = wp.types.vector(8, real); vec4 = T.vec4; par_t = wp.types.vector(NPAR, real)
     mat37 = wp.types.matrix((3, 7), real); mat43 = wp.types.matrix((4, 3), real); mat103 = wp.types.matrix((10, 3), real)
-    idx10 = wp.types.vector(10, wp.int32); F64 = wp.float64; vec5d = wp.types.vector(5, F64)
+    idx10 = wp.types.vector(10, wp.int32); F64 = wp.float64; vec5d = wp.types.vector(5, F64); vec5 = wp.types.vector(5, real)
     NODE = wp.constant(wp.types.matrix((4, 4), wp.int32)(*[k for r in _NODE for k in r]))
     EI = wp.constant(wp.types.vector(6, wp.int32)(*[int(e[0]) for e in EDGES])); EJ = wp.constant(wp.types.vector(6, wp.int32)(*[int(e[1]) for e in EDGES]))
     a, b = 0.58541019662496845446, 0.13819660112501051518
@@ -168,6 +175,50 @@ def _make(real):
         return vec8(s[0], s[1], s[2], s[3], s[4], s[5], ep, p), vec6(s[0] - p, s[1] - p, s[2] - p, s[3], s[4], s[5]), de, q * dp, et
 
     @wp.func
+    def law2f(s8: vec8, d: vec6, w: vec3, dJ: real, dt: real, m: par_t, off: real, D: real):
+        # law2 with OFF (1 whole, 0 gone) and fail_johnson.F after it. Also returns OFF for the next point and the damage of this one
+        old = rot(vec6(s8[0], s8[1], s8[2], s8[3], s8[4], s8[5]), w); G = m[G_] * off
+        g1 = G * dt; g2 = R(2.0) * g1; tr = d[0] + d[1] + d[2]; dav = tr / R(3.0)
+        s = old + vec6(g2 * (d[0] - dav), g2 * (d[1] - dav), g2 * (d[2] - dav), g1 * d[3], g1 * d[4], g1 * d[5])
+        q = norm6(s) * R(1.224744871391589)
+        ep = s8[6]; epd = R(1.0); dp = R(0.0); et = R(1.0)
+        rate = wp.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2] + R(0.5) * (d[3] * d[3] + d[4] * d[4] + d[5] * d[5]))
+        if m[C_] > R(0.0): epd = R(1.0) + m[C_] * wp.max(R(0.0), wp.log(wp.max(rate, R(1e-15)) / m[EP0]))
+        if q > m[A_] * epd or ep > m[EPM] or q > m[SGM] * epd:
+            ak = m[A_]; qh = R(0.0)
+            if m[N_] == R(1.0):
+                ak = ak + m[B_] * ep; qh = m[B_] * epd
+            elif ep > R(0.0):
+                h = m[B_] * wp.pow(ep, m[N_]); ak = ak + h; qh = m[N_] * h / ep * epd
+            ak = ak * epd
+            if m[SGM] * epd < ak: ak = m[SGM] * epd; qh = R(0.0)
+            if ep > m[EPM]: ak = R(0.0); qh = R(0.0)
+            if q > ak:
+                dp = (q - ak) / (R(3.0) * G + qh)
+                ak = ak + dp * qh
+                s = s * wp.min(R(1.0), ak / q); ep = ep + dp; q = ak
+                et = R(0.5) * qh / m[G_]
+        p = -m[K_] * dJ / (R(1.0) + dJ) * off; s = s * off; q = q * off
+        de = R(0.5) * dt * (dd6(old + s, d) - (s8[7] + p) * tr) * off; wp_ = q * dp
+        so = m[FSO]; o = off
+        if so == R(1.0) or so == R(4.0):
+            if o < R(0.1): o = R(0.0)
+            if o < R(1.0): o = o * R(0.800000011920929)        # the literal 0.8 of fail_johnson.F is single precision
+        if dp != R(0.0) and (so == R(4.0) or (o == R(1.0) and (so == R(1.0) or D < R(1.0)))):
+            ef = m[D1_] + m[D2_] * wp.exp(-m[D3_] * p / wp.max(R(1e-20), q))
+            if m[D4_] != R(0.0): ef = ef * (R(1.0) + m[D4_] * wp.log(wp.max(R(1.0), rate / m[FE0])))
+            ef = wp.max(ef, m[FMIN])
+            if ef > R(0.0): D = wp.min(R(1.0), D + dp / ef)
+        if D >= R(1.0) and o == R(1.0):
+            if so == R(1.0): o = R(0.8)                       # the stress of this step stays
+            else:
+                pn = R(0.0)                                    # 4: no stress at all; 2: pressure stays; 3: only compression stays
+                if so == R(2.0): pn = p
+                if so == R(3.0): pn = wp.max(p, R(0.0))
+                de = de - R(0.5) * dt * (dd6(s, d) + (pn - p) * tr); s = vec6(); p = pn
+        return vec8(s[0], s[1], s[2], s[3], s[4], s[5], ep, p), vec6(s[0] - p, s[1] - p, s[2] - p, s[3], s[4], s[5]), de, wp_, et, o, D
+
+    @wp.func
     def curve(tx: wp.array(dtype=F64), ty: wp.array(dtype=F64), t0: int, tn: int, x: F64):
         # linear between points, extended with the first and last slope
         lo = t0; hi = t0 + tn - 1
@@ -255,12 +306,22 @@ def _make(real):
                    wp.max(n1 + n3 + wp.dot(g1, g3), n2 + n3 + wp.dot(g2, g3)))
         return dd, big, wp.max(R(32.0 * 0.6) * big, R(48.0 / 7.0 * 1.6) * e)
 
-    def build(LAW, DAMP):
+    def build(LAW, DAMP, FAIL):
         @wp.func
         def point(k: int, r: int, m: par_t, t0: int, tn: int, tx: wp.array(dtype=F64), ty: wp.array(dtype=F64), s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d),
-                  vh: wp.array(dtype=mat37), d: vec6, w: vec3, e: vec6, dJ: real, V0: real, dt: real):
+                  vh: wp.array(dtype=mat37), fs: wp.array(dtype=vec5), el: int, g: int, d: vec6, w: vec3, e: vec6, dJ: real, V0: real, dt: real):
             # one Gauss point: stress, energies (internal, plastic, viscous, damping) and rho V c^2 for the step. e, dJ: total strain (LAW70), J - 1 (LAW2)
             J = R(1.0) + dJ; V = V0 * J; en = vec4(); s = vec6(); et = R(1.0); c2 = R(0.0); rho = m[RHO] / J
+            if FAIL == 1:                                      # fs: OFF of the element, damage of its points
+                z = fs[el]; off = z[0]
+                if off == R(0.0): return s, en, R(0.0)
+                st_, s_, de, dwp, et_, o_, D_ = law2f(s8[k], d, w, dJ, dt, m, off, z[1 + g]); z[0] = o_; z[1 + g] = D_; fs[el] = z
+                s8[k] = st_; s = s_; c2 = (m[K_] + R(4.0 / 3.0) * m[G_] * off) / m[RHO]; en = vec4(V * de, V * dwp, R(0.0), R(0.0))
+                if DAMP == 1: sd = maxwell(vh, k, d * off, dt, et_, m) * off; s = s + sd; en = en + vec4(R(0.0), R(0.0), R(0.0), V * dt * dd6(sd, d))
+                if off < R(1.0):                               # mqviscb.F: no bulk viscosity while the element fades out
+                    c = wp.sqrt(c2); qx = m[QB] * c; x = qx + wp.sqrt(qx * qx + c2); return s, en, m[RHO] * V0 * x * x
+                q, cq = visc(m, d, wp.sqrt(c2), V, rho)
+                return s - vec6(q, q, q, R(0.0), R(0.0), R(0.0)), en + vec4(R(0.0), R(0.0), -V * dt * q * (d[0] + d[1] + d[2]), R(0.0)), m[RHO] * V0 * cq
             if LAW == 2:
                 st_, s_, de, dwp, et_ = law2(s8[k], d, w, dJ, dt, m)
                 s8[k] = st_; s = s_; et = et_; c2 = (m[K_] + R(4.0 / 3.0) * m[G_]) / m[RHO]
@@ -293,7 +354,7 @@ def _make(real):
         @wp.kernel(module="unique", enable_backward=False)
         def t10(conn: wp.array(dtype=idx10), Gi: wp.array(dtype=mat33), Ve: wp.array(dtype=real), row: wp.array(dtype=wp.int32), par: wp.array(dtype=par_t),
                 tab: wp.array(dtype=wp.vec2i), tx: wp.array(dtype=F64), ty: wp.array(dtype=F64), u: wp.array(dtype=vec3), v: wp.array(dtype=vec3),
-                s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat37), en: wp.array(dtype=vec4), f: wp.array(dtype=vec3),
+                s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat37), fs: wp.array(dtype=vec5), en: wp.array(dtype=vec4), f: wp.array(dtype=vec3),
                 kn: wp.array(dtype=real), Qe: wp.array(dtype=mat33), dn: wp.array(dtype=real), avg: wp.array(dtype=wp.int32), km: wp.array(dtype=real),
                 of: wp.array(dtype=wp.int32), fc: wp.array(dtype=wp.int32), fF: wp.array(dtype=mat33), fR: wp.array(dtype=vec8), del2: real,
                 dt: real, wantk: int, cond: int):
@@ -323,7 +384,9 @@ def _make(real):
                     bp = bu - bv * dt; Up = U - W * dt; z = vec8()
                     for g in range(4): h = grad(bp, Up, g, G); jf = wp.max(R(1.0) + detm1(h), R(1e-6)); fF[5 * o_ - 5 + g] = I + h; z[g] = jf; z[4 + g] = R(1.0) / jf
                     fF[5 * o_ - 1] = I + wp.matrix_from_cols(Up[1], Up[2], Up[3]) @ G; fR[o_ - 1] = z; of[e] = o_
-            for g in range(4):
+            for j in range(4):
+                g = j
+                if FAIL == 1: g = (4 - j) % 4                  # points 1, 4, 3, 2: the starter swaps corners 2 and 4 (hm_read_solid.F). The points after one that fails feel OFF at once
                 H = grad(bu, U, g, G); Fd = grad(bv, W, g, G)
                 dJ = R(0.0); A = I + q; V1 = V0
                 if LAW == 2:
@@ -332,7 +395,7 @@ def _make(real):
                 Fi, d, w, et = split(A, H - q, Fd, dt, 0); wm += w * R(0.25)
                 if LAW == 2 and o_ > 0:
                     z = fR[o_ - 1]; z[4 + g] = wp.max(z[4 + g] * (R(1.0) - dt * (d[0] + d[1] + d[2])), R(1e-6)); fR[o_ - 1] = z; dJ = R(1.0) / z[4 + g] - R(1.0); V1 = V0 * z[g] * z[4 + g]
-                s, de, rc = point(4 * e + g, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, d, w, et, dJ, V1, dt)
+                s, de, rc = point(4 * e + g, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, fs, e, g, d, w, et, dJ, V1, dt)
                 ene += de; sk += rc * (V0 / V1); top = wp.max(top, rc / V1)
                 P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(Fi) @ GT) * (V1 * (R(1.0) + dJ))
                 t1 = vec3(P[0, 0], P[1, 0], P[2, 0]); t2 = vec3(P[0, 1], P[1, 1], P[2, 1]); t3 = vec3(P[0, 2], P[1, 2], P[2, 2]); tt = -(t1 + t2 + t3)
@@ -350,7 +413,7 @@ def _make(real):
                 gr = G
                 if LAW == 2: gr = G @ inv(Fc)
                 dd, big, pl = shape_rate(gr, m[GF])
-                if m[RHO] < del2 * top * dd: of[e] = -1; wp.atomic_add(fc, 1, 1); return
+                gone = wp.bool(m[RHO] < del2 * top * dd)       # /DT/BRICK/DEL: no more force, but its stiffness still counts in this step (mqviscb.F)
                 if cond == 1:
                     kc = R(0.5) * sk * dd
                     for i in range(4): kn[n[i]] += kc
@@ -359,12 +422,15 @@ def _make(real):
                     kp = R(1.1) * sk * pl                      # 1.1: covers the free single element (see tests)
                     for i in range(4): kn[n[i]] += kp * R(1.0 / 32.0)
                     for i in range(4, 10): kn[n[i]] += kp * R(7.0 / 48.0)
+                if gone: of[e] = -1; wp.atomic_add(fc, 1, 1); return
+            if FAIL == 1:
+                if fs[e][0] == R(0.0): of[e] = -1; wp.atomic_add(fc, 1, 1)      # its last forces still count
             for i in range(10): f[n[i]] += fo[i]
 
         @wp.kernel(module="unique", enable_backward=False)
         def t4(conn: wp.array(dtype=wp.vec4i), Gi: wp.array(dtype=mat33), Ve: wp.array(dtype=real), row: wp.array(dtype=wp.int32), par: wp.array(dtype=par_t),
                tab: wp.array(dtype=wp.vec2i), tx: wp.array(dtype=F64), ty: wp.array(dtype=F64), u: wp.array(dtype=vec3), v: wp.array(dtype=vec3),
-               s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat37), en: wp.array(dtype=vec4), f: wp.array(dtype=vec3),
+               s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat37), fs: wp.array(dtype=vec5), en: wp.array(dtype=vec4), f: wp.array(dtype=vec3),
                kn: wp.array(dtype=real), Qe: wp.array(dtype=mat33),
                of: wp.array(dtype=wp.int32), fc: wp.array(dtype=wp.int32), fF: wp.array(dtype=mat33), fR: wp.array(dtype=vec8), del2: real,
                dt: real, wantk: int, safe: int):
@@ -386,15 +452,18 @@ def _make(real):
             if LAW == 70: Qe[e] = turn(q, w)
             if LAW == 2 and o_ > 0:
                 z = fR[o_ - 1]; z[4] = wp.max(z[4] * (R(1.0) - dt * (d[0] + d[1] + d[2])), R(1e-6)); fR[o_ - 1] = z; dJ = R(1.0) / z[4] - R(1.0); V1 = Ve[e] * z[0] * z[4]; fF[5 * o_ - 5] = (I + wp.skew(w)) @ A
-            s, de, sk = point(e, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, d, w, et, dJ, V1, dt)
+            s, de, sk = point(e, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, fs, e, 0, d, w, et, dJ, V1, dt)
             sk = sk * (Ve[e] / V1); en[e] += de; gr = G @ Fi
             P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(gr)) * (V1 * (R(1.0) + dJ))
             t1 = vec3(P[0, 0], P[1, 0], P[2, 0]); t2 = vec3(P[0, 1], P[1, 1], P[2, 1]); t3 = vec3(P[0, 2], P[1, 2], P[2, 2])
             if wantk == 1:
                 dd, big, pl = shape_rate(gr, m[GF]); x = R(0.5) * sk * big
-                if m[RHO] * Ve[e] < del2 * sk * big: of[e] = -1; wp.atomic_add(fc, 1, 1); return
+                gone = wp.bool(m[RHO] * Ve[e] < del2 * sk * big)
                 if safe == 1: x = R(0.5) * sk * dd
                 for i in range(4): kn[n[i]] += x
+                if gone: of[e] = -1; wp.atomic_add(fc, 1, 1); return
+            if FAIL == 1:
+                if fs[e][0] == R(0.0): of[e] = -1; wp.atomic_add(fc, 1, 1)      # its last forces still count
             f[n[0]] += t1 + t2 + t3; f[n[1]] -= t1; f[n[2]] -= t2; f[n[3]] -= t3
         return core.NS(t10=t10, t4=t4)
 
@@ -453,7 +522,7 @@ def _make(real):
     @wp.kernel(module="unique", enable_backward=False)
     def by_part(row: wp.array(dtype=wp.int32), en: wp.array(dtype=vec4), out: wp.array(dtype=wp.vec4d)):
         e = wp.tid(); x = en[e]; wp.atomic_add(out, row[e], wp.vec4d(wp.float64(x[0]), wp.float64(x[1]), wp.float64(x[2]), wp.float64(x[3])))
-    _cache[real] = core.NS(vec6=vec6, vec8=vec8, vec5d=vec5d, vec4=vec4, par_t=par_t, mat37=mat37, idx10=idx10, build=build, built={}, dilate=dilate, ratio=ratio, pass_on=pass_on, follow=follow,
+    _cache[real] = core.NS(vec6=vec6, vec8=vec8, vec5d=vec5d, vec5=vec5, vec4=vec4, par_t=par_t, mat37=mat37, idx10=idx10, build=build, built={}, dilate=dilate, ratio=ratio, pass_on=pass_on, follow=follow,
                            momentum=momentum, yielded=yielded, by_part=by_part)
     return _cache[real]
 
@@ -485,6 +554,16 @@ def _law70_row(m, f):
     return X, Y, dict(E0=E, AA=AA, ESM=esm, EMX=Emax, YEM=yem, EXPO=m.shape or 1.0, HYS=m.hys or 1.0)
 
 
+def johnson_row(f):
+    """/FAIL/JOHNSON of a solid part as hm_read_fail_johnson.F reads it: D1-D4, reference rate, smallest failure strain, Ifail_so (0: solids do not fail)."""
+    if f.law != "JOHNSON": raise ValueError(f"/FAIL/{f.law}: not supported, only /FAIL/JOHNSON")
+    x = f.rest[0] if f.rest else ""; num = lambda a, b, t=float: t(x[a:b].strip() or 0); D = f.D
+    e0, so, emin, xfem = num(0, 20), num(30, 40, int), num(40, 60), num(90, 100, int)
+    if D[4]: raise ValueError("/FAIL/JOHNSON: D5 (temperature) is not supported")
+    if so not in (0, 1, 2, 3, 4): raise ValueError(f"/FAIL/JOHNSON: Ifail_so {so} is not known")
+    return [D[0], D[1], D[2], D[3], e0 or 1e-20, emin, 0 if xfem in (1, 2) else so or 1]
+
+
 def maxwell_range(c, lo, hi):
     """Stiffness ratios and relaxation times of the three Maxwell elements of /DAMP/FREQUENCY_RANGE (damping_range_compute_param.F90)."""
     f = np.array([lo, np.sqrt(lo * hi), hi]); r = f[:, None] / f[None]; M = 4 * c * r / (2 + 2 * r ** 2)
@@ -496,8 +575,9 @@ def maxwell_range(c, lo, hi):
 class Solids(core.Part):
     name = "solids"
 
-    def __init__(s, deck, st, mode="condensed", damping=True, tet4_step="oc"):
-        """tet4_step: "oc" copies the step length of a TETRA4 (smallest height), "safe" uses one that is stable for a free single element."""
+    def __init__(s, deck, st, mode="condensed", damping=True, tet4_step="oc", failure=True):
+        """tet4_step: "oc" copies the step length of a TETRA4 (smallest height), "safe" uses one that is stable for a free single element.
+        failure=False leaves out the /FAIL cards of the deck (`ignored_failure` tells if there were any)."""
         if mode not in ("condensed", "plain", "deck"): raise ValueError(mode)
         s.d, s.st, s.mode = deck, st, mode; s.K = _make(st.real); s.damping = damping; s.safe4 = int(tet4_step == "safe")
         s.del2 = (deck.run.dtdel / deck.run.dtdelscale) ** 2 if deck.run.dtdel else 0.0
@@ -506,7 +586,7 @@ class Solids(core.Part):
         s.ignored_failure = False; s.ignored_damping = False
         if s.empty: return
         s.pids = np.unique(np.r_[d.t10_part, d.t4_part]); s.r10 = np.searchsorted(s.pids, d.t10_part).astype(np.int32); s.r4 = np.searchsorted(s.pids, d.t4_part).astype(np.int32)
-        P = np.zeros((len(s.pids), NPAR)); s.law = np.zeros(len(s.pids), int); s.cond = np.zeros(len(s.pids), bool); s.damped = np.zeros(len(s.pids), bool)
+        P = np.zeros((len(s.pids), NPAR)); s.law = np.zeros(len(s.pids), int); s.cond = np.zeros(len(s.pids), bool); s.damped = np.zeros(len(s.pids), bool); s.fail = np.zeros(len(s.pids), bool)
         tab = np.zeros((len(s.pids), 2), np.int32); tx, ty, seen = [np.zeros(1)], [np.zeros(1)], {}; nt = 1
         for r, pid in enumerate(s.pids):
             pt = d.parts[int(pid)]; m, p = d.mats[pt.mat], d.props[pt.prop]
@@ -533,7 +613,10 @@ class Solids(core.Part):
                 P[r, [E0, AA, ESM, EXPO, HYS, EMX, YEM]] = [q[k] for k in ("E0", "AA", "ESM", "EXPO", "HYS", "EMX", "YEM")]
                 a1 = (1 - nu) / (1 + nu) / (1 - 2 * nu); P[r, [A1F, A2F, GG]] = a1, a1 * nu / (1 - nu), 0.5 / (1 + nu)
             else: raise ValueError(f"part {pid}: law {m.law} for solids")
-            if pt.mat in d.fails: s.ignored_failure = True
+            if pt.mat in d.fails:
+                if not failure: s.ignored_failure = True
+                elif m.law != "LAW2": raise ValueError(f"part {pid}: /FAIL on solids of {m.law} is not supported")
+                else: x = johnson_row(d.fails[pt.mat]); s.fail[r] = x[-1] > 0; P[r, D1_:D1_ + 7] = x
             for q in d.damp:
                 if pid in np.atleast_1d(d.grpart[q.grpart]):
                     if not damping: s.ignored_damping = True; continue
@@ -601,6 +684,7 @@ class Solids(core.Part):
         s.pmw = (A(s.pm[0].astype(np.int32), wp.int32), A(s.pm[1].astype(np.int32), wp.int32), f(s.pm[2], st.real))
         s.km = st.zeros(st.nn if s.ncond else 1, st.real); s.groups = []
         k = s.law[s.r10] == 2; s.dn = st.zeros(st.nn if k.any() else 1, st.real); av = np.zeros(len(s.t10), np.int32)
+        s.fc = st.zeros(2 * 16, wp.int32)         # per group: elements at small strain, elements removed
         if k.any():                                            # averaged volume change: not where two materials meet
             c = s.t10[k][:, :4]; mat = np.array([s.d.parts[int(p)].mat for p in s.pids])[s.r10[k]]; lo, hi = np.full(st.nn, np.inf), np.full(st.nn, -np.inf)
             for i in range(4): np.minimum.at(lo, c[:, i], mat); np.maximum.at(hi, c[:, i], mat)
@@ -608,18 +692,18 @@ class Solids(core.Part):
         for ten, c, r, G, V in ((1, s.t10, s.r10, s.G10, s.V10), (0, s.t4, s.r4, s.G4, s.V4)):
             for law in (2, 70):
                 for dm in (0, 1):
-                    for cond in ((0, 1) if ten else (0,)):
-                        k = np.flatnonzero((s.law[r] == law) & (s.damped[r] == bool(dm)) & ((s.cond[r] == bool(cond)) | (ten == 0)))
+                    for cond, fl in ((c_, f_) for c_ in ((0, 1) if ten else (0,)) for f_ in ((0, 1) if law == 2 else (0,))):
+                        k = np.flatnonzero((s.law[r] == law) & (s.fail[r] == bool(fl)) & (s.damped[r] == bool(dm)) & ((s.cond[r] == bool(cond)) | (ten == 0)))
                         if not len(k): continue
                         k = k[np.argsort(c[k].min(1), kind="stable")]                          # neighbours close in memory
                         npt = 4 if ten else 1; ng = npt * len(k); s8 = np.zeros((ng, 8), np_); q = np.repeat(r[k], npt)
                         if law == 70: s8[:, 2] = s.P[q, E0]; s8[:, 6] = 1.0                       # m70init.F
-                        if (law, dm) not in K.built: K.built[law, dm] = K.build(law, dm)
-                        kn = K.built[law, dm]; h3 = np.zeros((ng if law == 70 else 1, 3)); h3[:, 1] = s.P[q, E0] if law == 70 else 0
-                        s.groups.append(core.NS(ten=ten, law=law, cond=cond, ids=k, n=len(k), npt=npt, kernel=kn.t10 if ten else kn.t4,
+                        if (law, dm, fl) not in K.built: K.built[law, dm, fl] = K.build(law, dm, fl)
+                        kn = K.built[law, dm, fl]; ig = len(s.groups); fs = np.zeros((len(k) if fl else 1, 5)); fs[:, 0] = 1; h3 = np.zeros((ng if law == 70 else 1, 3)); h3[:, 1] = s.P[q, E0] if law == 70 else 0
+                        s.groups.append(core.NS(ten=ten, law=law, cond=cond, fail=fl, fs=f(fs, K.vec5), ids=k, n=len(k), npt=npt, kernel=kn.t10 if ten else kn.t4,
                             conn=A(c[k], K.idx10 if ten else wp.vec4i), G=f(G[k], T.mat33), V=f(V[k], st.real), row=A(r[k], wp.int32), s8=A(s8, K.vec8),
                             e6=st.zeros(ng if law == 70 else 1, K.vec6), h3=A(h3, wp.vec3d), Q=st.zeros(len(k) if law == 70 else 1, T.mat33), av=A(av[k] if ten else [0], wp.int32), vh=st.zeros(ng if dm else 1, K.mat37), en=st.zeros(len(k), K.vec4),
-                            of=st.zeros(len(k), wp.int32), fc=st.zeros(2, wp.int32), fF=st.zeros(5 * CAP if law == 2 else 1, T.mat33), fR=st.zeros(CAP if law == 2 else 1, K.vec8), seen=np.zeros(len(k), np.int32), told=(0, 0)))
+                            of=st.zeros(len(k), wp.int32), fc=s.fc[2 * ig:2 * ig + 2], fF=st.zeros(5 * CAP if law == 2 else 1, T.mat33), fR=st.zeros(CAP if law == 2 else 1, K.vec8), seen=np.zeros(len(k), np.int32), told=(0, 0)))
         if s.ncond:
             s.straight = s._straight(st); mr = np.where(s.straight, 0, s.mrel)
             m, mi, v = st.m.numpy(), st.mi.numpy(), st.v.numpy(); m[s.mid] = mr; mi[s.mid] = np.where(mr > 0, 1 / np.where(mr > 0, mr, 1), 0); st.m.assign(m); st.mi.assign(mi)
@@ -638,7 +722,7 @@ class Solids(core.Part):
             for g in two: wp.launch(s.K.dilate, g.n, [g.of, g.conn, g.G, g.V, st.u, s.dn], device=st.device)
             wp.launch(s.K.ratio, len(s.avg[0]), [*s.avg, s.dn], device=st.device)
         for g in s.groups:
-            a = [g.conn, g.G, g.V, g.row, s.par, s.tabw, s.txw, s.tyw, st.u, st.v, g.s8, g.e6, g.h3, s.c5, g.vh, g.en, st.f, st.k, g.Q]; b = [g.of, g.fc, g.fF, g.fR, R(s.del2), R(dt), wk]
+            a = [g.conn, g.G, g.V, g.row, s.par, s.tabw, s.txw, s.tyw, st.u, st.v, g.s8, g.e6, g.h3, s.c5, g.vh, g.fs, g.en, st.f, st.k, g.Q]; b = [g.of, g.fc, g.fF, g.fR, R(s.del2), R(dt), wk]
             wp.launch(g.kernel, g.n, a + ([s.dn, g.av, s.km, *b, g.cond] if g.ten else [*b, s.safe4]), device=st.device)
 
     def _pass(s, st, first):
@@ -708,10 +792,12 @@ class Solids(core.Part):
     def events(s):
         """Elements that were removed or went over to small strain since the last call: list of (deck element id, part id, removed or not)."""
         out = []
-        for g in s.groups:
-            c = tuple(g.fc.numpy())
+        if s.empty: return out
+        n = s.fc.numpy()
+        for i, g in enumerate(s.groups):
+            c = tuple(n[2 * i:2 * i + 2])
             if c == g.told: continue
-            g.told = c; o = g.of.numpy(); k = np.flatnonzero((o < 0) != (g.seen < 0)); q = np.flatnonzero((o > 0) & (g.seen == 0)); g.seen = o
+            g.told = c; o = g.of.numpy().copy(); k = np.flatnonzero((o < 0) != (g.seen < 0)); q = np.flatnonzero((o > 0) & (g.seen == 0)); g.seen = o
             ids, part = (s.d.t10_id, s.d.t10_part) if g.ten else (s.d.t4_id, s.d.t4_part); out += [(int(ids[g.ids[i]]), int(part[g.ids[i]]), rem) for w, rem in ((q, False), (k, True)) for i in w]
         return out
 

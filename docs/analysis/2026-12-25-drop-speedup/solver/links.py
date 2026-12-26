@@ -36,7 +36,7 @@ Simplified
 * Nodal stiffness of penalty, Spotflag 27 and Rbe3 masters is an upper bound of the same size as OpenCourant's.
 * Rbody keeps angular momentum exactly; OpenCourant steps Euler's equations. Rbe2 and Rbody slaves are placed by the exact rotation.
 * RBE3 stays kinematic. OpenCourant switches it to a penalty when the reference node has rotary stiffness and sits off the centre of its nodes.
-* Thermal, Idel2 deletion and failure options are not there.
+* Thermal and failure options are not there. Idel2 (a tie whose main element is removed) is in erosion.py.
 """
 from types import SimpleNamespace as NS
 import numpy as np, warp as wp
@@ -156,7 +156,9 @@ def make(real):
     @wp.kernel(module="unique")
     def tie_gather(ids: NA, node: NA, mas: A(dtype=wp.vec4i), h: A(dtype=vec4), kind: NA, rot: NA, x0: v3, u: v3,
                    f: v3, mo: v3, k: sc, kr: sc, fs: v3, want_k: int):
-        i = ids[wp.tid()]; s = node[i]; m = mas[i]; g = h[i]; F = f[s]; fs[i] = F
+        i = ids[wp.tid()]; s = node[i]; m = mas[i]; g = h[i]
+        if kind[i] < 0: return                                                      # torn, see erosion.py
+        F = f[s]; fs[i] = F
         M = vec3(); K = R(0.0); KR = R(0.0)
         if rot[s] == 1: M = mo[s]
         if want_k == 1:
@@ -186,6 +188,7 @@ def make(real):
     @wp.kernel(module="unique")
     def tie_scatter(ids: NA, node: NA, mas: A(dtype=wp.vec4i), h: A(dtype=vec4), kind: NA, rot: NA, x0: v3, u: v3, v: v3, w: v3, dt: real):
         i = ids[wp.tid()]; s = node[i]; m = mas[i]; g = h[i]; V = vec3(); W = vec3()
+        if kind[i] < 0: return
         for a in range(4):
             if m[a] >= 0: V = V + v[m[a]] * g[a]
         if kind[i] != 3:
@@ -736,7 +739,7 @@ class Tied(_Link):
         rows, fol = [], []
         for i, t in enumerate(s.ties):
             p = pen[t.node] if t.spot == 27 else np.zeros(len(t.node), bool); fm = is_mid[t.node] & ~p; fol.append(t.node[fm]); ok = ~fm
-            rows.append(NS(tie=np.full(ok.sum(), i), node=t.node[ok], mas=t.mas[ok], h=t.h[ok], h2=t.h2[ok], shell=t.shell[ok], face=t.face[ok], pen=p[ok], spot=np.full(ok.sum(), t.spot),
+            rows.append(NS(tie=np.full(ok.sum(), i), node=t.node[ok], mas=t.mas[ok], seg=t.mas[ok].copy(), h=t.h[ok], h2=t.h2[ok], shell=t.shell[ok], face=t.face[ok], pen=p[ok], spot=np.full(ok.sum(), t.spot),
                            stfac=np.full(ok.sum(), t.stfac), visc=np.full(ok.sum(), t.visc)))
             s.count[t.id] = NS(slaves=t.n, found=len(t.node), tied=int((ok & ~p).sum()), penalty=int(p.sum()), follow=int(fm.sum()))
         r = NS(**{k: np.concatenate([getattr(x, k) for x in rows]) for k in vars(rows[0])}); s.follow_mid = f = np.unique(np.concatenate(fol))
@@ -755,6 +758,7 @@ class Tied(_Link):
         if chain.rot_np[s.pen.node[s.pen.shell]].any(): raise ValueError("TYPE2 Spotflag 27: penalty tie of a node with rotation on a shell not supported")
         k = ~r.pen; nf = len(f); m2 = np.full((nf, 4), -1); m2[:, :2] = par[f]; h2 = np.zeros((nf, 4)); h2[:, :2] = .5
         s.tie = np.r_[r.tie[k], np.full(nf, -1)]; s.node = np.r_[r.node[k], f].astype(np.int32); s.mas = np.r_[r.mas[k], m2].astype(np.int32)
+        s.seg = np.r_[r.seg[k], np.full((nf, 4), -1)]; s.own_m = np.zeros(len(s.node)); s.own_j = np.zeros(len(s.node))       # own mass, for a node whose tie tears
         s.h, s.h2, s.kind = np.r_[r.h[k], h2], np.r_[r.h2[k], h2], np.r_[r.kind[k], np.full(nf, 3)].astype(np.int32)
 
     def _cut(s, t, keep):
@@ -770,6 +774,7 @@ class Tied(_Link):
         k = np.flatnonzero(s.lev == l)
         if not len(k): return
         n, m, h = s.node[k], s.mas[k], s.h2[k]; P = st.X[np.maximum(m, 0)]; d = st.X[n] - np.einsum("ij,ijk->ik", s.h[k], P); jj = st.j_np[n] + st.m_np[n] * (d * d).sum(1)
+        s.own_m[k] = st.m_np[n]; s.own_j[k] = st.j_np[n]
         for a in range(4):
             q = m[:, a] >= 0; s.chain.give(st, m[q, a], h[q, a] * st.m_np[n[q]])
             q &= s.rot_np[np.maximum(m[:, a], 0)] & (s.kind[k] == 0); np.add.at(st.j_np, m[q, a], h[q, a] * jj[q])

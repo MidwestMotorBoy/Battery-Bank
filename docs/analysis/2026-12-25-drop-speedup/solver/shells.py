@@ -342,9 +342,12 @@ def damping_branches(ratio, flo, fhi):
 class Shells(core.Part):
     name = "shells"
 
-    def __init__(s, deck, st):
+    def __init__(s, deck, st, failure=True):
         s.d, s.st = deck, st; s.con = np.asarray(deck.sh4, np.int32).reshape(-1, 4); s.n = len(s.con)
         if not s.n: return
+        for p in np.unique(deck.sh4_part):
+            l = getattr(deck.props[deck.parts[p].prop], "layers", None)
+            if failure and ({a.mat for a in l or ()} | {deck.parts[p].mat}) & set(getattr(deck, "fails", {})): raise ValueError(f"part {p}: /FAIL on shells is not supported (failure=False leaves it out)")
         s.part = np.asarray(deck.sh4_part); s.ids = np.unique(s.part); s.sec = np.searchsorted(s.ids, s.part).astype(np.int32)
         s.S, s.L = zip(*[_section(deck.props[deck.parts[p].prop], deck.mats, deck.parts[p].mat) for p in s.ids])
         s.tt = np.array([a["tt"] for a in s.S])[s.sec]
