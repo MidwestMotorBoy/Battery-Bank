@@ -1,0 +1,138 @@
+"""Runs a whole deck: python run.py DECK_0000.rad[.gz] OUT.npz [--device cuda:0] [--real 32|64] [--tend 0.0025] [--ref OC_FOLDER|ref.npz] ...
+
+Puts the parts together in the order they need (CONTRACT.md), records what report.py wants, prints progress with an energy balance, and
+with --ref prints the comparison table at the end. --profile N prints where the time goes over N steps and stops."""
+import argparse, os, sys, time
+from types import SimpleNamespace as NS
+import numpy as np, warp as wp
+import core, deck as deckmod, report
+from solids import Solids
+from shells import Shells
+from links import Rbe2, Rbody, Rbe3, Tied
+from loads import AddedMass, InitialVelocity, Held, PointLoads, Springs, Floor
+from contact import Contact
+
+_k = {}
+
+
+def _kernels(real):
+    if real in _k: return _k[real]
+    T = core.types(real); vec3 = T.vec3; f8 = wp.float64
+
+    @wp.kernel(module="unique")
+    def means(node: wp.array(dtype=wp.int32), col: wp.array(dtype=wp.int32), w: wp.array(dtype=f8), v: wp.array(dtype=vec3), out: wp.array(dtype=wp.vec3d)):
+        i = wp.tid(); a = v[node[i]]; out[col[i]] += wp.vec3d(f8(a[0]), f8(a[1]), f8(a[2])) * w[i]
+
+    @wp.kernel(module="unique")
+    def pick(node: wp.array(dtype=wp.int32), u: wp.array(dtype=vec3), out: wp.array(dtype=vec3)):
+        i = wp.tid(); out[i] = u[node[i]]
+
+    @wp.kernel(module="unique")
+    def spin_energy(j: wp.array(dtype=real), w: wp.array(dtype=vec3), out: wp.array(dtype=f8)):
+        i = wp.tid()
+        if j[i] > real(0.0): wp.atomic_add(out, 0, f8(real(0.5) * j[i] * wp.dot(w[i], w[i])))
+
+    @wp.kernel(module="unique")
+    def move_energy(m: wp.array(dtype=real), v: wp.array(dtype=vec3), skip: wp.array(dtype=wp.uint8), out: wp.array(dtype=f8)):
+        i = wp.tid()
+        if skip[i] == wp.uint8(0): wp.atomic_add(out, 0, f8(real(0.5) * m[i] * wp.dot(v[i], v[i])))
+
+    @wp.kernel(module="unique")
+    def mid_energy(mid: wp.array(dtype=wp.int32), m: wp.array(dtype=real), r: wp.array(dtype=vec3), out: wp.array(dtype=f8)):
+        i = wp.tid(); wp.atomic_add(out, 0, f8(real(0.5) * m[mid[i]] * wp.dot(r[i], r[i])))
+    _k[real] = NS(means=means, pick=pick, spin_energy=spin_energy, move_energy=move_energy, mid_energy=mid_energy)
+    return _k[real]
+
+
+class Drop:
+    """All parts of one deck, ready to step."""
+
+    def __init__(s, d, device="cpu", real=wp.float32, cfl=None, kevery=1, probes=(), board=71, margin=0.12, mode="condensed", dtmin=None):
+        s.d, s.board = d, board; s.st = st = core.State(d.X, real, device)
+        s.loads = PointLoads(d, st); s.floor = Floor(d, st); s.held = Held(d, st); s.solids = Solids(d, st, mode=mode); s.shells = Shells(d, st)
+        s.springs = Springs(d, st); s.contact = Contact(d, st, margin=margin)
+        s.links = [Rbe2(d, st), Rbody(d, st), Rbe3(d, st), Tied(d, st)]
+        parts = [AddedMass(d, st), InitialVelocity(d, st), s.loads, s.floor, s.held, s.solids, s.shells, s.springs, s.contact, *s.links, s.solids.late]
+        s.sim = core.Sim(st, parts, cfl=cfl or d.run.dtscale, dtmin=d.run.dtmin if dtmin is None else dtmin, kevery=kevery)
+        s.K = _kernels(real); A = st.arr
+        n, c, w, s.part_ids, s.part_m = report.part_weights(d); s.pw = [A(n.astype(np.int32), wp.int32), A(c.astype(np.int32), wp.int32), A(w, wp.float64)]
+        s.pv = st.zeros(len(s.part_ids), wp.vec3d); s.watch = report.watch_nodes(d, extra=probes)
+        s.wn = A(s.watch.astype(np.int32), wp.int32); s.wu = st.zeros(len(s.watch), st.T.vec3); s.e = st.zeros(1, wp.float64)
+        s.skip = A(np.asarray(getattr(st, "is_mid", np.zeros(st.nn, bool))).astype(np.uint8), wp.uint8); s.log = []
+
+    def kinetic(s):
+        st, L = s.st, lambda k, n, a: wp.launch(k, n, a, device=s.st.device)
+        s.e.zero_(); L(s.K.move_energy, st.nn, [st.m, st.v, s.skip, s.e]); L(s.K.spin_energy, st.nn, [st.j, st.w, s.e])
+        if s.solids.ncond: L(s.K.mid_energy, len(s.solids.mid), [s.solids.mid_index, st.m, s.solids.vrel, s.e])
+        return float(s.e.numpy()[0])
+
+    def record(s, slow):
+        """One record in the names of report.py. slow: also the board strain and the watched nodes."""
+        st = s.st; s.pv.zero_(); wp.launch(s.K.means, len(s.pw[0]), [*s.pw, st.v, s.pv], device=st.device)
+        r = {"t": st.t, "added": st.added / st.mass0, "part_v": s.pv.numpy().ravel().copy(), "dt": st.dt, "steps": st.n}
+        if s.d.rwall: f = s.floor.record(st, st.t); r["floor_p"] = -(f["floor_impulse"] + f["floor_impulse_t"])
+        if s.d.type24: c = s.contact.record(st, st.t); r["contact_p"] = np.concatenate([c[f"PN{i}"] + c[f"PT{i}"] for i in s.contact.ids])
+        if s.d.springs: r["spring_f"] = s.springs.record(st, st.t)["spring_f"].copy()
+        E = {}
+        for p in s.sim.parts: E.update({f"{p.name}_{k}": v for k, v in p.energy(st).items()})
+        r["E_kin"] = s.kinetic(); r["E_parts"] = np.array(list(E.values())); s.E_names = list(E); r["E_int"] = sum(v for k, v in E.items() if k.endswith("_internal") or k.endswith("_springs"))
+        if slow:
+            if len(s.watch): wp.launch(s.K.pick, len(s.watch), [s.wn, st.u, s.wu], device=st.device); r["watch_u"] = s.wu.numpy().ravel().copy()
+            if s.shells.n:
+                q = s.shells.surface_strain(); k = q.part == s.board
+                if k.any(): r["board_eps"] = np.concatenate([np.abs(q.prin_upper[k]).max(1), np.abs(q.prin_lower[k]).max(1)])
+        s.log.append(r); return r
+
+    def run(s, tend, fast=1e-6, slow=1e-5, say=2e-5, out=None, wall=None):
+        """Steps to tend. Stops early when a value is not finite or after `wall` seconds."""
+        st, T0 = s.st, time.time(); i = j = k = 0
+        while True:
+            t = st.t * (1 + 1e-9)
+            if t >= i * fast or st.t >= tend:
+                r = s.record(t >= j * slow or st.t >= tend); i = int(t / fast) + 1
+                if t >= j * slow: j = int(t / slow) + 1
+                if not np.isfinite(r["part_v"]).all(): print("NOT FINITE at", st.t); break
+                if t >= k * say or st.t >= tend:
+                    k = int(t / say) + 1; el = time.time() - T0; e = dict(zip(s.E_names, r["E_parts"]))
+                    print(f"t {st.t * 1e3:.4f} ms  step {st.n}  dt {st.dt * 1e6:.4f} us  added {r['added'] * 100:.3f} %  Ekin {r['E_kin']:.1f}  " + "  ".join(f"{a} {b:.2f}" for a, b in e.items() if abs(b) > 1e-3) + f"  [{el:.0f} s, {el / max(st.n, 1) * 1e3:.2f} ms/step]", flush=True)
+                    if out: s.save(out)
+                if st.t >= tend or (wall and time.time() - T0 > wall): break
+            s.sim.step()
+        s.seconds = time.time() - T0
+        if out: s.save(out)
+        return s.log
+
+    def save(s, path):
+        report.save_log(path, s.log, part_ids=s.part_ids, part_m=s.part_m, contact_ids=np.array(getattr(s.contact, "ids", [])), spring_ids=np.array([q.id for q in s.d.springs]), watch=s.watch, E_names=np.array(getattr(s, "E_names", [])))
+
+    def profile(s, n):
+        """Time of each part's hooks over n steps, with the device brought to rest after each call (so the sum is an upper bound)."""
+        T = {}; dev = s.st.device
+        def wrap(o, f, nm):
+            g = getattr(o, f)
+            def h(*a):
+                wp.synchronize_device(dev); t = time.perf_counter(); r = g(*a); wp.synchronize_device(dev); T[nm] = T.get(nm, 0) + time.perf_counter() - t; return r
+            setattr(o, f, h); return lambda: delattr(o, f)
+        undo = [wrap(p, f, f"{p.name if p.name != 'part' else type(p).__name__}.{f}") for p in s.sim.parts for f in ("forces", "gather", "accel", "scatter") if getattr(type(p), f) is not getattr(core.Part, f)] + [wrap(s.sim, "pick_dt", "pick_dt")]
+        t = time.perf_counter()
+        for _ in range(n): s.sim.step()
+        wp.synchronize_device(dev); total = time.perf_counter() - t
+        for u in undo: u()
+        for k, v in sorted(T.items(), key=lambda x: -x[1]): print(f"  {k:28s}{v / n * 1e3:9.3f} ms/step")
+        print(f"  {'rest':28s}{(total - sum(T.values())) / n * 1e3:9.3f} ms/step\n  {'total':28s}{total / n * 1e3:9.3f} ms/step", flush=True)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(); a = p.add_argument
+    a("deck"); a("out"); a("--device", default="cuda:0" if wp.is_cuda_available() else "cpu"); a("--real", type=int, default=32); a("--tend", type=float); a("--cfl", type=float); a("--kevery", type=int, default=1)
+    a("--margin", type=float, default=0.12); a("--mode", default="condensed"); a("--dtmin", type=float); a("--ref"); a("--noise"); a("--profile", type=int, default=0); a("--warm", type=int, default=200); a("--wall", type=float); a("--say", type=float, default=2e-5)
+    o = p.parse_args(); t = time.time(); d = deckmod.read(o.deck); print(f"read {len(d.X)} nodes, {len(d.t10)} TETRA10, {len(d.t4)} TETRA4, {len(d.sh4)} shells in {time.time() - t:.1f} s", flush=True)
+    ref = report.history(d, o.ref) if o.ref else None; pr = ref.get("th_node_ids", np.zeros(0, int)) if ref else np.zeros(0, int); ix = {int(n): i for i, n in enumerate(d.nid)} if len(pr) else {}
+    t = time.time(); s = Drop(d, o.device, wp.float32 if o.real == 32 else wp.float64, o.cfl, o.kevery, probes=[ix[int(n)] for n in pr], margin=o.margin, mode=o.mode, dtmin=o.dtmin); print(f"set up in {time.time() - t:.1f} s, {o.device}, float{o.real}", flush=True)
+    if o.profile:
+        for _ in range(o.warm): s.sim.step()
+        s.profile(o.profile); sys.exit()
+    s.run(o.tend or d.run.tend, out=o.out, wall=o.wall, say=o.say); print(f"{s.st.n} steps in {s.seconds:.1f} s = {s.seconds / s.st.n * 1e3:.3f} ms/step")
+    if ref:
+        caps = report.lumped(o.deck); F = [report.figures(h, d, caps, probes=pr) for h in (ref, report.load_log(o.out))]
+        txt, ok = report.compare(*F); print(txt); print("ALL LIMITS KEPT" if ok else "LIMIT BROKEN")

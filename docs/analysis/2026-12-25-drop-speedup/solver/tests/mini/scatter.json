@@ -1,0 +1,224 @@
+{
+ "noise": {
+  "values": {
+   "floor force, peak": [
+    768.078935352683,
+    768.1308693709693
+   ],
+   "floor force, time of peak": [
+    0.31299999999999994,
+    0.31299999999999994
+   ],
+   "cell 1, peak": [
+    1896.7907041691806,
+    1896.6833016744515
+   ],
+   "cell 2, peak": [
+    1910.3399768892289,
+    1910.5758233347833
+   ],
+   "board, peak": [
+    2086.558218781666,
+    2086.9685459054754
+   ],
+   "board strain, worst 1 %": [
+    1422.5849374049453,
+    1418.2312726522136
+   ],
+   "board strain, highest": [
+    1584.7790001470444,
+    1582.5089594236529
+   ],
+   "board strain, worst 1 %, not within 4 mm of a mount (352 of 352 shells)": [
+    1422.5849374049453,
+    1418.2312726522136
+   ],
+   "ceramics above 1000 ue, of 12": [
+    4,
+    4
+   ],
+   "ceramics above 2000 ue, of 12": [
+    0,
+    0
+   ],
+   "worst ceramic": [
+    1426.3787092220296,
+    1420.2056178495216
+   ],
+   "lid opening, most": [
+    0.40090266841364147,
+    0.4043901917947936
+   ],
+   "lid opening, worst 1 %": [
+    0.39593897046497617,
+    0.40026387937112884
+   ],
+   "end speed": [
+    3.422586202749963,
+    3.422595002279934
+   ],
+   "added mass": [
+    0.060328470729821275,
+    0.06032637872318274
+   ],
+   "end time": [
+    1.1990085477009416,
+    1.1990009807050228
+   ]
+  },
+  "curves": {
+   "floor force": 0.014338121080817822,
+   "cell 1 g": 0.3345667507107986,
+   "cell 2 g": 0.3478232337122416,
+   "board g": 1.0163334302450893,
+   "board strain, 99th percentile": 0.7133107760468832,
+   "lid opening, most": 1.9336925227832475,
+   "mean speed": 0.013390003861615533,
+   "speed of part 1": 0.16452753669010933,
+   "speed of part 5": 0.38319952025740234,
+   "speed of part 11": 0.5436717150787121,
+   "speed of part 12": 0.4544462280402824,
+   "speed of part 21": 0.13441541098686677,
+   "speed of part 22": 0.15323029278107286,
+   "speed of part 71": 0.08228252265130659,
+   "speed of part 77": 0.37857823191384377,
+   "speed of part 80": 0.22741659542457768,
+   "impulse of contact 1": 0.028609926787887947,
+   "impulse of contact 3": 0.8108558087317762,
+   "impulse of contact 6": 0.4082853339525753,
+   "impulse of contact 11": 0.16810094402115086,
+   "impulse of contact 12": 8.520854370409724,
+   "impulse of contact 13": 0.3499138199493565,
+   "impulse of contact 17": 1.6913796592453334,
+   "impulse of contact 22": 0.006764921991876016,
+   "impulse of contact 47": 0.20972190834171092,
+   "impulse of contact 52": 0.08533912569089894,
+   "impulse of contact 53": 0.0,
+   "force of spring 3100000": 5.3112365172980756,
+   "force of spring 3100010": 5.591207750125308,
+   "displacement of node 238": 0.2548057220019595,
+   "displacement of node 4468": 0.1480985619274396,
+   "displacement of node 8976": 0.1601349646460718,
+   "displacement of node 10898": 0.20167229853605942,
+   "displacement of node 12282": 0.24857057594543236,
+   "displacement of node 12290": 0.06840437150203069,
+   "displacement of node 12984": 0.06507972898727274,
+   "displacement of node 13365": 0.2623435800734822,
+   "displacement of node 13599": 0.43532790978323366,
+   "displacement of node 15338": 0.20243639593114401,
+   "E_kin": 0.019751268289305377,
+   "E_int": 0.012665797586701584
+  }
+ },
+ "noise2": {
+  "values": {
+   "floor force, peak": [
+    768.078935352683,
+    768.1338720820821
+   ],
+   "floor force, time of peak": [
+    0.31299999999999994,
+    0.31299999999999994
+   ],
+   "cell 1, peak": [
+    1896.7907041691806,
+    1896.1565677017911
+   ],
+   "cell 2, peak": [
+    1910.3399768892289,
+    1910.5470612011968
+   ],
+   "board, peak": [
+    2086.558218781666,
+    2087.1940292322206
+   ],
+   "board strain, worst 1 %": [
+    1422.5849374049453,
+    1413.4404432359463
+   ],
+   "board strain, highest": [
+    1584.7790001470444,
+    1575.2448456592435
+   ],
+   "board strain, worst 1 %, not within 4 mm of a mount (352 of 352 shells)": [
+    1422.5849374049453,
+    1413.4404432359463
+   ],
+   "ceramics above 1000 ue, of 12": [
+    4,
+    4
+   ],
+   "ceramics above 2000 ue, of 12": [
+    0,
+    0
+   ],
+   "worst ceramic": [
+    1426.3787092220296,
+    1419.267177404827
+   ],
+   "lid opening, most": [
+    0.40090266841364147,
+    0.4060941892145162
+   ],
+   "lid opening, worst 1 %": [
+    0.39593897046497617,
+    0.4002527019150571
+   ],
+   "end speed": [
+    3.422586202749963,
+    3.4230439289407704
+   ],
+   "added mass": [
+    0.060328470729821275,
+    0.06030532763341705
+   ],
+   "end time": [
+    1.1990085477009416,
+    1.1990208877250552
+   ]
+  },
+  "curves": {
+   "floor force": 0.01572646555738339,
+   "cell 1 g": 0.6192868497470562,
+   "cell 2 g": 0.6410454271061614,
+   "board g": 0.95531485220569,
+   "board strain, 99th percentile": 1.4203684572569562,
+   "lid opening, most": 1.8859810006879325,
+   "mean speed": 0.020057645981877908,
+   "speed of part 1": 0.3386987205735933,
+   "speed of part 5": 0.7267648345876023,
+   "speed of part 11": 1.1904959440290863,
+   "speed of part 12": 0.7535586075882683,
+   "speed of part 21": 0.2959016087522547,
+   "speed of part 22": 0.31105415641337786,
+   "speed of part 71": 0.27876883825852006,
+   "speed of part 77": 0.7060045885820103,
+   "speed of part 80": 0.6008270992208538,
+   "impulse of contact 1": 0.07761224511642552,
+   "impulse of contact 3": 1.2252576014459677,
+   "impulse of contact 6": 2.092457262083249,
+   "impulse of contact 11": 0.31424163594873505,
+   "impulse of contact 12": 36.76466238481769,
+   "impulse of contact 13": 1.2442031148845722,
+   "impulse of contact 17": 1.9100054711507761,
+   "impulse of contact 22": 0.009896727213697937,
+   "impulse of contact 47": 0.39862404012933467,
+   "impulse of contact 52": 0.09127373602706754,
+   "impulse of contact 53": Infinity,
+   "force of spring 3100000": 11.752620635456468,
+   "force of spring 3100010": 8.089171165242435,
+   "displacement of node 238": 0.5946129656716483,
+   "displacement of node 4468": 0.2890641145735568,
+   "displacement of node 8976": 0.5556361056633081,
+   "displacement of node 10898": 0.4591337579120832,
+   "displacement of node 12282": 0.5685024133526021,
+   "displacement of node 12290": 0.3142461612811587,
+   "displacement of node 12984": 0.3175382691396474,
+   "displacement of node 13365": 0.2517160772006712,
+   "displacement of node 13599": 0.9722835141221301,
+   "displacement of node 15338": 0.2678644481149094,
+   "E_kin": 0.025513520247690193,
+   "E_int": 0.0202846348718498
+  }
+ }
+}

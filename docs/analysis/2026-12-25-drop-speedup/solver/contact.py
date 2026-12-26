@@ -1,0 +1,729 @@
+"""All /INTER/TYPE24 contacts of a deck in one Part: node to surface penalty contact with Coulomb friction. See CONTRACT.md.
+
+Copied from OpenCourant (starter i24sti3, i24surfi, i24inisu_nei, i7remnode; engine i24trivox, i24dst3, i24for3):
+  * Both surfaces are main and secondary. Per interface a node touches at most one face at a time. A TETRA10 face is four flat triangles
+    (corner, two mid nodes), mid nodes are ordinary nodes. A shell quad is four triangles round its centre, once per side.
+  * A contact starts only when the node's path crosses the face from outside to inside within the step (2.5 % beyond the edge of a triangle
+    still counts, but only inside the face's box, i24optcd), so the back of a thin wall never catches it. With no gap a node already just
+    behind a face (depth < 0.001 sqrt(2 area)) is also taken. Of several faces the deepest wins.
+    Nodes that lie inside at the start (Inacti 0) are left alone until they have come out and gone in again.
+  * In contact the node slides from face to face through the face neighbours (bisector test; 2.5 % overlap and a turned normal at a convex edge).
+    The history (friction force, last depth, last stiffness) belongs to the node and interface, so it survives sliding and every new search.
+  * Face stiffness: solids A^2 K / (1.5 V) with the area of the whole corner face, bulk modulus and volume of its tetrahedron; shells E t.
+    With Istf 0 the node's own stiffness is not used. Normal force = 0.5 Stfac K depth. If the depth grows faster than the normal velocity
+    explains (a change of face), K is lowered to keep the force continuous.
+  * Damping 0.05 sqrt(2 (0.5 K) m_red); friction: spring K, limited to mu |Fn| including the damping.
+  * Shell gap: half thickness of the main face plus half thickness of a shell node (0 at a free shell edge, Igap0 1); solids have none.
+  * Nodal stiffness for the time step: K + C/dt, only while touching.
+  * A node tied by TYPE2 ignores the faces that carry a node of its tied segment, and the other way round (Irem_i2 default).
+Simplified: a node that meets two faces in the very same step gets one force (OpenCourant adds both for that one step); friction and impulse
+use the last step dt, not the mean of old and new; the gap shift of shells uses vertex normals built from quad areas, not from diagonals
+across quads; no thermal, wear, erosion (Idel is ignored: nothing is deleted), edge to edge (Iedge), Istf > 0, gap limits, Inacti > 0 or
+Ifiltr > 0. The deck reader does not know Irem_i2 and sensors; their defaults are assumed. Other options raise an error.
+
+Search: one bounding volume tree over all faces, refitted. It runs again only when a node may have moved more than half the margin against the
+common motion. The candidate list is counted first and then filled, so it cannot overflow. Positions x0+u in single precision are used only there."""
+import warnings
+from types import SimpleNamespace as NS
+import numpy as np, warp as wp
+import core
+from deck import outer_faces
+
+EPS = 0.025            # overlap of neighbouring faces, share of the face height
+_k = {}
+
+
+def make(real):
+    if real in _k: return _k[real]
+    T = core.types(real); R = real; vec3 = T.vec3; mat33 = T.mat33
+    f8 = wp.float64; v8 = wp.vec3d
+    F32 = real is wp.float32
+    TOLB = 2e-6 if F32 else 1e-8           # as i24dst3
+    BOX = 7.5e-6 if F32 else 1e-8          # PREC in i24optcd
+    RND = 1.2e-7 if F32 else 2.3e-16
+
+    @wp.struct
+    class Geo:
+        x0: wp.array(dtype=vec3)
+        u: wp.array(dtype=vec3)
+        v: wp.array(dtype=vec3)
+        m: wp.array(dtype=real)
+        ml: wp.array(dtype=real)            # mass before constraints took it away
+        tri: wp.array(dtype=wp.vec3i)       # node, or -1-q for the centre of quad q
+        nbr: wp.array(dtype=wp.vec3i)       # triangle across edge 01, 12, 20
+        side: wp.array(dtype=wp.int32)      # 0 solid, 1 / 2 front / back of a shell
+        vg: wp.array(dtype=vec3)            # half thickness at the corners
+        K: wp.array(dtype=real)
+        quad: wp.array(dtype=wp.vec4i)
+
+    @wp.func
+    def at(G: Geo, a: wp.int32, i: wp.int32):
+        """Corner a seen from node i, from differences only."""
+        if a >= 0: return (G.x0[a] - G.x0[i]) + (G.u[a] - G.u[i])
+        q = G.quad[-1 - a]; s = vec3()
+        for k in range(4): s += (G.x0[q[k]] - G.x0[i]) + (G.u[q[k]] - G.u[i])
+        return s * R(0.25)
+
+    @wp.func
+    def vel(G: Geo, a: wp.int32):
+        if a >= 0: return G.v[a]
+        q = G.quad[-1 - a]
+        return (G.v[q[0]] + G.v[q[1]] + G.v[q[2]] + G.v[q[3]]) * R(0.25)
+
+    @wp.func
+    def mass1(G: Geo, i: wp.int32):
+        if G.m[i] > R(0.0): return G.m[i]
+        return G.ml[i]
+
+    @wp.func
+    def mass(G: Geo, a: wp.int32):
+        if a >= 0: return mass1(G, a)
+        q = G.quad[-1 - a]
+        return (mass1(G, q[0]) + mass1(G, q[1]) + mass1(G, q[2]) + mass1(G, q[3])) * R(0.25)
+
+    @wp.func
+    def area(G: Geo, t: wp.int32, i: wp.int32):
+        """Twice the area normal of triangle t (of the whole quad for a shell), without gap."""
+        n = G.tri[t]
+        if n[0] < 0:
+            q = G.quad[-1 - n[0]]; a = wp.cross(at(G, q[2], i) - at(G, q[0], i), at(G, q[3], i) - at(G, q[1], i))
+            if G.side[t] == 2: return -a
+            return a
+        a = at(G, n[0], i); return wp.cross(at(G, n[1], i) - a, at(G, n[2], i) - a)
+
+    @wp.func
+    def corner_normals(G: Geo, t: wp.int32, i: wp.int32):
+        """Rows: area normal of the face plus those of the two faces next to it at each corner."""
+        o = area(G, t, i); b = G.nbr[t]
+        if G.tri[t][0] >= 0:
+            r0 = o; r1 = o; r2 = o
+            if b[0] >= 0: r0 = area(G, b[0], i)
+            if b[1] >= 0: r1 = area(G, b[1], i)
+            if b[2] >= 0: r2 = area(G, b[2], i)
+            return wp.matrix_from_rows(o + r0 + r2, o + r0 + r1, o + r1 + r2)
+        r1 = vec3(); rp = vec3(); rn = vec3()
+        if b[1] >= 0: r1 = area(G, b[1], i)
+        p = G.nbr[b[0]][1]; q = G.nbr[b[2]][1]
+        if p >= 0: rp = area(G, p, i)
+        if q >= 0: rn = area(G, q, i)
+        return wp.matrix_from_rows(o, o + r1 + rp, o + r1 + rn)
+
+    @wp.func
+    def corners(G: Geo, t: wp.int32, i: wp.int32, gs: real):
+        """Corners of t seen from node i, moved out by the gap along the corner normals. Rows of a matrix."""
+        n = G.tri[t]; P = wp.matrix_from_rows(at(G, n[0], i), at(G, n[1], i), at(G, n[2], i)); g = G.vg[t]
+        if gs + g[0] + g[1] + g[2] > R(0.0):
+            M = corner_normals(G, t, i)
+            for k in range(3): P[k] = P[k] + wp.normalize(M[k]) * (gs + g[k])
+        return P
+
+    @wp.func
+    def bary(P: mat33, N: vec3):
+        """Weights of the origin projected on the triangle with (double) area normal N."""
+        s = R(1.0) / wp.max(wp.dot(N, N), R(1e-30))
+        a = wp.dot(N, wp.cross(P[1], P[2])) * s; b = wp.dot(N, wp.cross(P[2], P[0])) * s
+        return vec3(a, b, R(1.0) - a - b)
+
+    @wp.func
+    def clamp(w: vec3):
+        o = R(1.0); z = R(0.0)
+        if w[0] < z:
+            if w[1] < z: return vec3(z, z, o)
+            if w[2] < z: return vec3(z, o, z)
+            return vec3(z, w[1] / (w[1] + w[2]), w[2] / (w[1] + w[2]))
+        if w[1] < z:
+            if w[2] < z: return vec3(o, z, z)
+            return vec3(w[0] / (w[0] + w[2]), z, w[2] / (w[0] + w[2]))
+        if w[2] < z: return vec3(w[0] / (w[0] + w[1]), w[1] / (w[0] + w[1]), z)
+        return w
+
+    @wp.func
+    def limit(N: vec3, n: vec3):
+        """Turns N to within 45 degrees of n."""
+        c = wp.dot(N, n); s = wp.dot(N, N)
+        if R(2.0) * c * c < s: N = N + n * (wp.sqrt(wp.max(s - c * c, R(0.0))) - c)
+        if wp.dot(N, n) <= R(1e-20): return n
+        return N
+
+    @wp.func
+    def place(G: Geo, t: wp.int32, i: wp.int32, gs: real, near: real):
+        """Depth, weights (unclamped, on the face shrunk to the node's depth) and normal on face t. Depth 1e-15: just outside, see i24dst3."""
+        P = corners(G, t, i, gs); N = wp.cross(P[1] - P[0], P[2] - P[0]); n = wp.normalize(N)
+        b = -wp.dot(P[0], n); pen = wp.max(-b, R(0.0))
+        if b >= R(0.0) and b < near: pen = R(1e-15)
+        M = corner_normals(G, t, i); Q = mat33()
+        for k in range(3):
+            a = limit(M[k], n); Q[k] = P[k] - a * (pen / wp.dot(a, n))
+        S = wp.cross(Q[1] - Q[0], Q[2] - Q[0])
+        if wp.dot(S, n) <= R(0.0):
+            for k in range(3): Q[k] = P[k] - n * pen
+            S = N
+        return pen, bary(Q, S), n
+
+    @wp.func
+    def follow(G: Geo, f: wp.int32, i: wp.int32, gs: real, near: real):
+        """Node already in contact with face f: same face, the next one, or -1 when it has left."""
+        P = corners(G, f, i, gs); N = wp.cross(P[1] - P[0], P[2] - P[0]); n = wp.normalize(N)
+        S = wp.length(N); pen = wp.max(wp.dot(P[0], n), R(0.0)); w = bary(P, N); nb = G.nbr[f]; g = G.vg[f]; z = R(0.0); e_ = R(EPS)
+        large = pen * pen > e_ * e_ * S; gap = gs + wp.max(g[0], wp.max(g[1], g[2]))
+        go = wp.int32(-1); wm = R(1e30); turn = wp.int32(0); shell = G.tri[f][0] < 0
+        for e in range(3):
+            o = w[(e + 2) % 3]; leave = wp.bool(False)
+            if shell and e != 1: leave = wp.bool(o < R(-1e-4))
+            elif o < -e_ or (pen == z and o < z): leave = wp.bool(True)
+            elif o < e_:
+                vol = z
+                if nb[e] >= 0:
+                    d = G.tri[nb[e]]; j = wp.int32(0)
+                    for k in range(3):
+                        if G.nbr[nb[e]][k] == f: j = (k + 2) % 3
+                    D = at(G, d[j], i)
+                    if gap > z: D = D + wp.normalize(area(G, nb[e], i)) * (gs + G.vg[nb[e]][j])
+                    vol = wp.dot(n, D - P[e])
+                if gap < e_ and (w[1] < e_ or w[2] < e_): vol = -wp.abs(vol)
+                if large: leave = wp.bool(True)
+                elif vol < z: turn = 1
+                elif o < R(-1e-4): leave = wp.bool(True)
+            if leave and o < wm: wm = o; go = e
+        if go < 0:
+            if pen == z: return -1, z, w, n
+            w = clamp(w)
+            if turn == 1:
+                M = corner_normals(G, f, i)
+                a = limit(M[0] * w[0] + M[1] * w[1] + M[2] * w[2], n)
+                n = wp.normalize(a)
+            return f, pen, w, n
+        t = wp.int32(f); A = N
+        if nb[go] >= 0: A = area(G, nb[go], i)
+        b = P[go]; c = P[(go + 1) % 3]
+        if -wp.dot(wp.cross(N + A, c - b), b) < z: t = nb[go]
+        if t < 0: return -1, z, w, n
+        p2, w2, n2 = place(G, t, i, gs, near)
+        if p2 == z: return -1, z, w, n
+        if w2[0] >= z and w2[1] >= z and w2[2] >= z:
+            if p2 == R(1e-15): return -1, z, w, n
+            return t, p2, w2, n2
+        back = z
+        if t != f:
+            for k in range(3):
+                if G.nbr[t][k] == f: back = w2[(k + 2) % 3]
+        if pen - p2 > R(TOLB) and back < z: return f, pen, clamp(w), n
+        return t, p2, clamp(w2), n2
+
+    @wp.func
+    def crossed(G: Geo, t: wp.int32, i: wp.int32, gs: real, dt: real, fresh: wp.int32):
+        """Depth if the node went through t in the last step (or lies just behind it), else -1."""
+        no = R(-1.0); n = G.tri[t]; g = G.vg[t]; vi = G.v[i]
+        P = wp.matrix_from_rows(at(G, n[0], i), at(G, n[1], i), at(G, n[2], i))
+        A = vel(G, n[0]) - vi; B = vel(G, n[1]) - vi; D = vel(G, n[2]) - vi
+        for k in range(3):                                   # i24optcd: the node must be in the face's box, grown by the way of this step or the gap
+            r = wp.max(R(BOX), wp.max(gs + wp.max(g[0], wp.max(g[1], g[2])), R(1.01) * dt * wp.max(wp.abs(A[k]), wp.max(wp.abs(B[k]), wp.abs(D[k])))))
+            if wp.min(P[0, k], wp.min(P[1, k], P[2, k])) > r or wp.max(P[0, k], wp.max(P[1, k], P[2, k])) < -r: return no
+        if gs + g[0] + g[1] + g[2] > R(0.0): P = corners(G, t, i, gs)
+        N = wp.cross(P[1] - P[0], P[2] - P[0]); V = wp.dot(N, P[0]); L = wp.length(N)
+        if V < R(0.0) or L < R(1e-20): return no
+        O = wp.matrix_from_rows(P[0] - A * dt, P[1] - B * dt, P[2] - D * dt)
+        No = wp.cross(O[1] - O[0], O[2] - O[0]); Vo = wp.dot(No, O[0])
+        size = wp.length(G.u[i]) + wp.length(P[0]) + wp.length(P[1])
+        tol = wp.max(R(1e-8), R(4.0 * RND) * size)
+        q = R(1e-4)
+        if Vo <= tol * wp.length(No):
+            a = wp.clamp(V / wp.max(V - Vo, R(1e-30)), R(0.0), R(1.0))
+            if n[0] >= 0: q = R(EPS)
+            C = P + (O - P) * a
+            w = bary(C, wp.cross(C[1] - C[0], C[2] - C[0]))
+            if w[0] >= -q and w[1] >= -q and w[2] >= -q: return V / L
+            return no
+        if fresh == 0 or gs + g[0] + g[1] + g[2] > R(1e-8): return no
+        w = bary(O, No)
+        if w[0] >= -q and w[1] >= -q and w[2] >= -q and (V / L) * (V / L) <= R(1e-6) * L: return V / L
+        return no
+
+    @wp.func
+    def spread(G: Geo, a: wp.int32, f: vec3, out: wp.array(dtype=vec3)):
+        if a >= 0: out[a] += f
+        else:
+            q = G.quad[-1 - a]
+            for k in range(4): out[q[k]] += f * R(0.25)
+
+    @wp.func
+    def spread1(G: Geo, a: wp.int32, f: real, out: wp.array(dtype=real)):
+        if a >= 0: out[a] += f
+        else:
+            q = G.quad[-1 - a]
+            for k in range(4): out[q[k]] += f * R(0.25)
+
+    @wp.kernel(module="unique")
+    def narrow(G: Geo, act: wp.array(dtype=wp.int32), sn: wp.array(dtype=wp.int32), sk: wp.array(dtype=wp.int32), sg: wp.array(dtype=real),
+               first: wp.array(dtype=wp.int32), ncand: wp.array(dtype=wp.int32), cand: wp.array(dtype=wp.int32),
+               fmu: wp.array(dtype=real), fst: wp.array(dtype=real), fvi: wp.array(dtype=real),
+               face: wp.array(dtype=wp.int32), pen: wp.array(dtype=real), Kl: wp.array(dtype=real), fr: wp.array(dtype=vec3), fn: wp.array(dtype=vec3),
+               jn: wp.array(dtype=vec3), jt: wp.array(dtype=vec3), en: wp.array(dtype=vec3),
+               f: wp.array(dtype=vec3), kn: wp.array(dtype=real), dt: real, near: real, want_k: wp.int32):
+        s = act[wp.tid()]; i = sn[s]; gs = sg[s]; z = R(0.0); old = face[s]; p = z; w = vec3(); n = vec3(); t = wp.int32(-1)
+        if old >= 0:
+            t, p, w, n = follow(G, old, i, gs, near)
+            if p == R(1e-15) and pen[s] == p: t = -1                          # outside twice running: it has left (OpenCourant can flicker here)
+        else:
+            fresh = wp.int32(1)
+            if old == -2: fresh = 0
+            for c in range(first[s], first[s] + ncand[s]):
+                d = crossed(G, cand[c], i, gs, dt, fresh)
+                if d >= z and (t < 0 or d > p): t = cand[c]; p = d
+            if t >= 0:
+                p, w, n = place(G, t, i, gs, z); w = clamp(w)
+                if p == z: t = -1
+        if t < 0:
+            if old >= 0:
+                a = G.tri[old]; w = clamp(w); vr = G.v[i] - vel(G, a[0]) * w[0] - vel(G, a[1]) * w[1] - vel(G, a[2]) * w[2]
+                en[s] = en[s] - vec3(R(0.5) * wp.dot(fn[s], vr) * dt, z, z)
+                face[s] = -1; pen[s] = z; Kl[s] = z; fr[s] = vec3(); fn[s] = vec3()
+            return
+        a = G.tri[t]; k = sk[s]
+        vr = G.v[i] - vel(G, a[0]) * w[0] - vel(G, a[1]) * w[1] - vel(G, a[2]) * w[2]; vn = wp.dot(vr, n)
+        Kf = G.K[t] * fst[k]; Kc = Kf; p0 = pen[s]
+        if p0 > z:
+            dp = wp.max(-vn * dt, z); Kc = Kl[s]
+            if p > p0 and p - p0 - dp > R(16.0 * RND) * (wp.length(G.u[i]) + R(1.0)): Kc = Kl[s] * p0 / p + Kf * dp / p
+        Kh = R(0.5) * Kc; ms = mass1(G, i); mm = mass(G, a[0]) * w[0] + mass(G, a[1]) * w[1] + mass(G, a[2]) * w[2]
+        C = fvi[k] * wp.sqrt(R(2.0) * Kh * ms * (mm / wp.max(ms + mm, R(1e-30))))
+        N = Kh * p - C * vn; q = fr[s] - vr * (Kf * dt); q = q - n * wp.dot(q, n)
+        lim = fmu[k] * wp.abs(N); l = wp.length(q)
+        if l > lim: q = q * (lim / l)
+        F = n * N + q
+        f[i] += F
+        for j in range(3): spread(G, a[j], -F * w[j], f)
+        if want_k == 1:
+            kk = Kf + C / dt
+            kn[i] += kk
+            for j in range(3): spread1(G, a[j], kk * w[j], kn)
+        en[s] = en[s] + vec3(-(R(0.25) * Kl[s] * p0 + R(0.5) * Kh * p) * vn, -wp.dot(q, vr), C * vn * vn) * dt
+        jn[s] = jn[s] + n * (N * dt); jt[s] = jt[s] + q * dt
+        face[s] = t; pen[s] = p; Kl[s] = Kc; fr[s] = q; fn[s] = n * N
+
+    @wp.kernel(module="unique")
+    def inside_at_start(G: Geo, act: wp.array(dtype=wp.int32), sn: wp.array(dtype=wp.int32), sg: wp.array(dtype=real), first: wp.array(dtype=wp.int32),
+                        ncand: wp.array(dtype=wp.int32), cand: wp.array(dtype=wp.int32), face: wp.array(dtype=wp.int32)):
+        s = act[wp.tid()]; i = sn[s]
+        for c in range(first[s], first[s] + ncand[s]):
+            t = cand[c]; g = G.vg[t]
+            if sg[s] + g[0] + g[1] + g[2] > R(1e-8): continue
+            P = corners(G, t, i, sg[s]); N = wp.cross(P[1] - P[0], P[2] - P[0]); L = wp.length(N); d = wp.dot(N, P[0]) / wp.max(L, R(1e-30))
+            if d <= R(1e-8) or d * d > R(1e-6) * L: continue
+            w = bary(P, N)
+            if w[0] >= R(-1e-4) and w[1] >= R(-1e-4) and w[2] >= R(-1e-4): face[s] = -2
+
+    @wp.func
+    def dist2(P: mat33):
+        """Squared distance of the origin to a triangle (Ericson)."""
+        a = P[0]; b = P[1]; c = P[2]; ab = b - a; ac = c - a; z = R(0.0)
+        d1 = -wp.dot(ab, a); d2 = -wp.dot(ac, a)
+        if d1 <= z and d2 <= z: return wp.dot(a, a)
+        d3 = -wp.dot(ab, b); d4 = -wp.dot(ac, b)
+        if d3 >= z and d4 <= d3: return wp.dot(b, b)
+        vc = d1 * d4 - d3 * d2
+        if vc <= z and d1 >= z and d3 <= z: q = a + ab * (d1 / wp.max(d1 - d3, R(1e-30))); return wp.dot(q, q)
+        d5 = -wp.dot(ab, c); d6 = -wp.dot(ac, c)
+        if d6 >= z and d5 <= d6: return wp.dot(c, c)
+        vb = d5 * d2 - d1 * d6
+        if vb <= z and d2 >= z and d6 <= z: q = a + ac * (d2 / wp.max(d2 - d6, R(1e-30))); return wp.dot(q, q)
+        va = d3 * d6 - d5 * d4
+        if va <= z and d4 - d3 >= z and d5 - d6 >= z:
+            q = b + (c - b) * ((d4 - d3) / wp.max(d4 - d3 + d5 - d6, R(1e-30))); return wp.dot(q, q)
+        s = R(1.0) / (va + vb + vc); q = a + ab * (vb * s) + ac * (vc * s); return wp.dot(q, q)
+
+    @wp.func
+    def low(x: vec3): return wp.vec3(wp.float32(x[0]), wp.float32(x[1]), wp.float32(x[2]))
+
+    @wp.kernel(module="unique")
+    def boxes(G: Geo, pt: wp.array(dtype=wp.vec2i), lo: wp.array(dtype=wp.vec3), hi: wp.array(dtype=wp.vec3)):
+        p = wp.tid(); a = wp.vec3(1e30, 1e30, 1e30); b = -a; h = wp.float32(0.0)
+        for t in range(pt[p][0], pt[p][0] + pt[p][1]):
+            for k in range(3):
+                j = G.tri[t][k]; h = wp.max(h, wp.float32(G.vg[t][k]))
+                if j >= 0: q = low(G.x0[j] + G.u[j]); a = wp.min(a, q); b = wp.max(b, q)
+        e = wp.vec3(h, h, h); lo[p] = a - e; hi[p] = b + e
+
+    @wp.kernel(module="unique")
+    def search(G: Geo, bvh: wp.uint64, pt: wp.array(dtype=wp.vec2i), pm: wp.array(dtype=wp.uint64), un: wp.array(dtype=wp.int32),
+               us: wp.array(dtype=wp.int32), uh: wp.array(dtype=real), sm: wp.array(dtype=wp.uint64), sg: wp.array(dtype=real),
+               xs: wp.array(dtype=wp.int32), xn: wp.array(dtype=wp.int32), rad: real,
+               first: wp.array(dtype=wp.int32), ncand: wp.array(dtype=wp.int32), cand: wp.array(dtype=wp.int32), fill: wp.int32):
+        """Faces within rad of each surface node, per slot (node, interface). fill 0 counts, fill 1 writes."""
+        j = wp.tid(); i = un[j]; o = wp.uint64(0)
+        for s in range(us[j], us[j + 1]):
+            o = o | sm[s]; ncand[s] = 0
+        x = low(G.x0[i] + G.u[i]); r = wp.float32(rad + uh[j]) * 1.0001 + 2e-5; e = wp.vec3(r, r, r)
+        it = wp.bvh_query_aabb(bvh, x - e, x + e); p = wp.int32(0)
+        while wp.bvh_query_next(it, p):
+            if (pm[p] & o) == wp.uint64(0): continue
+            for t in range(pt[p][0], pt[p][0] + pt[p][1]):
+                a = G.tri[t]; P = wp.matrix_from_rows(at(G, a[0], i), at(G, a[1], i), at(G, a[2], i)); g = G.vg[t]
+                h = wp.max(g[0], wp.max(g[1], g[2])); d = wp.sqrt(dist2(P))
+                if d > rad + uh[j] + h: continue
+                if xs[j + 1] > xs[j]:
+                    skip = wp.bool(False)
+                    for c in range(xs[j], xs[j + 1]):
+                        if xn[c] == a[0] or xn[c] == a[1] or xn[c] == a[2]: skip = wp.bool(True)
+                        if a[0] < 0:
+                            q = G.quad[-1 - a[0]]
+                            for k in range(4):
+                                if xn[c] == q[k]: skip = wp.bool(True)
+                    if skip: continue
+                out = -wp.dot(P[0], wp.normalize(wp.cross(P[1] - P[0], P[2] - P[0])))
+                for s in range(us[j], us[j + 1]):
+                    if (pm[p] & sm[s]) == wp.uint64(0): continue
+                    gap = sg[s] + h
+                    if d > rad + gap or (gap > R(0.0) and wp.abs(out - gap) > rad + R(0.1) * gap): continue
+                    if fill == 1: cand[first[s] + ncand[s]] = t
+                    ncand[s] = ncand[s] + 1
+
+    @wp.kernel(module="unique")
+    def flag(ncand: wp.array(dtype=wp.int32), face: wp.array(dtype=wp.int32), g: wp.array(dtype=wp.int32)):
+        s = wp.tid(); g[s] = 0
+        if ncand[s] > 0 or face[s] >= 0: g[s] = 1
+
+    @wp.kernel(module="unique")
+    def compact(g: wp.array(dtype=wp.int32), pos: wp.array(dtype=wp.int32), act: wp.array(dtype=wp.int32)):
+        s = wp.tid()
+        if g[s] == 1: act[pos[s]] = s
+
+    @wp.kernel(module="unique")
+    def keep(un: wp.array(dtype=wp.int32), u: wp.array(dtype=vec3), ul: wp.array(dtype=vec3)):
+        ul[wp.tid()] = u[un[wp.tid()]]
+
+    @wp.kernel(module="unique")
+    def common(un: wp.array(dtype=wp.int32), u: wp.array(dtype=vec3), v: wp.array(dtype=vec3), ul: wp.array(dtype=vec3), c: wp.array(dtype=v8)):
+        j = wp.tid(); i = un[j]; d = u[i] - ul[j]
+        c[0] += v8(f8(d[0]), f8(d[1]), f8(d[2])); c[1] += v8(f8(v[i][0]), f8(v[i][1]), f8(v[i][2]))
+
+    @wp.kernel(module="unique")
+    def motion(un: wp.array(dtype=wp.int32), u: wp.array(dtype=vec3), v: wp.array(dtype=vec3), ul: wp.array(dtype=vec3), c: wp.array(dtype=v8), nu: f8, out: wp.array(dtype=f8)):
+        j = wp.tid(); i = un[j]; d = u[i] - ul[j]; a = c[0] / nu; b = c[1] / nu
+        wp.atomic_max(out, 0, wp.length(v8(f8(d[0]), f8(d[1]), f8(d[2])) - a))
+        q = v8(f8(v[i][0]), f8(v[i][1]), f8(v[i][2]))
+        wp.atomic_max(out, 1, wp.length(q - b)); wp.atomic_max(out, 2, wp.length(q))
+
+    @wp.kernel(module="unique")
+    def total(sk: wp.array(dtype=wp.int32), sd: wp.array(dtype=real), face: wp.array(dtype=wp.int32), fn: wp.array(dtype=vec3), fr: wp.array(dtype=vec3),
+              jn: wp.array(dtype=vec3), jt: wp.array(dtype=vec3), en: wp.array(dtype=vec3), out: wp.array2d(dtype=v8)):
+        """Per interface: normal and friction force, their impulses since the last call, energies, touching nodes."""
+        s = wp.tid(); k = sk[s]; g = sd[s]
+        if face[s] >= 0:
+            a = fn[s] * g; out[k, 0] += v8(f8(a[0]), f8(a[1]), f8(a[2]))
+            a = fr[s] * g; out[k, 1] += v8(f8(a[0]), f8(a[1]), f8(a[2]))
+            out[k, 5] += v8(f8(1.0), f8(0.0), f8(0.0))
+        a = jn[s] * g; b = jt[s] * g; c = en[s]
+        if wp.dot(a, a) > R(0.0) or wp.dot(b, b) > R(0.0) or c[0] != R(0.0):
+            out[k, 2] += v8(f8(a[0]), f8(a[1]), f8(a[2])); out[k, 3] += v8(f8(b[0]), f8(b[1]), f8(b[2])); out[k, 4] += v8(f8(c[0]), f8(c[1]), f8(c[2]))
+            jn[s] = vec3(); jt[s] = vec3(); en[s] = vec3()
+
+    @wp.kernel(module="unique")
+    def nearest(G: Geo, bvh: wp.uint64, pt: wp.array(dtype=wp.vec2i), pm: wp.array(dtype=wp.uint64), list_: wp.array(dtype=wp.int32),
+                sn: wp.array(dtype=wp.int32), sm: wp.array(dtype=wp.uint64), sg: wp.array(dtype=real), face: wp.array(dtype=wp.int32), pen: wp.array(dtype=real),
+                r0: real, best: wp.array(dtype=real)):
+        s = list_[wp.tid()]; i = sn[s]
+        if face[s] >= 0: wp.atomic_min(best, 0, -pen[s]); return
+        r = wp.min(r0, wp.max(best[0], R(0.0))); x = low(G.x0[i] + G.u[i]); h = wp.float32(r + sg[s]) + 2e-5; e = wp.vec3(h, h, h); m = r
+        it = wp.bvh_query_aabb(bvh, x - e, x + e); p = wp.int32(0)
+        while wp.bvh_query_next(it, p):
+            if (pm[p] & sm[s]) == wp.uint64(0): continue
+            for t in range(pt[p][0], pt[p][0] + pt[p][1]):
+                m = wp.min(m, wp.sqrt(dist2(corners(G, t, i, sg[s]))))
+        if m < r: wp.atomic_min(best, 0, m)
+
+    _k[real] = NS(Geo=Geo, narrow=narrow, inside=inside_at_start, boxes=boxes, search=search, flag=flag, compact=compact, keep=keep, common=common,
+                  motion=motion, total=total, nearest=nearest)
+    return _k[real]
+
+
+# ---------------------------------------------------------------------------------------------------------------- set-up, numpy
+def _mix(a):
+    a = a.astype(np.uint64) + np.uint64(0x9E3779B97F4A7C15)
+    with np.errstate(over="ignore"):
+        a = (a ^ (a >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9); a = (a ^ (a >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+    return a ^ (a >> np.uint64(31))
+
+
+def _hash(cols):
+    h = np.zeros(len(cols[0]), np.uint64)
+    with np.errstate(over="ignore"):
+        for c in cols: h = _mix(h * np.uint64(31) + _mix(np.asarray(c).astype(np.int64).view(np.uint64)))
+    return h
+
+
+def shell_stiffness(d, p):
+    """E t of a shell part; a layered one uses the thickness-weighted mean E (globmat.F)."""
+    q = d.props[p.prop]
+    if q.kind == "SH_SANDW": return sum(d.mats[l.mat].E * l.t for l in q.layers)
+    return d.mats[p.mat].E * q.thick
+
+
+def shell_half(d):
+    """Largest half thickness of the shells at each node, whole deck."""
+    h = np.zeros(len(d.X))
+    for p in np.unique(d.sh4_part):
+        n = np.unique(d.sh4[d.sh4_part == p]); h[n] = np.maximum(h[n], 0.5 * d.props[d.parts[int(p)].prop].thick)
+    return h
+
+
+def neighbours(X, tri, side, ctr):
+    """Triangle across each edge (01, 12, 20) or -1. ctr: node numbers with the quad centres made unique per side."""
+    n = len(tri); M = np.int64(ctr.max() + 1); a = ctr.astype(np.int64); b = np.roll(a, -1, 1); L = side.astype(np.int64)[:, None] * M * M
+    fwd = (L + a * M + b).ravel(); rev = (L + b * M + a).ravel()
+    o = np.argsort(fwd, kind="stable"); ks = fwd[o]; lo = np.searchsorted(ks, rev, "left"); hi = np.searchsorted(ks, rev, "right")
+    out = np.where(hi > lo, o[np.minimum(lo, len(o) - 1)] // 3, -1)
+    P = X[tri]; N = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); N /= np.maximum(np.linalg.norm(N, axis=1), 1e-300)[:, None]
+    for e in np.flatnonzero(hi - lo > 1):                                   # an edge shared by more than two faces: the flattest partner
+        c = o[lo[e]:hi[e]] // 3; out[e] = c[np.argmax(N[c] @ N[e // 3])]
+    ok = out >= 0; own = np.repeat(np.arange(n), 3); bad = ok & (np.einsum("ij,ij->i", N[own], N[out]) < -0.99)
+    out[bad] = -1
+    if (side > 0).any():
+        w = np.searchsorted(ks, fwd, "right") - np.searchsorted(ks, fwd, "left")
+        if (w[np.repeat(side > 0, 3)] > 1).any(): raise ValueError("contact: neighbouring shells have opposite normals, or three shells share an edge")
+    return out.reshape(-1, 3)
+
+
+def surface(d, parts, half):
+    """Triangles of one contact surface: tri, side, prim (corner face or quad they belong to), nbr, vg, K, and its nodes with their own gap."""
+    s = outer_faces(d, parts); nn = len(d.X); T, S, PR, K, G, C = [], [], [], [], [], []
+    np_ = 0
+    if len(s.tri):
+        el = np.zeros((len(s.telem), 4), np.int64); q = s.telem < len(d.t10)
+        if q.any(): el[q] = d.t10[s.telem[q], :4]
+        if (~q).any(): el[~q] = d.t4[s.telem[~q] - len(d.t10)]
+        P = d.X[el]; V = np.abs(np.einsum("ij,ij->i", np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), P[:, 3] - P[:, 0])) / 6
+        P = d.X[s.tri]; A = 0.5 * np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1)
+        bulk = {p: d.mats[d.parts[int(p)].mat].E / (3 * (1 - 2 * d.mats[d.parts[int(p)].mat].nu)) for p in np.unique(s.tpart)}
+        k = A * A / (1.5 * V) * np.array([bulk[p] for p in bulk])[np.searchsorted(np.array(list(bulk)), s.tpart)]
+        lin = s.mid[:, 0] < 0; f = np.arange(len(s.tri))
+        for sub in ((0, 3, 5), (3, 1, 4), (5, 4, 2), (3, 4, 5)):
+            c = np.concatenate([s.tri, s.mid], 1)[~lin][:, sub]; T.append(c); PR.append(f[~lin]); K.append(k[~lin])
+        T.append(s.tri[lin]); PR.append(f[lin]); K.append(k[lin])
+        n = sum(map(len, T)); S.append(np.zeros(n, np.int32)); G.append(np.zeros((n, 3))); C.append(np.concatenate(T)); np_ = len(s.tri)
+    gs = {}
+    nodes = [np.unique(np.concatenate(T))] if T else []
+    if len(s.quad):
+        q = s.quad.astype(np.int64); qi = s.qelem; f = np_ + np.arange(len(q)); deg = (q[:, 2] == q[:, 3])
+        e = {p: shell_stiffness(d, d.parts[int(p)]) for p in np.unique(s.qpart)}; k = np.array([e[p] for p in s.qpart]); h = half[q]; hc = h.mean(1)
+        for back in (0, 1):
+            for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)):
+                if back: a, b = b, a
+                r = ~deg
+                T.append(np.stack([-1 - qi[r], q[r, a], q[r, b]], 1)); C.append(np.stack([nn + 2 * qi[r] + back, q[r, a], q[r, b]], 1))
+                G.append(np.stack([hc[r], h[r, a], h[r, b]], 1)); PR.append(f[r]); K.append(k[r]); S.append(np.full(r.sum(), 1 + back, np.int32))
+            o = [0, 2, 1] if back else [0, 1, 2]
+            T.append(q[deg][:, o]); C.append(q[deg][:, o]); G.append(h[deg][:, o]); PR.append(f[deg]); K.append(k[deg]); S.append(np.full(deg.sum(), 1 + back, np.int32))
+        ed = np.sort(np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 3]], q[:, [3, 0]]]), 1); ed = ed[ed[:, 0] != ed[:, 1]]
+        u, c = np.unique(ed, axis=0, return_counts=True); gs = dict(shell=np.unique(q), rim=np.unique(u[c == 1])); nodes.append(gs["shell"])
+    tri, side, pr, K, vg, ctr = (np.concatenate(a) for a in (T, S, PR, K, G, C))
+    X = d.X
+    if len(d.sh4): X = np.concatenate([d.X, d.X[d.sh4].mean(1)[::-1]])      # so that index -1-q finds the centre of quad q
+    nbr = neighbours(X, tri, side, ctr)
+    return NS(tri=tri, side=side, prim=pr, K=K, vg=vg, nbr=nbr, nodes=np.unique(np.concatenate(nodes)), gs=gs)
+
+
+def _morton(X):
+    a = ((X - X.min(0)) / max(np.ptp(X, axis=0).max(), 1e-30) * 1023).astype(np.uint64); r = np.zeros(len(X), np.uint64)
+    for b in range(10):
+        for k in range(3): r |= ((a[:, k] >> np.uint64(b)) & np.uint64(1)) << np.uint64(3 * b + k)
+    return r
+
+
+class Contact(core.Part):
+    """Options: margin (mm added to the search radius), closest (interface ids whose smallest gap goes into every record).
+    List this part before the constraints: it keeps the node masses they start from for the contact damping."""
+    name = "contact"
+
+    def __init__(s, deck, st, margin=0.12, closest=(), rows=("FN", "FT", "PN", "PT")):
+        s.d, s.on, s.margin, s.want, s.rows = deck, len(deck.type24) > 0, margin, tuple(closest), rows
+        if not s.on: return
+        for q in deck.type24:
+            bad = [n for n in "istf grnd iedge gapmax_s gapmax_m stmin stmax ipen0 ipenmax inacti ifric ifiltr".split() if getattr(q, n)]
+            if bad or not q.surf2 or q.stfac < 0: raise ValueError(f"TYPE24 {q.id}: option not supported: {bad or 'one surface or Stfac < 0'}")
+        s.ids = [q.id for q in deck.type24]; s.k = make(st.real); s.T = st.T
+        s.build(deck, st)
+
+    # ---- set-up
+    def build(s, d, st):
+        half = shell_half(d); names = {}; S = []; idx = {}
+        for q in d.type24:
+            for i in (q.surf1, q.surf2):
+                key = tuple(sorted(set(d.surf[i].parts)))
+                if key not in names: names[key] = len(S); S.append(surface(d, list(key), half))
+                idx[i] = names[key]
+        if len(S) > 64: raise ValueError("contact: more than 64 different surfaces")
+        # The same patch of faces often sits in several surfaces (one cell, all cells). Patches with the same faces and the same neighbours are stored once.
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import connected_components
+        seen = np.zeros(0, np.uint64); seen_prims = []; out = []; mask = []; nt = 0; npr = 0
+        for b, a in enumerate(S):
+            n = len(a.tri); r = np.repeat(np.arange(n), 3); c = a.nbr.ravel(); ok = c >= 0
+            first = np.zeros(a.prim.max() + 1, np.int64); first[a.prim[::-1]] = np.arange(n)[::-1]          # all triangles of one element face stay together
+            nc, lab = connected_components(coo_matrix((np.ones(ok.sum() + n, bool), (np.r_[r[ok], np.arange(n)], np.r_[c[ok], first[a.prim]])), (n, n)), directed=False)
+            h = _hash([a.tri[:, 0], a.tri[:, 1], a.tri[:, 2], a.side]); hn = np.where(a.nbr >= 0, h[a.nbr], np.uint64(1))
+            g = _hash([h, hn[:, 0], hn[:, 1], hn[:, 2]]); o = np.argsort(lab, kind="stable"); cut = np.searchsorted(lab[o], np.arange(nc))
+            with np.errstate(over="ignore"): sig = np.add.reduceat(g[o], cut)
+            bit = np.uint64(1) << np.uint64(b); old = {int(x): j for j, x in enumerate(seen)}; new = np.array([int(x) not in old for x in sig])
+            for x in sig[~new]: mask[old[int(x)]] |= bit
+            use = new[lab]; t = np.flatnonzero(use)
+            cid = np.cumsum(new) - 1 + len(seen)
+            if len(t):
+                t = t[np.argsort(a.prim[t], kind="stable")]; pos = np.full(n, -1); pos[t] = nt + np.arange(len(t))
+                nb = np.where(a.nbr[t] >= 0, pos[a.nbr[t]], -1); up, pi = np.unique(a.prim[t], return_inverse=True)
+                out.append((a.tri[t], a.side[t], npr + pi, a.K[t], a.vg[t], nb, cid[lab[t]])); nt += len(t); npr += len(up)
+            seen = np.concatenate([seen, sig[new]]); mask += [bit] * int(new.sum())
+        tri, side, prim, K, vg, nbr, comp = (np.concatenate(x) for x in zip(*out)); mask = np.array(mask, np.uint64)
+        # element faces along a space-filling curve
+        Xc = d.X if not len(d.sh4) else np.concatenate([d.X, d.X[d.sh4].mean(1)[::-1]])
+        fst = np.flatnonzero(np.r_[True, np.diff(prim) > 0]); cnt = np.diff(np.r_[fst, len(prim)]); o = np.argsort(_morton(Xc[tri[fst]].mean(1)), kind="stable")
+        new0 = np.cumsum(np.r_[0, cnt[o][:-1]]); perm = np.repeat(fst[o] - new0, cnt[o]) + np.arange(len(tri)); inv = np.empty(len(tri), np.int64); inv[perm] = np.arange(len(tri))
+        tri, side, K, vg, nbr, comp = tri[perm], side[perm], K[perm], vg[perm], np.where(nbr[perm] >= 0, inv[nbr[perm]], -1), comp[perm]
+        pt = np.stack([new0, cnt[o]], 1); pm = mask[comp[new0]]
+        # slots: one per (node, interface) for nodes on one side only
+        N_, I_, M_, G_, D_ = [], [], [], [], []
+        for k, q in enumerate(d.type24):
+            for own, other, sgn in ((idx[q.surf1], idx[q.surf2], 1.0), (idx[q.surf2], idx[q.surf1], -1.0)):
+                n = S[own].nodes; n = n[~np.isin(n, S[other].nodes, assume_unique=True)]; g = np.zeros(len(d.X))
+                if S[own].gs:
+                    g[S[own].gs["shell"]] = half[S[own].gs["shell"]]
+                    if q.igap0: g[S[own].gs["rim"]] = 0
+                N_.append(n); I_.append(np.full(len(n), k)); M_.append(np.full(len(n), np.uint64(1) << np.uint64(other))); G_.append(g[n]); D_.append(np.full(len(n), sgn))
+        sn, sk, sm, sg, sd = (np.concatenate(x) for x in (N_, I_, M_, G_, D_))
+        un = np.unique(sn); un = un[np.argsort(_morton(d.X[un]), kind="stable")]; rank = np.full(len(d.X), -1); rank[un] = np.arange(len(un))
+        o = np.argsort(rank[sn], kind="stable"); sn, sk, sm, sg, sd = sn[o], sk[o], sm[o], sg[o], sd[o]
+        us = np.searchsorted(rank[sn], np.arange(len(un) + 1)); uh = np.maximum.reduceat(sg, us[:-1])
+        xs, xn = s.tied(d, st, un, rank)
+        T, r = st.T, st.T.np; s.ns, s.nu, s.nt, s.npr = len(sn), len(un), len(tri), len(pt); A = st.arr; I = wp.int32
+        s.np_ = NS(tri=tri, side=side, nbr=nbr, K=K, vg=vg, pt=pt, pm=pm, sn=sn, sk=sk, sg=sg, sd=sd, un=un)
+        s.tri, s.nbr, s.side = A(tri.astype(np.int32), wp.vec3i), A(nbr.astype(np.int32), wp.vec3i), A(side.astype(np.int32), I)
+        s.vg, s.K = A(vg.astype(r), T.vec3), A(K.astype(r), st.real); s.quad = A(d.sh4.astype(np.int32) if len(d.sh4) else np.zeros((1, 4), np.int32), wp.vec4i)
+        s.pt, s.pm = A(pt.astype(np.int32), wp.vec2i), A(pm, wp.uint64); s.lo, s.hi = st.zeros(s.npr, wp.vec3), st.zeros(s.npr, wp.vec3)
+        s.sn, s.sk, s.sm, s.sg, s.sd = A(sn.astype(np.int32), I), A(sk.astype(np.int32), I), A(sm, wp.uint64), A(sg.astype(r), st.real), A(sd.astype(r), st.real)
+        s.un, s.us, s.uh = A(un.astype(np.int32), I), A(us.astype(np.int32), I), A(uh.astype(r), st.real); s.xs, s.xn = A(xs.astype(np.int32), I), A(xn.astype(np.int32), I)
+        s.fmu, s.fst, s.fvi = (A(np.array(x, r), st.real) for x in ([q.fric for q in d.type24], [q.stfac or 1.0 for q in d.type24], [q.viss or 0.05 for q in d.type24]))
+        z = st.zeros
+        s.face = A(np.full(s.ns, -1, np.int32), I); s.pen, s.Kl = z(s.ns, st.real), z(s.ns, st.real)
+        s.fr, s.fn, s.jn, s.jt, s.en = (z(s.ns, T.vec3) for _ in range(5))
+        s.first, s.ncand, s.flg, s.pos, s.act = (z(s.ns, I) for _ in range(5)); s.cand = z(1, I); s.ul = z(s.nu, T.vec3)
+        s._c = z(2, wp.vec3d); s._m = z(3, wp.float64); s._o = wp.zeros((len(s.ids), 6), dtype=wp.vec3d, device=st.device)
+        s.sum = np.zeros((len(s.ids), 6, 3)); s.nact = 0; s.wait = 0; s.left = 0.0; s.ran = False; s.searches = s.checks = s.late = 0; s.bvh = None; s.most = 0; s.lists = {}
+
+    def tied(s, d, st, un, rank):
+        """Nodes whose faces a node must ignore because TYPE2 ties them together: both directions, as a compressed list per surface node."""
+        A, B = [], []
+        for q in d.type2:
+            f = outer_faces(d, d.surf[q.surf].parts); lin = f.mid[:, 0] < 0; c = np.concatenate([f.tri, f.mid], 1)
+            t = np.concatenate([c[~lin][:, x] for x in ((0, 3, 5), (3, 1, 4), (5, 4, 2), (3, 4, 5))] + [f.tri[lin], f.quad[:, [0, 1, 2]], f.quad[:, [0, 2, 3]]])
+            seg = np.concatenate([t[:len(t) - 2 * len(f.quad)][:, [0, 1, 2, 2]], f.quad, f.quad]); n = d.grnod[q.gr]
+            nu, ti = np.unique(t, return_inverse=True); msh = wp.Mesh(wp.array(d.X[nu].astype(np.float32), dtype=wp.vec3), wp.array(ti.ravel().astype(np.int32), dtype=wp.int32))
+            hit = wp.zeros(len(n), dtype=wp.int32)
+            wp.launch(_nearest_face, len(n), [msh.id, wp.array(d.X[n].astype(np.float32), dtype=wp.vec3), hit]); hit = hit.numpy(); ok = hit >= 0
+            a = np.repeat(n[ok], 4); b = seg[hit[ok]].ravel(); A += [a, b]; B += [b, a]
+        if not A: return np.zeros(len(un) + 1, int), np.zeros(1, int)
+        a, b = np.concatenate(A), np.concatenate(B); k = rank[a] >= 0; p = np.unique(np.stack([rank[a[k]], b[k]], 1), axis=0)
+        return np.searchsorted(p[:, 0], np.arange(len(un) + 1)), (p[:, 1] if len(p) else np.zeros(1, int))
+
+    def link(s, st):
+        if s.on: s.ml_np = st.m_np.copy()
+
+    def geo(s, st, k=None, real=None):
+        """Struct of arrays for the kernels; with another precision: a copy of the start state, only for the first classification."""
+        g = (k or s.k).Geo(); g.tri, g.nbr, g.side, g.quad = s.tri, s.nbr, s.side, s.quad
+        if real is None: g.x0, g.u, g.v, g.m, g.ml, g.vg, g.K = st.x0, st.u, st.v, st.m, s.ml, s.vg, s.K; return g
+        T = core.types(real); z = lambda t: wp.zeros(1, dtype=t, device=st.device)
+        g.x0, g.u = st.arr(st.X, T.vec3), st.arr(st.u.numpy().astype(float), T.vec3); g.v, g.m, g.ml, g.K = z(T.vec3), z(real), z(real), z(real)
+        g.vg = st.arr(s.np_.vg, T.vec3); return g
+
+    def start(s, st):
+        if not s.on: return
+        s.ml = st.arr(s.ml_np.astype(st.T.np), st.real); s.G = s.geo(st)
+
+    # ---- run
+    def tree(s, st):
+        wp.launch(s.k.boxes, s.npr, [s.G, s.pt, s.lo, s.hi], device=st.device)
+        if s.bvh is None: s.bvh = wp.Bvh(s.lo, s.hi)
+        else: s.bvh.refit()
+
+    def search(s, st):
+        L = lambda k, n, a: wp.launch(k, n, a, device=st.device); k = s.k; R = st.real
+        s.tree(st)
+        q = [s.G, s.bvh.id, s.pt, s.pm, s.un, s.us, s.uh, s.sm, s.sg, s.xs, s.xn, R(s.margin), s.first, s.ncand]
+        L(k.search, s.nu, q + [s.cand, 0])
+        wp.utils.array_scan(s.ncand, s.first, inclusive=False)
+        L(k.flag, s.ns, [s.ncand, s.face, s.flg]); wp.utils.array_scan(s.flg, s.pos, inclusive=False); L(k.compact, s.ns, [s.flg, s.pos, s.act])
+        end = lambda a, b: int(a[-1:].numpy()[0]) + int(b[-1:].numpy()[0])
+        n = end(s.first, s.ncand); s.nact = end(s.pos, s.flg); s.most = max(s.most, n)
+        if n > len(s.cand): s.cand = st.zeros(int(1.3 * n) + 1000, wp.int32)
+        if n: L(k.search, s.nu, q + [s.cand, 1])
+        L(k.keep, s.nu, [s.un, st.u, s.ul]); s.searches += 1
+
+    def look(s, st, dt):
+        """How far did surface nodes move against the common motion since the last search? Searches if needed and sets when to look again."""
+        L = lambda k, n, a: wp.launch(k, n, a, device=st.device); half = 0.5 * s.margin
+        def measure():
+            s._c.zero_(); s._m.zero_(); L(s.k.common, s.nu, [s.un, st.u, st.v, s.ul, s._c])
+            L(s.k.motion, s.nu, [s.un, st.u, st.v, s.ul, s._c, wp.float64(s.nu), s._m]); s.checks += 1; return s._m.numpy()
+        m = measure()
+        if m[0] > half:
+            s.late += 1
+            if s.late == 1: warnings.warn(f"contact: a node moved {m[0]:.3f} mm between two looks, more than the search allows ({half} mm); a contact may have started late")
+        fast = max(2 * m[1], m[2]) + 1e-30                                  # twice the largest relative speed now, at least the largest speed itself
+        s.left = (half - m[0]) / fast
+        if s.left < max(5 * dt, 0.1 * half / fast): s.search(st); s.left = half / fast
+        s.wait = 1000
+
+    def forces(s, st, t, dt):
+        if not s.on: return
+        if not s.ran:                                                       # first call: contacts that exist in the drawing
+            s.search(st); s.ran = True
+            if s.nact:
+                k = make(wp.float64); r = wp.float64; same = st.real is r; g = s.G if same else s.geo(st, k, r)
+                wp.launch(k.inside, s.nact, [g, s.act, s.sn, s.sg if same else st.arr(s.np_.sg, r), s.first, s.ncand, s.cand, s.face], device=st.device)
+        if dt <= 0: return
+        if s.wait <= 0 or s.left < dt: s.look(st, dt)
+        s.wait -= 1; s.left -= dt; R = st.real
+        if s.nact:
+            wp.launch(s.k.narrow, s.nact, [s.G, s.act, s.sn, s.sk, s.sg, s.first, s.ncand, s.cand, s.fmu, s.fst, s.fvi, s.face, s.pen, s.Kl, s.fr, s.fn,
+                                           s.jn, s.jt, s.en, st.f, st.k, R(dt), R(0.25 * s.margin), int(st.want_k)], device=st.device)
+
+    # ---- results
+    def collect(s, st):
+        s._o.zero_(); wp.launch(s.k.total, s.ns, [s.sk, s.sd, s.face, s.fn, s.fr, s.jn, s.jt, s.en, s._o], device=st.device)
+        o = s._o.numpy(); s.sum[:, :2] = o[:, :2]; s.sum[:, 5] = o[:, 5]; s.sum[:, 2:5] += o[:, 2:5]; return s.sum
+
+    def energy(s, st):
+        """elastic: work still stored in the contact springs; friction and damping: work lost so far."""
+        if not s.on: return {}
+        e = s.collect(st)[:, 4].sum(0); return {"contact": e[0], "contact_friction": e[1], "contact_damping": e[2]}
+
+    def record(s, st, t):
+        """Force on surface 1 of each interface: FN normal, FT friction (N); PN, PT their impulses since the start (N s).
+        PN is what OpenCourant's TH/INTER writes as FNX, FNY, FNZ, its FTX, FTY, FTZ add the friction of the nodes of both
+        surfaces without turning the sign for surface 2, so they are not the resultant that PT is."""
+        if not s.on: return {}
+        o = s.collect(st); r = {f"{n}{i}": o[k, j].copy() for k, i in enumerate(s.ids) for j, n in enumerate(("FN", "FT", "PN", "PT")) if n in s.rows}
+        r["contact_nodes"] = o[:, 5, 0].copy(); r.update({f"gap{i}": s.closest(st, i) for i in s.want}); return r
+
+    def closest(s, st, i, start=0.5, stop=50.0):
+        """Smallest distance (mm) between a node of one surface and a face of the other in interface i, for shells to the face moved out
+        by the gap; negative: depth of contact. Two edges that cross in the air can be nearer than this."""
+        if i not in s.lists: s.lists[i] = st.arr(np.flatnonzero(s.np_.sk == s.ids.index(i)).astype(np.int32), wp.int32)
+        k, R = s.k, st.real; b = st.arr(np.array([1e30], st.T.np), R); r = start; l = s.lists[i]
+        s.tree(st)
+        while True:
+            b.fill_(1e30); wp.launch(k.nearest, len(l), [s.G, s.bvh.id, s.pt, s.pm, l, s.sn, s.sm, s.sg, s.face, s.pen, R(r), b], device=st.device)
+            v = float(b.numpy()[0])
+            if v < 1e29: return v
+            if r >= stop: return float("inf")
+            r = min(4 * r, stop)
+
+    def memory(s):
+        """Bytes held on the device by this part."""
+        return sum(a.capacity for a in vars(s).values() if isinstance(a, wp.array))
+
+
+@wp.kernel
+def _nearest_face(m: wp.uint64, p: wp.array(dtype=wp.vec3), hit: wp.array(dtype=wp.int32)):
+    i = wp.tid(); q = wp.mesh_query_point_no_sign(m, p[i], 3.0); hit[i] = -1
+    if q.result: hit[i] = q.face
