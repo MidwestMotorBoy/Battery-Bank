@@ -69,6 +69,7 @@ def mholder(top):
     if top:
         w=csU(*[cup2().slice(z) for z in(71.,73.,75.,76.7)]).offset(BACK,R_)                      # the cup's wall beside the shoulders, plus BACK
         for q in(-1,1): h=U(h,pz(rect(24.4,29.4,*sorted((q*25.6,q*30.)))-w,71.2,ZT))           # the shoulder leans on that wall in a side hit
+        h=h-pinbore()                                                                             # it also crosses the clips' bores
     if not top:
         h=h-box(19.4,XF,-15.7,14.9,SHELF,4.2)
         for q in(-1,1):

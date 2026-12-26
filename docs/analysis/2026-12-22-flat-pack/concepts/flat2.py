@@ -99,10 +99,10 @@ def pockets(): return U(*[MF.batch_hull([box(XIN-.1,XIN+PANEL+.3,a-.9,b+.9,z0-.9
 PINS=[(20.4,s*PI) for s in(-1,1)]; ZT=78.65      # ZT: top of the holder and of the board, both rest flat on the lid
 # Two snap clips tie the lid to the top holder, so lid, board and cells go in and out of the cup as one module and nobody lifts the cells by the ports.
 # They go into the holder from below, before the cells (a head stops them). Each has a springy leg whose barb clicks behind a ledge in the lid (45 deg both ways, about 24 N
-# each to pull off, hand estimate) and a solid tongue, 5.7 x 1.35 mm, in a soft collar. The holder backs up the tongue on both sides, so it is the tongue that holds the lid
+# each to pull off, hand estimate) and a solid tongue, 5.7 x 1.9 mm (1.35 bent too far in the 66e5a15 drop, and left only 0.4 mm of lid beside its collar), in a soft collar. The holder backs up the tongue on both sides, so it is the tongue that holds the lid
 # sideways. The first clips had two legs and nothing else, and in the aa37c39 narrow-side drop they let the ports go 0.77 mm. Printed lying flat, so the layers run along the leg.
 KXL,KXP=(20.3,23.3),(20.3,26.)                          # leg and tongue, front to back
-KVL,KVP=(-2.6,-1.),(.7,2.05); KG=.6                      # the same, sideways from the valley's middle, outward positive; reach of the barb
+KVL,KVP=(-2.6,-1.),(1.2,3.1); KG=.6                      # the same, sideways from the valley's middle, outward positive; reach of the barb
 KZ0,KZR,KZB,KZT,KZP=70.65,74.0,79.85,81.7,79.95          # underside of the holder's boss, root of the leg, start of the barb, tip, top of the tongue (core as drawn, 0.1 below the lid)
 KL0,KL1,KLR,KLP,KCW=79.35,80.15,82.1,80.15,.8            # ledge the barb catches behind, roof of its pocket; roof of the tongue's pocket, wall of the soft collar
 kr=lambda q,X,V,b=0.:rect(X[0]-b,X[1]+b,*sorted((q*(PI+V[0]-b),q*(PI+V[1]+b))))
@@ -118,7 +118,7 @@ def keys_flat(n,dy=11.):  # as printed, lying on their side: rights and lefts by
     for i in range(n): q=pin1(1 if i%2==0 else -1).rotate((0,-90,0)); b=q.bounding_box(); o.append(q.translate((-(b[0]+b[3])/2,-(b[1]+b[4])/2+dy*(i-(n-1)/2),-b[2])))
     return U(*o)
 KVA=(KVL[0],KVP[1])
-def pinbore(): return U(*[U(pz(kr(q,KXL,KVA,.05),KZ0-.01,KZR+.15),pz(kr(q,KXP,KVP,.05),KZ0-.01,ZT+1),pz(kr(q,KXL,(KVL[0]-.5,KVL[1]+.4),0.),KZ0,ZT+1),
+def pinbore(): return U(*[U(pz(kr(q,KXL,KVA,.05),KZ0-.01,KZR+.15),pz(kr(q,KXP,KVP,.05),KZ0-.01,ZT+1),pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZ0,ZT+1),
     pz(csU(kr(q,KXL,(KVL[0]-.6,KVP[1]+.6),.1),kr(q,KXP,(KVP[0]-.5,KVP[1]+.6),.1)),KZ0-14,KZ0)) for q in(-1,1)])      # room beside the leg, so the barb passes on the way in
 def keyposts(): return U(*[pz(csU(kr(q,KXL,KVA,1.35),kr(q,(KXP[0],KXP[1]-.6),KVP,1.35))-cansC(.15)-rect(XB-.2,60,-21.75,21.75),KZ0,ZT) for q in(-1,1)])
 legroom=lambda q,g=0.:kr(q,(KXL[0]-.35-g,KXL[1]+.35+g),(KVL[0]-KG-.6-g,KVL[1]+.45+g))

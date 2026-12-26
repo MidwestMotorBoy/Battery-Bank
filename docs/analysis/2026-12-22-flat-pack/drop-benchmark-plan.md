@@ -616,3 +616,14 @@ Full 3.5 ms, no solver trouble. In brackets 6e23db3, which was usable only to 2.
 - Cells 620 to 993 g, never closer than 0.91 mm. Board 775 g (935), highest strain 3,413 (3,742), ceramics 4 / 0, worst 1,427 (1,348). Floor 1.94 kN (1.91).
 
 Changed since: a 2.5 mm fillet where the wall starts to flare (`RIMF` in flat2.py). It adds no parts. 66e5a15 doesn't have it, so its two queued drops don't test it; a corner drop with the fillet does.
+
+## Flat pack 66e5a15 (stiffer clips, O-ring funnel), 1 m onto its narrow side (12-25): peaks in, resting position open
+The solver hung at 1.40 of 2.5 ms; clean to 1.24 ms, and the pack turns at 0.84 ms. Cause: one tiny element in a 0.05 mm step of the clip's pocket, a model fault. In brackets aa37c39.
+
+- Ports slide 0.60 / 0.58 mm sideways (0.77), 0.40 / 0.39 at 1.40 ms and falling (0.50). Down 0.38 / 0.25 mm (0.31 / 0.16).
+- Port metal never touches the lid (0.06 mm left) and brushes the cover for 0.1 ms with 13 N (58).
+- Lid opens 0.59 mm at the struck end (0.61), 0.25 at the ports, 0.12 at the back.
+- Clips carry 320 N (36). **Strained too far: tongue 35 %, and the lid walls beside the collars 52 % in small spots, 0.8 mm3 of it pulled.** The lid can't break in this model, so a crack there would not show.
+- Rim chips 2.7 mm3. Cells 1,242 to 2,402 g, never closer than 0.71 mm. Board 1,216 g; its strain was still rising. Ceramics 5 so far, worst 1,403. Floor 3.61 kN.
+
+Changed since: tongue 1.9 mm thick instead of 1.35 (about half the bending stress by hand) and moved outward, so the lid wall between leg and collar is 0.95 mm instead of 0.4. The step in the pocket is gone. The narrow side is rerun with this version, after 66e5a15's board side and 4280d04's corner.
