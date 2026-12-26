@@ -63,10 +63,18 @@ def make(c, name="case", nudge=0.0, every=2e-7):
     open(p, "w").write(t); return p, n
 
 
+@wp.kernel(module="unique")
+def stop(free: wp.array(dtype=wp.float64), v: wp.array(dtype=wp.vec3d)): v[wp.tid()] *= free[wp.tid()]
+
+
 class Probe(core.Part):
-    """Displacement and speed of the plate's nodes, momentum of the block, in every record."""
+    """Displacement and speed of the plate's nodes, momentum of the block, in every record. Held nodes limit the step here too, as in OpenCourant
+    (the solver leaves them out, which is right but gives another step): they get their mass back and are stopped after each velocity update."""
     def __init__(s, d, st, n): s.n = n
-    def start(s, st): s.m = st.m_np[s.n:, None].copy()
+    def start(s, st):
+        s.m = st.m_np[s.n:, None].copy(); held = st.fixed_np; s.free = st.arr(~held, st.real)
+        for a, b in ((st.mi, st.m), (st.ji, st.j)): a.assign(np.where(b.numpy() > 0, 1 / np.maximum(b.numpy(), 1e-30), 0).astype(a.numpy().dtype))
+    def scatter(s, st, t, dt): wp.launch(stop, st.nn, [s.free, st.v]); wp.launch(stop, st.nn, [s.free, st.w])
     def record(s, st, t): v = st.v.numpy().astype(float); return {"u": st.u.numpy()[:s.n].astype(float), "v": v[:s.n], "P": (s.m * v[s.n:]).sum(0), "steps": st.n}
 
 

@@ -362,6 +362,7 @@ def make(real):
                 if ago < z: continue
                 if G.at4[b] >= 0:                                             # of the four triangles of a shell quad only the one crossed first
                     later = wp.bool(False); o4 = b - G.at4[b] % 4
+                    if G.side[b] == 2: o4 = b - (4 - G.at4[b] % 4) % 4        # the back's triangles run the other way round
                     for h in range(4):
                         if o4 + h == b: continue
                         a4 = crossed(G, o4 + h, i, gs, dt, fresh)
