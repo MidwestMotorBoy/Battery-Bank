@@ -131,7 +131,7 @@ def ours(name, real=wp.float64, squeeze=0.0, **kw):
     while D.st.t < d.run.tend:
         t = D.st.t; D.sim.step()
         if D.st.n % 5 == 1 or D.st.t >= d.run.tend:                                   # forces and energy belong to the time before the step
-            e, m = D.solids.energy(D.st), D.solids.record(D.st, t); L.append([t, e["internal"], e["viscous"], D.kinetic()] + [float(m[f"mom{p}"][2]) for p in D.solids.pids] + ([float(x) for x in D.contact.record(D.st, t)["PN1"]] if d.type24 else []))
+            e, m = D.solids.energy(D.st), D.solids.record(D.st, t); L.append([t, e["internal"], e["viscous"], sum(D.kinetic())] + [float(m[f"mom{p}"][2]) for p in D.solids.pids] + ([float(x) for x in D.contact.record(D.st, t)["PN1"]] if d.type24 else []))
     return D, np.array(L), time.time() - w
 
 
