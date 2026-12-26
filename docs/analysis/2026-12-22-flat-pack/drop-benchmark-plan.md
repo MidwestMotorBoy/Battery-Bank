@@ -587,3 +587,21 @@ What it changed: the clips now have a solid tongue in a soft collar (about 400 N
 Correction (12-25): the ports' metal did touch in this drop. Measured on the full shapes (`concepts/portroom.py`), aa37c39 leaves only 0.25 to 0.35 mm between a port's metal lip and the port cover, and about 0.55 mm between the port's square corners and the lid. At 0.77 mm they pushed on the cover and lid with up to 58 N and dented the cover's window a little. That contact was in the model, so the other results stand.
 
 Changed for the next drop: the cover's window is 0.65 mm wider than the shell all round, and the lid's opening is square under the funnel. Room for a sideways slide, before / after: lid 0.45 / 0.57 mm, cover 0.28 / 0.61 mm. The funnel and the O-ring's squeeze are the same.
+
+## Flat pack aa37c39, 1 m onto its board side (12-25)
+Full 2.5 ms, finished cleanly. No O-rings in the model; lid and port cover can't break.
+
+| | aa37c39 (mixed) | b5a0ab8 (all nylon) |
+|---|---|---|
+| Lid open at the ports / back / ends | 0.20 / 0.08 / 0.09 mm | 0.44 / 0.07 / 0.11 mm |
+| Ports shift toward the front, most / at the end | **0.93 / 0.19 mm** | 0.81 / 0.14 mm |
+| Ports shift down, most / at the end | 0.38 / 0.09 mm | 0.48 / 0.10 mm |
+| Port metal | touches the lid 0.56 to 1.54 ms, 25 N at most | touches the cover briefly |
+| Floor / cells / board | 2.05 kN / 614-663 g / 608 g | 1.92 kN / 597-628 g / 620 g |
+| Board strain, highest / worst 1 % | 2,779 / 1,803 | 2,866 / 1,870 |
+| Ceramics over 1,000 | 2, worst 1,071 | 6, worst 1,137 |
+| Smallest cell gap | 0.97 mm | 0.97 mm |
+
+The clips carry 126 N; their legs and the lid ledge reach about 17 % strain in tiny spots and hold. The 0.65 mm wall between the two openings is squeezed past 5 % (1.5 mm3); in 66e5a15 it is about 1.25 mm. Small chips are possible at the corners of the openings.
+
+66e5a15 has about 0.85 mm of room to the lid and 0.5 mm to the cover in this direction, so its ports may still touch here. The force was low, and what matters for the seal is where the ports end up: 0.19 mm off here, where the O-ring estimate is above 90 %. Its board side is queued after the narrow side.
