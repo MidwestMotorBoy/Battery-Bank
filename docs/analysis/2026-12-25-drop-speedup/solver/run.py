@@ -52,13 +52,13 @@ def _kernels(real):
 class Drop:
     """All parts of one deck, ready to step."""
 
-    def __init__(s, d, device="cpu", real=wp.float32, cfl=None, kevery=1, probes=(), board=71, margin=0.12, mode="condensed", dtmin=None):
+    def __init__(s, d, device="cpu", real=wp.float32, cfl=None, kevery=1, probes=(), board=71, margin=0.12, mode="condensed", dtmin=None, elements=None, ahead=0):
         s.d, s.board = d, board; s.st = st = core.State(d.X, real, device)
-        s.loads = PointLoads(d, st); s.floor = Floor(d, st); s.held = Held(d, st); s.solids = Solids(d, st, mode=mode); s.shells = Shells(d, st)
+        s.loads = PointLoads(d, st); s.floor = Floor(d, st); s.held = Held(d, st); s.solids = Solids(d, st, mode=mode, elements=elements); s.shells = Shells(d, st)
         s.springs = Springs(d, st); s.contact = Contact(d, st, margin=margin)
         s.links = [Rbe2(d, st), Rbody(d, st), Rbe3(d, st), Tied(d, st)]
         parts = [AddedMass(d, st), InitialVelocity(d, st), s.loads, s.floor, s.held, s.solids, s.shells, s.springs, s.contact, *s.links, s.solids.late]
-        s.sim = core.Sim(st, parts, cfl=cfl or d.run.dtscale, dtmin=d.run.dtmin if dtmin is None else dtmin, kevery=kevery)
+        s.sim = core.Sim(st, parts, cfl=cfl or d.run.dtscale, dtmin=d.run.dtmin if dtmin is None else dtmin, kevery=kevery, ahead=ahead)
         s.K = _kernels(real); A = st.arr
         n, c, w, s.part_ids, s.part_m = report.part_weights(d); s.pw = [A(n.astype(np.int32), wp.int32), A(c.astype(np.int32), wp.int32), A(w, wp.float64)]
         s.pv = st.zeros(len(s.part_ids), wp.vec3d); s.watch = report.watch_nodes(d, extra=probes)
@@ -77,7 +77,7 @@ class Drop:
         r = {"t": st.t, "added": st.added / st.mass0, "part_v": s.pv.numpy().ravel().copy(), "dt": st.dt, "steps": st.n}
         if s.d.rwall: f = s.floor.record(st, st.t); r["floor_p"] = -(f["floor_impulse"] + f["floor_impulse_t"])
         if s.d.type24: c = s.contact.record(st, st.t); r["contact_n"] = np.concatenate([c[f"PN{i}"] for i in s.contact.ids]); r["contact_p"] = r["contact_n"] + np.concatenate([c[f"PF{i}"] for i in s.contact.ids])
-        if s.d.springs: r["spring_f"] = s.springs.record(st, st.t)["spring_f"].copy()
+        if s.d.springs: r["spring_f"] = s.springs.old.numpy()[:, :3].ravel().copy()
         E = {}
         for p in s.sim.parts: E.update({f"{p.name}_{k}": v for k, v in p.energy(st).items()})
         r["E_kin"] = s.kinetic(); r["E_parts"] = np.array(list(E.values())); s.E_names = list(E); r["E_int"] = sum(v for k, v in E.items() if k.endswith("_internal") or k.endswith("_springs"))
@@ -90,7 +90,7 @@ class Drop:
 
     def run(s, tend, fast=1e-6, slow=1e-5, say=2e-5, out=None, wall=None):
         """Steps to tend. Stops early when a value is not finite or after `wall` seconds."""
-        st, T0 = s.st, time.time(); i = j = k = 0
+        st, T0 = s.st, time.time(); i = j = k = 0; saved, cost = T0, 0.0
         while True:
             t = st.t * (1 + 1e-9)
             if t >= i * fast or st.t >= tend:
@@ -107,7 +107,7 @@ class Drop:
                 if t >= k * say or st.t >= tend:
                     k = int(t / say) + 1; el = time.time() - T0; e = dict(zip(s.E_names, r["E_parts"]))
                     print(f"t {st.t * 1e3:.4f} ms  step {st.n}  dt {st.dt * 1e6:.4f} us  added {r['added'] * 100:.3f} %  Ekin {r['E_kin']:.1f}  " + "  ".join(f"{a} {b:.2f}" for a, b in e.items() if abs(b) > 1e-3) + f"  [{el:.0f} s, {el / max(st.n, 1) * 1e3:.2f} ms/step]", flush=True)
-                    if out: s.save(out)
+                    if out and time.time() - saved > 20 * cost: saved = time.time(); s.save(out); cost = time.time() - saved; saved += cost   # the file grows: at most 5 % of the time goes into it
                 if st.t >= tend or (wall and time.time() - T0 > wall): break
             s.sim.step()
         s.seconds = time.time() - T0
@@ -149,14 +149,14 @@ class Drop:
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); a = p.add_argument
-    a("deck"); a("out"); a("--device", default="cuda:0" if wp.is_cuda_available() else "cpu"); a("--real", type=int, default=64); a("--tend", type=float); a("--cfl", type=float); a("--kevery", type=int, default=1)
+    a("deck"); a("out"); a("--device", default="cuda:0" if wp.is_cuda_available() else "cpu"); a("--real", type=int, default=64); a("--elements", type=int, choices=(32, 64), help="precision inside the solid elements, default: --real"); a("--ahead", type=int, default=0, help="steps between two looks at the step length while added mass holds it at the target, see core.Sim"); a("--tend", type=float); a("--cfl", type=float); a("--kevery", type=int, default=1)
     a("--margin", type=float, default=0.12); a("--mode", default="condensed"); a("--dtmin", type=float); a("--ref"); a("--seal"); a("--noise", type=float, default=0.0); a("--seed", type=int, default=1); a("--profile", type=int, default=0); a("--warm", type=int, default=200); a("--wall", type=float); a("--say", type=float, default=2e-5)
     o = p.parse_args(); o.out += "" if o.out.endswith(".npz") else ".npz"; t = time.time(); d = deckmod.read(o.deck); X0 = d.X; pi = list(report.watch_nodes(d)); d.X = X0 + (np.random.default_rng(o.seed).uniform(-o.noise, o.noise, X0.shape) if o.noise else 0); print(f"read {len(d.X)} nodes, {len(d.t10)} TETRA10, {len(d.t4)} TETRA4, {len(d.sh4)} shells in {time.time() - t:.1f} s", flush=True)
     ref = report.history(d, o.ref) if o.ref else None; pr = ref.get("th_node_ids", np.zeros(0, int)) if ref else np.zeros(0, int); ix = {int(n): i for i, n in enumerate(d.nid)} if len(pr) else {}
     pi += [ix[int(n)] for n in pr]                                       # the pairs of the unmoved deck, so both histories are compared at the same places
     if o.seal:
         import json; q = json.load(open(o.seal)); ia = {int(n): i for i, n in enumerate(d.nid)}; pi += [ia[int(n)] for k in ("lid", "cup") for r in q[k] for n in r]
-    t = time.time(); s = Drop(d, o.device, wp.float32 if o.real == 32 else wp.float64, o.cfl, o.kevery, probes=pi, margin=o.margin, mode=o.mode, dtmin=o.dtmin); print(f"set up in {time.time() - t:.1f} s, {o.device}, float{o.real}", flush=True)
+    t = time.time(); s = Drop(d, o.device, wp.float32 if o.real == 32 else wp.float64, o.cfl, o.kevery, probes=pi, margin=o.margin, mode=o.mode, dtmin=o.dtmin, elements={32: wp.float32, 64: wp.float64, None: None}[o.elements], ahead=o.ahead); print(f"set up in {time.time() - t:.1f} s, {o.device}, float{o.real}, elements float{o.elements or o.real}", flush=True)
     if o.profile:
         for _ in range(o.warm): s.sim.step()
         s.profile(o.profile); sys.exit()

@@ -372,6 +372,7 @@ class Springs(core.Part):
         f8 = wp.float64
         s.a = [st.arr(s.nodes, wp.vec2i), st.arr(s.ip, wp.int32), st.arr(kc, wp.vec4d), st.arr(fn, wp.vec2i), st.arr(lim, f8), st.arr(t0, f8),
                st.arr([int(p.isflag == 2) for p in P], wp.int32), px, py]
+        s.at = st.arr(s.nodes.ravel(), wp.int32)
         s.on, s.ref, s.rot = st.zeros(s.n, wp.int32), st.zeros(s.n, d3), st.zeros(s.n, d3)
         s.old, s.en = st.zeros(s.n, wp.spatial_vectord), st.zeros(s.n, f8)
 
@@ -404,8 +405,8 @@ class Springs(core.Part):
 
     def record(s, st, t):
         if not s.n: return {}
-        q = s.old.numpy(); u = st.u.numpy().astype(float)
-        return {"spring_f": q[:, :3].ravel(), "spring_m": q[:, 3:].ravel(), "spring_d": (u[s.nodes[:, 1]] - u[s.nodes[:, 0]] - s.ref.numpy()).ravel()}
+        q = s.old.numpy(); u = wp.indexedarray(st.u, [s.at]).numpy().astype(float).reshape(-1, 2, 3)      # only the ends: all nodes are 45 MB on a real deck
+        return {"spring_f": q[:, :3].ravel(), "spring_m": q[:, 3:].ravel(), "spring_d": (u[:, 1] - u[:, 0] - s.ref.numpy()).ravel()}
 
 
 class Floor(core.Part):
