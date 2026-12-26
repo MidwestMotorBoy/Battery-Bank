@@ -782,7 +782,7 @@ class Contact(core.Part):
             sg = s.sg if same else st.arr(s.np_.sg, r); p = st.zeros(s.ns, r); low = lambda f, *a: s.nact and wp.launch(f, s.nact, [g, s.act, s.sn, sg, s.first, s.ncand, s.cand, *a], device=st.device)
             s.search(st, 2.0, s.far.max(), st.zeros(s.nu + 1, wp.int32))    # the starter does not leave out the tied pairs here
             low(k.starter, st.arr(s.np_.deep, r), st.arr(s.far[s.np_.sk], r), s.face)
-            s.search(st); low(k.engine, s.face, p)
+            s.np_.starter = s.face.numpy() == -2; s.search(st); low(k.engine, s.face, p)
             f = s.face.numpy(); on = f >= 0; K = np.where(on, s.np_.K[f] * s.fst.numpy()[s.np_.sk], 0); s.touch = bool(on.any()); s.pen.assign(p.numpy().astype(st.T.np)); s.Kl.assign(K.astype(st.T.np))
             s.search(st)
         if dt <= 0 and not s.touch: return
