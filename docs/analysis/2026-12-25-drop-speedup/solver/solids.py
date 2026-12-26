@@ -70,6 +70,7 @@ E0, AA, ESM, EXPO, HYS, EMX, YEM, A1F, A2F, GG = range(6, 16)
 DGV, DAL, DBE = 20, 21, 24                        # sum of the Maxwell stiffness ratios, ratios, 1/tau
 YOUNG = 27
 DEC = 28                                          # exp(-dt / 2 tau) of the three Maxwell elements for the present step, see `decay`
+IRHO = 31                                         # 1 / RHO
 
 _cache = {}
 
@@ -155,7 +156,7 @@ def _make(node, real):
     def law2(s8: vec8, d: vec6, w: vec3, dJ: real, dt: real, m: par_t):
         # state: 0-5 stress deviator, 6 plastic strain, 7 pressure. Returns state, stress, energy per volume, plastic work, tangent ratio
         old = rot(vec6(s8[0], s8[1], s8[2], s8[3], s8[4], s8[5]), w)
-        g1 = m[G_] * dt; g2 = R(2.0) * g1; dav = (d[0] + d[1] + d[2]) / R(3.0)
+        g1 = m[G_] * dt; g2 = R(2.0) * g1; dav = (d[0] + d[1] + d[2]) * R(1.0 / 3.0)
         s = old + vec6(g2 * (d[0] - dav), g2 * (d[1] - dav), g2 * (d[2] - dav), g1 * d[3], g1 * d[4], g1 * d[5])
         q = norm6(s) * R(1.224744871391589)
         ep = s8[6]; epd = R(1.0); dp = R(0.0); et = R(1.0)
@@ -238,7 +239,7 @@ def _make(node, real):
     @wp.func
     def maxwell(vh: wp.array(dtype=mat37), k: int, d: vec6, dt: real, et: real, m: par_t):
         # three Maxwell elements, deviator with G and volume with E (as OpenCourant does); returns stress and its power
-        h = vh[k]; s = vec6(); dav = (d[0] + d[1] + d[2]) / R(3.0); p = R(0.0)
+        h = vh[k]; s = vec6(); dav = (d[0] + d[1] + d[2]) * R(1.0 / 3.0); p = R(0.0)
         for j in range(3):
             x = m[DEC + j]; aa = x * x; g = dt * m[DAL + j] * m[G_] * x * et
             r = vec6(aa * h[j, 0] + R(2.0) * g * (d[0] - dav), aa * h[j, 1] + R(2.0) * g * (d[1] - dav), aa * h[j, 2] + R(2.0) * g * (d[2] - dav),
@@ -274,6 +275,8 @@ def _make(node, real):
                    wp.max(n1 + n3 + wp.dot(g1, g3), n2 + n3 + wp.dot(g2, g3)))
         return wp.max(R(32.0 * 0.6) * big, R(48.0 / 7.0 * 1.6) * e)
 
+    SHORT = real is wp.float64
+
     def build(LAW, DAMP):
         @wp.func
         def point(k: int, r: int, m: par_t, t0: int, tn: int, tx: wp.array(dtype=F64), ty: wp.array(dtype=F64), s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d),
@@ -286,21 +289,25 @@ def _make(node, real):
                 en = vec4(V * de, V * dwp, R(0.0), R(0.0))
             else:
                 u_, h_, s_, de, et_ = law70(e, e6[k], s8[k], h3[k], d, w, dt, m, c5[r], tx, ty, t0, tn); h3[k] = h_
-                e6[k] = s_; s8[k] = u_; s = s_; et = et_; c2 = u_[2] * m[A1F] / m[RHO]
+                e6[k] = s_; s8[k] = u_; s = s_; et = et_; c2 = u_[2] * m[A1F] * m[IRHO]
                 en = vec4(V * de, R(0.0), R(0.0), R(0.0))
             if DAMP == 1:
                 sd = maxwell(vh, k, d, dt, et, m)
                 s = s + sd; en = en + vec4(R(0.0), R(0.0), R(0.0), V * dt * dd6(sd, d))
-                if LAW == 70: c2 = c2 + (R(4.0 / 3.0) * m[G_] + m[YOUNG]) * m[DGV] * et / m[RHO]
+                if LAW == 70: c2 = c2 + (R(4.0 / 3.0) * m[G_] + m[YOUNG]) * m[DGV] * et * m[IRHO]
             q, cq = visc(m, d, wp.sqrt(c2), V, rho)
             en = en + vec4(R(0.0), R(0.0), -V * dt * q * (d[0] + d[1] + d[2]), R(0.0))
             return s - vec6(q, q, q, R(0.0), R(0.0), R(0.0)), en, m[RHO] * V0 * cq
 
         @wp.func
-        def grad(b: mat43, U: mat103, g: int, G: mat33):
-            # gradient of a nodal field (relative to node 0) at Gauss point g; b: its corner part
+        def spread(b: mat43, U: mat103, g: int):
+            # a nodal field (relative to node 0) at Gauss point g along the three element axes; b: its corner part. Times G: its gradient
             h0 = b[0] + U[NODE[0, g]] * R(CG)
-            return wp.matrix_from_cols(b[1] + U[NODE[1, g]] * R(CG) - h0, b[2] + U[NODE[2, g]] * R(CG) - h0, b[3] + U[NODE[3, g]] * R(CG) - h0) @ G
+            return wp.matrix_from_cols(b[1] + U[NODE[1, g]] * R(CG) - h0, b[2] + U[NODE[2, g]] * R(CG) - h0, b[3] + U[NODE[3, g]] * R(CG) - h0)
+
+        @wp.func
+        def grad(b: mat43, U: mat103, g: int, G: mat33):
+            return spread(b, U, g) @ G
 
         @wp.func
         def split(A: mat33, H: mat33, Fd: mat33, dt: real, second: int):
@@ -318,7 +325,7 @@ def _make(node, real):
                 dt: real, wantk: int, cond: int):
             e = wp.tid(); o_ = of[e]
             if o_ < 0: return
-            n = conn[e]; G = Gi[e]; GT = wp.transpose(G); r = row[e]; m = par[r]; ti = tab[r]; V0 = R(0.25) * Ve[e]
+            n = conn[e]; G = Gi[e]; r = row[e]; m = par[r]; ti = tab[r]; V0 = R(0.25) * Ve[e]
             U = mat103(); W = mat103()
             o = n[0]; uo = u[o]; vo = v[o]
             for i in range(1, 10): U[i] = near(u[n[i]] - uo); W[i] = near(v[n[i]] - vo)
@@ -329,14 +336,18 @@ def _make(node, real):
                 bu[i] += x; bu[j] += x; bv[i] += y; bv[j] += y
             fo = mat103(); ts = mat43(); ene = vec4(); sk = R(0.0); top = R(0.0)
             I = wp.identity(n=3, dtype=real); q = mat33(); fac = R(0.0); dm = R(0.0); wm = vec3()
-            if LAW == 70: q = Qe[e]
+            B = mat33(); X0 = mat33(); g0 = R(0.0)              # B: gradients of the present shape. Double precision needs no F: B = (start axes + spread)^-1, J from its determinant
+            if LAW == 70: q = Qe[e]; Qi = inv(I + q); B = G @ Qi; qi = q @ Qi
             else:
+                if SHORT: X0 = inv(G); g0 = wp.determinant(G)
                 if avg[e] == 1: fac = mean_dilation(s8, 4 * e, m)
                 if fac > R(0.0): dm = R(N(0.25) * (dn[n[0]] + dn[n[1]] + dn[n[2]] + dn[n[3]]))
             if LAW == 2 and o_ == 0:
                 bad = wp.bool(False)
                 for g in range(4):
-                    if detm1(grad(bu, U, g, G)) <= R(-1.0): bad = wp.bool(True)
+                    if SHORT:
+                        if wp.determinant(X0 + spread(bu, U, g)) * g0 <= R(0.0): bad = wp.bool(True)
+                    elif detm1(grad(bu, U, g, G)) <= R(-1.0): bad = wp.bool(True)
                 if bad:                                    # inside out: keep the shape of the step before
                     o_ = wp.atomic_add(fc, 0, 1) + 1
                     if o_ > CAP: of[e] = -1; wp.atomic_add(fc, 1, 1); return
@@ -344,17 +355,20 @@ def _make(node, real):
                     for g in range(4): h = grad(bp, Up, g, G); jf = wp.max(R(1.0) + detm1(h), R(1e-6)); fF[5 * o_ - 5 + g] = I + h; z[g] = F64(jf); z[4 + g] = F64(1.0) / F64(jf)
                     fF[5 * o_ - 1] = I + wp.matrix_from_cols(Up[1], Up[2], Up[3]) @ G; fR[o_ - 1] = z; of[e] = o_
             for g in range(4):
-                H = grad(bu, U, g, G); Fd = grad(bv, W, g, G)
-                dJ = R(0.0); A = I + q; V1 = V0
+                dJ = R(0.0); V1 = V0; vr = R(1.0); et = vec6()
                 if LAW == 2:
-                    if o_ > 0: A = fF[5 * o_ - 5 + g]
-                    else: A = I + H; dJ = detm1(H); dJ = dJ + fac * (dm - dJ)
-                Fi, d, w, et = split(A, H - q, Fd, dt, 0); wm += w * R(0.25)
+                    if o_ > 0: B = G @ inv(fF[5 * o_ - 5 + g])
+                    else:
+                        if SHORT: X = X0 + spread(bu, U, g); B = inv(X); dJ = wp.determinant(X) * g0 - R(1.0)
+                        else: H = grad(bu, U, g, G); B = G @ inv(I + H); dJ = detm1(H)
+                        dJ = dJ + fac * (dm - dJ)
+                else: E = spread(bu, U, g) @ B - qi; et = vec6(E[0, 0], E[1, 1], E[2, 2], E[0, 1] + E[1, 0], E[1, 2] + E[2, 1], E[2, 0] + E[0, 2])
+                d, w = rates(spread(bv, W, g) @ B, dt, 0); wm += w * R(0.25)
                 if LAW == 2 and o_ > 0:
-                    z = fR[o_ - 1]; z[4 + g] = wp.max(z[4 + g] * (F64(1.0) - F64(dt * (d[0] + d[1] + d[2]))), F64(1e-6)); fR[o_ - 1] = z; dJ = R(F64(1.0) / z[4 + g] - F64(1.0)); V1 = V0 * R(z[g] * z[4 + g])
+                    z = fR[o_ - 1]; z[4 + g] = wp.max(z[4 + g] * (F64(1.0) - F64(dt * (d[0] + d[1] + d[2]))), F64(1e-6)); fR[o_ - 1] = z; dJ = R(F64(1.0) / z[4 + g] - F64(1.0)); V1 = V0 * R(z[g] * z[4 + g]); vr = V0 / V1
                 s, de, rc = point(4 * e + g, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, d, w, et, dJ, V1, dt)
-                ene += de; sk += rc * (V0 / V1); top = wp.max(top, rc / V1)
-                P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(Fi) @ GT) * (V1 * (R(1.0) + dJ))
+                ene += de; rc = rc * vr; sk += rc; top = wp.max(top, rc)
+                P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(B)) * (V1 * (R(1.0) + dJ))
                 t1 = vec3(P[0, 0], P[1, 0], P[2, 0]); t2 = vec3(P[0, 1], P[1, 1], P[2, 1]); t3 = vec3(P[0, 2], P[1, 2], P[2, 2]); tt = -(t1 + t2 + t3)
                 ts[0] += tt; ts[1] += t1; ts[2] += t2; ts[3] += t3
                 fo[NODE[0, g]] -= tt * R(CG); fo[NODE[1, g]] -= t1 * R(CG); fo[NODE[2, g]] -= t2 * R(CG); fo[NODE[3, g]] -= t3 * R(CG)
@@ -365,15 +379,16 @@ def _make(node, real):
             elif fac == R(0.0) and avg[e] == 1:                # first yielding: from the next step on dilate works out the average around these corners
                 if s8[4 * e][6] + s8[4 * e + 1][6] + s8[4 * e + 2][6] + s8[4 * e + 3][6] > R(0.0):
                     for i in range(4): hot[n[i]] = wp.uint8(1)
-            Fc = I + wp.matrix_from_cols(U[1], U[2], U[3]) @ G
+            gr = G
+            if LAW == 2 and wantk == 1:
+                if o_ > 0: gr = G @ inv(fF[5 * o_ - 1])
+                elif SHORT: gr = inv(X0 + wp.matrix_from_cols(U[1], U[2], U[3]))
+                else: gr = G @ inv(I + wp.matrix_from_cols(U[1], U[2], U[3]) @ G)
             if LAW == 2 and o_ > 0:
-                Fc = fF[5 * o_ - 1]
                 for g in range(5): fF[5 * o_ - 5 + g] = (I + wp.skew(wm)) @ fF[5 * o_ - 5 + g]
             if wantk == 1:
-                gr = G
-                if LAW == 2: gr = G @ inv(Fc)
                 dd, big = shape_rate(gr, m[GF])
-                if m[RHO] < del2 * top * dd: of[e] = -1; wp.atomic_add(fc, 1, 1); return
+                if m[RHO] * V0 < del2 * top * dd: of[e] = -1; wp.atomic_add(fc, 1, 1); return
                 if cond == 1:
                     kc = R(0.5) * sk * dd
                     for i in range(4): kn[n[i]] += N(kc)
@@ -552,7 +567,7 @@ class Solids(core.Part):
             G, K = m.E / 2 / (1 + m.nu), m.E / 3 / (1 - 2 * m.nu)
             qa, qb = p.qa or 1.1, p.qb or 0.05
             if m.law == "LAW70" and p.qa == 0 and p.qb == 0: qa = qb = 0.0
-            P[r, [RHO, QA2, QB, GF, G_, K_, YOUNG]] = m.rho, qa * qa, qb, 2 * G / (K + 4 / 3 * G), G, K, m.E
+            P[r, [RHO, QA2, QB, GF, G_, K_, YOUNG, IRHO]] = m.rho, qa * qa, qb, 2 * G / (K + 4 / 3 * G), G, K, m.E, 1 / m.rho
             if m.law == "LAW2":
                 s.law[r] = 2
                 if m.C and m.vp not in (0, 2): raise ValueError(f"LAW2 {m.id}: VP = {m.vp}")
