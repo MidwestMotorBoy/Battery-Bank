@@ -342,7 +342,7 @@ def _make(node, real):
                 z = fs[el]; off = z[0]
                 if off == R(0.0): return s, en, R(0.0)
                 st_, s_, de, dwp, et_, o_, D_ = law2f(s8[k], d, w, dJ, dt, m, off, z[1 + g]); z[0] = o_; z[1 + g] = D_; fs[el] = z
-                s8[k] = st_; s = s_; c2 = (m[K_] + R(4.0 / 3.0) * m[G_] * off) / m[RHO]; en = vec4(V * de, V * dwp, R(0.0), R(0.0))
+                s8[k] = st_; s = s_; c2 = (m[K_] + R(1.333) * m[G_] * off) / m[RHO]; en = vec4(V * de, V * dwp, R(0.0), R(0.0))
                 if DAMP == 1: sd = maxwell(vh, k, d * off, dt, et_, m) * off; s = s + sd; en = en + vec4(R(0.0), R(0.0), R(0.0), V * dt * dd6(sd, d))
                 if off < R(1.0):                               # mqviscb.F: no bulk viscosity while the element fades out
                     c = wp.sqrt(c2); qx = m[QB] * c; x = qx + wp.sqrt(qx * qx + c2); return s, en, m[RHO] * V0 * x * x
@@ -350,7 +350,7 @@ def _make(node, real):
                 return s - vec6(q, q, q, R(0.0), R(0.0), R(0.0)), en + vec4(R(0.0), R(0.0), -V * dt * q * (d[0] + d[1] + d[2]), R(0.0)), m[RHO] * V0 * cq
             if LAW == 2:
                 st_, s_, de, dwp, et_ = law2(s8[k], d, w, dJ, dt, m)
-                s8[k] = st_; s = s_; et = et_; c2 = (m[K_] + R(4.0 / 3.0) * m[G_]) / m[RHO]
+                s8[k] = st_; s = s_; et = et_; c2 = (m[K_] + R(1.333) * m[G_]) / m[RHO]                          # 1.333 as in m2law.F
                 en = vec4(V * de, V * dwp, R(0.0), R(0.0))
             else:
                 u_, h_, s_, de, et_ = law70(e, e6[k], s8[k], h3[k], d, w, dt, m, c5[r], tx, ty, t0, tn); h3[k] = h_
