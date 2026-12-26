@@ -247,6 +247,13 @@ def ears(z1,g=0.,scr=None,cv=None,wb=WB):
     return _ears(z1,g,tuple(map(tuple,scr or FSCR)),cv is not None,wb)
 RIMR=4.          # the corner where the rim's side turns into its 45 deg underside is rounded: that corner dented in the narrow-side drop. It stays square at the port cover's hook
 RIMF=2.5         # fillet where the wall starts to flare out to the rim: sharp, it split 0.55 mm deep in the corner drop (aa37c39, on the rebound)
+ENDL,ENDT=14.,2.5  # at both ends the wall also thickens toward the rim, outside: 0 at 14 mm under the rim's face, 2.5 mm there, as a parabola. The fillet alone still let the 1.3 mm wall split 0.70 mm deep in the corner drop (81d8d13)
+def endlobe(g=0.,n=14):
+    zt=ZR-RIMT; r=cav.bounds()[3]-1.5*PI+WB+g; o=[]
+    for i in range(n):
+        s=lambda q,k,e:pz(hull(circ(PR,q*1.5*PI,r),circ(PR,q*(1.5*PI+ENDT*(k/n)**2),r)),zt-ENDL*(1-k/n)-e,zt-ENDL*(1-k/n)-e+.002)
+        o+=[MF.batch_hull([s(q,i,g),s(q,i+1,.002)]) for q in(-1,1)]
+    return U(*o)
 def rim(z1,g=0.,cv=None,wb=WB):
     cv=cav if cv is None else cv; h=LAND-wb; zc=ZR-RIMT; t=RIMR*math.tan(math.pi/8); zf=zc-h; tf=RIMF*math.tan(math.pi/8)
     def out(z):      # how far the rim reaches past the cavity at height z
@@ -257,7 +264,7 @@ def rim(z1,g=0.,cv=None,wb=WB):
     Z=np.unique(np.r_[np.linspace(zf-tf,zf+tf*.5**.5,11),np.linspace(zf+tf*.5**.5,zc-t*.5**.5,5),np.linspace(zc-t*.5**.5,zc+t,13)])
     r=U(pz(cv.offset(LAND+g,R_),zc+t-g*.4,z1),*[pz(cv.offset(out(b)+g,R_),a-g,b) for a,b in zip(Z[:-1],Z[1:])])
     n=14; sq=U(pz(cv.offset(LAND+g,R_),zc-g,z1),*[pz(cv.offset(wb+h*(i+1)/n+g,R_),zc-h*(n-i)/n-g,zc) for i in range(n)])
-    return U(r,sq^box(27,60,-JY-1.,JY+1.,0,99))
+    r=U(r,sq^box(27,60,-JY-1.,JY+1.,0,99)); return U(r,endlobe(g)) if cv is cav else r
 VENT=(22.,0.); VENTR=1.5; VPR=6.35      # pressure vent, as on today's cap: 3 mm hole in the floor between cells and board, 12 mm ePTFE patch outside, grille in the bumper over it
 vhole=lambda:pz(circ(*VENT,VENTR),FL0-1,FL1+1)
 def vpatch(): return pz(circ(*VENT,6.),FL0-1.,FL0)

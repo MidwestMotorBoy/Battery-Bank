@@ -648,3 +648,20 @@ Stopped at 2.40 of 3.5 ms: a chip off a front screw's mount left loose points th
 - To check: the top holder's port-end edge near (15, 44, 78), 0.69 mm3 pulled past 15 % on a coarse mesh (0.07).
 
 Next: 81d8d13 narrow side (about 10:40 AM CT), then 81d8d13 on this corner, full 3.5 ms (about 2 PM), which has the same rounding.
+
+## 81d8d13 and the change after it (12-26)
+
+Simulated, 1 m, new lid, PA12 holders and clips, PETG cup and lid that may crack. "GPU" is the solver from the speed study (2 to 3 runs, mean given); its cracking has been checked only against the OpenCourant corner and narrow side runs.
+
+| Drop of 81d8d13 | Solver | Floor force | Board (middle) | Worst 1 % strain | Ceramics over 1,000 / 2,000 | Lid opens | Ports slide, end offset |
+|---|---|---|---|---|---|---|---|
+| Board side | GPU | 1,967 N | 605 g | 1,888 | 10 / 0 | 0.20 mm | 0.97, 0.08 mm |
+| Back | GPU | 2,077 N | 838 g | 1,955 | 80 / 3 | 0.14 mm | 0.53, 0.35 mm |
+| Narrow side | GPU; lid also OpenCourant | 3,495 N | 1,269 g | 1,430 | 9 / 0 | 0.633 mm (both) | 0.55, 0.17 mm |
+| Port-end corner (3.5 ms) | GPU | - | 886 g | 1,135 | 3 to 4 / 0 | 0.57 mm | 0.30, 0.23 mm |
+
+- **The 2.5 mm fillet did not stop the split under the rim.** It splits in all three corner runs: 0.70 mm deep (0.68 to 0.73), 1.63 mm3, against 0.35 mm and 0.60 mm3 in aa37c39 with the same solver. Not through the 1.3 mm wall. It sits where the fillet ends in the thin wall (z 70.9 to 71.8, x 7 to 20) and starts outside. The meshes differ (finer in the fillet), so only "not better" is safe to say.
+- Narrow side: 0.633 mm of lid opening against a 0.65 mm limit is thin.
+- Back: the middle of the board swings 0.64 mm past its button heights and the holders no longer catch it. 672913a adds a rib on each holder behind it (trial, 0.9 g).
+
+**Next version: the end walls thicken toward the rim** (`endlobe()` in flat2.py): the outside grows as a parabola over the last 14 mm below the rim, 0 to 2.5 mm, at both ends only. It is 1.6 mm at z 66, 2.6 mm at z 71 and runs into the rim with no thin spot left. +0.7 g PETG, the side bumpers get thinner there. Fit checks pass. Not dropped yet; it also has the holder ribs.
