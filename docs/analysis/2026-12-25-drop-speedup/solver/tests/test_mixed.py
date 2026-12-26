@@ -29,7 +29,7 @@ def turn(n=25000):
         for el in (F64, F32):
             st, sol, sim = start(X, C, law, el, v, False); mom = lambda: next(x for k, x in sol.record(st, 0).items() if k.startswith("mom")); p0 = mom()
             for _ in range(n): sim.step()
-            R.append((np.linalg.norm(mom() - p0) / np.linalg.norm(p0), sol.kinetic(st), np.abs(sol.stress()).max(), st.u.numpy()))
+            R.append((np.linalg.norm(mom() - p0) / np.linalg.norm(p0), sol.kinetic(st), np.abs(sol.stress()).max(), st.u.numpy().copy()))
         a, b = R; print(f"LAW{law}, {n} steps: largest stress double {a[2]:.2e}, mixed {b[2]:.2e} MPa")
         check("momentum lost or gained, mixed", b[0], 1e-6); check("kinetic energy against double", abs(b[1] / a[1] - 1), 1e-5)
         check("stress against double, MPa", abs(b[2] - a[2]), 0.02); check("displacement against double", np.abs(a[3] - b[3]).max() / np.abs(a[3]).max(), 1e-4)
@@ -40,7 +40,7 @@ def foam(n=1000):
     for el, move in ((F64, 0.0), (F32, 0.0), (F64, 1e-9)):
         st, sol, sim = start(X + move * np.random.default_rng(5).uniform(-1, 1, X.shape), C, 70, el, v, True)
         for _ in range(n): sim.step()
-        R.append((st.u.numpy(), sol._en().sum(0)[0]))
+        R.append((st.u.numpy().copy(), sol._en().sum(0)[0]))
     d = [np.abs(r[0] - R[0][0]).max() / np.abs(R[0][0]).max() for r in R]; e = [abs(r[1] / R[0][1] - 1) for r in R]
     print(f"foam, {n} steps, double with moved nodes against double: displacement {d[2]:.1e}, internal energy {e[2]:.1e}")
     check("displacement, mixed against double", d[1], 5 * max(d[2], 1e-4)); check("internal energy, mixed against double", e[1], 5 * max(e[2], 1e-4))

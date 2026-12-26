@@ -66,12 +66,12 @@ def main():
                 wp.launch = timed
                 for _ in range(o.steps): sim.step()
                 wp.launch = f
-            u = st.u.numpy(); n = st.n; t10 = next((v for k, v in K.items() if "t10" in k), float("nan"))
+            u = st.u.numpy().copy(); n = st.n; t10 = next((v for k, v in K.items() if "t10" in k), float("nan"))
             dp, sp, by = COUNT[law, el]; lines.append(f"LAW{law:<3d} elements {el}: step {np.median(ts):7.3f} ms   t10 {t10:7.3f} ms = {len(C) / max(t10, 1e-9) / 1e3:7.1f} M elements/s = {dp * len(C) / max(t10, 1e-9) / 1e6:6.0f} G double/s, {by * len(C) / max(t10, 1e-9) / 1e6:6.0f} GB/s"
                                                               f"   (each {dp} double, {sp} single operations, {by} bytes)")
             print(f"LAW{law}, elements float{el}: set up and compiled in {t1 - t0:.1f} s, {n} steps, ms per step {np.round(ts, 3)}"); [print(f"    {k:28s}{v:9.3f} ms/step") for k, v in sorted(K.items(), key=lambda x: -x[1])]
             if ref is None: ref = u
-            else: print(f"    displacement against float64 after {n} steps: {np.abs(u - ref).max() / np.abs(ref).max():.1e} of the largest (foam: up to 1e-3, as much as moving the nodes by 1e-9 mm does)")
+            else: print(f"    displacement against float64 after {n} steps: {np.abs(u - ref).max() / np.abs(ref).max():.1e} of the largest (foam: about 1e-2 is normal this early, moving the nodes by 1e-9 mm in double does 0.7e-2)")
             sys.stdout.flush(); del sol, sim, st
     a1 = wp.zeros(1, dtype=wp.float64, device=dev); K = core._kernels(wp.float64); at = wp.zeros(1, dtype=wp.int32, device=dev); w = wp.zeros(1, dtype=wp.vec3d, device=dev)
     go = lambda: wp.launch(K.some, 1, [at, w, a1, w, wp.float64(0)], device=dev)
