@@ -41,10 +41,17 @@ def keeper(top):              # a 0.7 mm wall right between two cans, thicker to
         for k in range(n):
             c=KCL+(KC-KCL)*(k+.5)/n; o.append(pz(q-cansC(c),*sorted((zi+sg*KLEAD*k/n,zi+sg*(KLEAD*(k+1)/n+.01)))))
     return U(*o)
-SPZ={True:(39.,71.5),False:(8.,28.)}; SPG=.15; SPW=.05
+SPZ={True:(39.,71.5),False:(8.,28.)}; SPG=.12; SPW=.05; RDG,RDY,RDL=10.25,5.,2.; RDZ={True:(42.5,51.,63.),False:(13.,24.)}    # small sharp ridges on the foot: how close they come to the cell's axis, how far off the middle they sit, how long, and where. About 25 N each on a 21.35 mm cell, 50 N on the thickest one
+def ridges(top):              # They push the two middle cells to the far side of their bores and flatten a little, so the rib always leans on the cells, whatever size they are. With a plain gap the board's middle bent 40 % more in the back drop once the cells were 0.5 mm thinner
+    o=[]; a=np.arcsin((PI/2-RDY)/RDG)
+    for q in(-1,1):
+        c=lambda R,r,z:pz(circ(PR+(R+r)*np.cos(a),q*(PI/2-(R+r)*np.sin(a)),r),z-.01,z+.01)
+        for z in RDZ[top]: o.append(MF.batch_hull([c(RDG,.15,z-RDL/2),c(RDG,.15,z+RDL/2)]+[c(CR+.05,.35,z+e*(RDL/2+1.2)) for e in(-1,1)]+[c(CR+.05,.35,z)]))      # 1.2 mm ramps, so the cells slide in
+    return U(*o)
 def spine(top):               # a rib on the middle wall between the cells that reaches to 0.15 mm behind the board, on its centre line, where no part sits. In a drop on the back the board's middle swings toward the cells (81d8d13: worst 1 % 1,955 ue); this catches it, also between the two big capacitors where it strains most. The foot fills the valley between the two middle cells about 0.2 mm off a 21.35 mm cell, so the rib leans on the cells and not on the holder's thin end
     z0,z1=SPZ[top]; b=pz(csU(rect(14.,22.05,-7.,7.),rect(17.9,XB-SPG,-1.3,1.3))-cansC(SPW),z0,z1); e=XB-SPG
     t=lambda z,zi:MF.batch_hull([pz(rect(14.,e-1.,-9,9),z,z+.01),pz(rect(14.,e,-9,9),*sorted((zi,zi+(1 if zi>z else -1)*.01)))])      # 45 deg at the tip, so it can't dig in
+    b=U(b,ridges(top)-pz(rect(22.05,40,-20,20),0,99))
     return (b^U(t(z0,z0+1.),box(0,99,-9,9,z0+1.,z1))) if top else (b^U(t(z1-.01,z1-1.),box(0,99,-9,9,z0,z1-1.)))
 SH=(22.65,23.45)              # shields: a thin wall between the soldered wire ends on the board's back and the cells. 1.25 mm is left for the wire ends
 def shield(top):

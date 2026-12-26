@@ -673,3 +673,15 @@ Simulated, 1 m, new lid, PA12 holders and clips, PETG cup and lid that may crack
 **81d8d13 narrow side, OpenCourant, full 2.5 ms (12-26):** lid 0.63 mm at the outer lip at 0.90 ms (inner lip 0.47), limit 0.65; floor 3.62 kN; cells 1,254 to 2,392 g, never closer than 0.69 mm; board 1,268 g, worst 1 % 1,423, ceramics 9 / 0 (worst 1,355). Ports slide 0.55 mm, end 0.17 mm off sideways and **0.40 to 0.43 mm low** (aa37c39 0.24 / 0.13), never touch lid (0.08 mm left) or cover (0.02). The ring's contact on the port is about 0.9 mm below the port's tip, so 0.4 mm low still leaves the ring on the port; whether the pad pushes the ports back up is not covered. Clip area strained about half as much as 66e5a15. Rim chips 3.0 mm3, no split in this drop. The GPU solver gave the same lid opening, board and ceramics.
 
 **Back drop, what bends the middle:** the lid stays behind, the port keys tie the top holder to it with 40 to 60 N, and the holder holds the board's port end back while the middle swings on. In 8132086 (no keys) that hold is gone before the peak. b5a0ab8 (no keys, no beam) and aa37c39 (both) are being run to separate them.
+
+**Cause found (12-26): the shape, not the plastic (GPU, one run each, back drop).** The GPU solver repeats the OpenCourant run of 8132086 (1,350 in both).
+
+| | 8132086, PA12 | 8132086 shape, PETG, today's settings | b5a0ab8 | aa37c39 | 81d8d13 |
+|---|---|---|---|---|---|
+| Board strain, worst 1 % | 1,350 | 1,289 | 1,921 | 2,075 | 1,955 |
+| Ceramics over 1,000 / 2,000 | 36 / 0 | 33 / 0 | 91 / 3 | 94 / 5 | 80 / 3 |
+| Holders push the board at z 55 to 65 | 107 N | 120 N | 7 N | 2 N | under 1 N |
+
+So neither the port keys nor the beam cause it. Likely cause (a test with only this gap closed is queued): ad3dbdb took the cells from 21.86 to 21.35 mm, and the holders' arms behind the board now stand 0.15 mm off them instead of 0.03 mm. A real 21.35 mm cell has 0.65 mm of play in its 22.0 mm bore, so the real gap can be anything from 0 to 0.65 mm: the good 1,350 came from a gap that print tolerances can't hold.
+
+**Rib with crush ridges:** the foot in the valley between the two middle cells gets small sharp ridges (three on each side at the top, z 42.5, 51, 63; two at the bottom, z 13, 24). They push both cells to the far side of their bores and flatten. Estimate (`ridgemc.py`, cell +-0.15, prints +-0.2): the rib touches the cells in 95 % of builds, about 35 N per ridge, 80 at most, a cell slides in with about 90 N in all, up to 150. The rib stands 0.12 mm behind the board. Holders 9.54 g together. Fit checks pass.
