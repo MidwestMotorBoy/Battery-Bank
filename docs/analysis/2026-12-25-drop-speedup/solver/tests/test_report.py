@@ -46,8 +46,8 @@ check("log round trip", abs(h["floor_p"][7] - [0, 7, 14]).max() + abs(h["part_v"
 # ---- stored references
 ref = r.load_log(os.path.join(M, "ref_full.npz")); pr = ref["th_node_ids"]; A = r.figures(ref, d, caps, probes=pr); txt, ok = r.compare(A, A); check("reference against itself keeps every limit", int(not ok), 0)
 imp = (ref["part_v"][-1, :, 2] - ref["part_v"][0, :, 2]) @ ref["part_m"]; F = ref["floor_p"][-1, 2]; print(f"      floor impulse {F:.4f} N s, momentum change of the parts {imp:.4f} N s (the rest is in the lumped masses)")
-sc = json.load(open(os.path.join(M, "scatter.json")))
-for k, q in sc.items(): check(f"{k}: stored figures are those of the reference, relative", max(abs(x[0] - A.values[n][0]) / max(abs(x[0]), 1e-9) for n, x in q["values"].items() if n in A.values and "lid" not in n), 1e-3)
+sc = json.load(open(os.path.join(M, "scatter.json"))); S = r.figures(ref, d, caps, probes=pr, fc=2400.0)            # stored when the filter was 2.4 kHz
+for k, q in sc.items(): check(f"{k}: stored figures are those of the reference, relative", max(abs(x[0] - S.values[n][0]) / max(abs(x[0]), 1e-9) for n, x in q["values"].items() if n in S.values and "lid" not in n and "ceramic" not in n), 1e-3)
 for v in ("nofric", "nodamp", "noties", "noscrews", "solids", "shell"):
     f = os.path.join(M, v + "_0000.rad.gz"); f = f if os.path.exists(f) else D; dv = deck.read(f); B = r.figures(r.load_log(os.path.join(M, f"ref_{v}.npz")), dv, r.lumped(f))
     text, ok = r.compare(A, B); broken = [l.split(",")[0] + "," + l.split(",")[1][:9] for l in text.split("\n") if l.endswith("FAIL")]; check(f"leaving out '{v}' is noticed ({len(broken)} limits broken)", int(ok), 0)

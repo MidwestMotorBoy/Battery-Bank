@@ -810,8 +810,8 @@ class Solids(core.Part):
 
     def energy(s, st):
         if s.empty: return {}
-        e = s._en().sum(0); r = {"internal": e[0], "plastic_part_of_internal": e[1], "viscous": e[2]}
-        if s.damped.any(): r["maxwell"] = e[3]
+        a = s._en(); e = a.sum(0); r = {"internal": e[0], "plastic_part_of_internal": e[1], "viscous": e[2]}
+        if s.damped.any(): r["maxwell"] = e[3]; r["maxwell_foam_part"] = a[s.law == 70, 3].sum()      # OpenCourant counts only the foam's as internal energy
         return r
 
     def strain_energy_by_part(s):

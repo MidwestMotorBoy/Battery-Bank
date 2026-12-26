@@ -4,7 +4,7 @@
     report.py DECK OC_DIR_A OC_DIR_B           two OpenCourant runs, for its scatter against itself
 
 Both solvers are first turned into the same 'history' (a dict of arrays, see HISTORY below); every figure is then a function of plain arrays.
-Units t, mm, s, N; g = 9810 mm/s2; strain in microstrain only where the name ends in _ue.
+Units t, mm, s, N; g = 9806.65 mm/s2; strain in microstrain only where the name ends in _ue.
 
 HISTORY, and what the solver has to put into its record() dict (floats or 1-D arrays; a vector per item is flattened, x y z x y z ...):
   name         size            what                                                                               needed for
@@ -20,6 +20,7 @@ HISTORY, and what the solver has to put into its record() dict (floats or 1-D ar
   contact_n    3 x interfaces  the normal part alone                                                               tracing
   spring_f     3 x springs     force in each spring, positive when node 2 has moved to + relative to node 1        tracing
   watch_u      3 x nodes       displacement of the nodes `watch` (constant list, see watch_nodes)                 lid opening, tracing
+  cell_gap     pairs           smallest gap of every two neighbouring cells, order of `cell_pairs` (CellGap)       cell gap
   board_eps    2 x shells      largest |principal| strain on the upper, then the lower face of each board shell   board strain, ceramics
   E_kin, E_int 1               energies, N mm                                                                     tracing
 t, added, floor_p, part_v, contact_p, spring_f, E_*: every 1 us, as the real decks do (/TFILE). watch_u and board_eps: every 10 us (/ANIM/DT);
@@ -30,22 +31,23 @@ Definitions. The script that made the published figures ran on the PC and is not
 drop-benchmark-plan.md, the rest is chosen here and marked (*).
   floor force   gradient of the floor impulse along the drop direction, low-pass FC (*)
   cell g        length of the acceleration vector of the cell's mean velocity, low-pass FC (*)
-  FC            2.4 kHz, 2nd order Butterworth run forwards and backwards. Chosen so that the cell g of eight published replays comes out right on
-                average; single drops then differ by -18 to +24 %, so do not mix these figures with published ones
+  FC            2.0 kHz, 2nd order Butterworth run forwards and backwards, as in the published results of the drops (flat pack, face: board 620 g)
   board strain  per shell the largest |principal strain| on either face over the whole run (the envelope); "worst 1 %" is its 99th percentile over
                 the shells, unweighted, all shells or only those further than 4 mm from a mounting point
-  ceramics      a part named C<number> among the lumped masses; its strain is the envelope of the shells whose four nodes are all in its node patch,
-                or, if there is none, of the shells that touch it (*)
+  ceramics      a part named C<number> among the lumped masses, without the four tantalum ones; its strain is the envelope of the shells whose four nodes are
+                all in its node patch, or, if there is none, of those with the most nodes in it (*)
   lid opening   growth of the distance between cup rim and lid along the rim's normal, at every rim node that starts within GAP of the lid (*);
                 peak, and 99th percentile over the rim nodes at each time, largest over time
+  cell gap      least distance between the corner nodes of one cell and the faces of its neighbour, over all pairs and frames; 0 or a little below: they touch (*)
   end speed     mean velocity of all parts along the drop direction at the end, positive = away from the floor
 """
 import os, re, struct, sys, glob
 from types import SimpleNamespace as NS
 import numpy as np
 
-G = 9810.0
-FC = 2400.0
+G = 9806.65
+FC = 2000.0
+TANTALUM = ("C421", "C456", "C521", "C556")            # capacitors of the lumped parts that are not ceramic
 GAP = 0.6
 LIMITS = {"floor force": (3, "%"), "cell g": (3, "%"), "strain": (5, "%"), "lid opening": (0.03, "mm")}
 
@@ -125,14 +127,17 @@ def read_anim(path, solids=False):
     r = NS(t=t, x=x, nid=nid, scal=scal_n, vect=vect, shell=NS(conn=conn, id=eid, part=part, on=off > 0, scal=scal, tens=tens))
     if solids and flag[2]:
         if flag[4]: ints(3 * npt)
-        ne, np3, nef3, nt3 = ints(4); c = ints(8 * ne).reshape(-1, 8); get("u1", ne); dp = ints(np3); pt = texts(np3, 50); nm = texts(nef3, 81)
+        ne, np3, nef3, nt3 = ints(4); c = ints(8 * ne).reshape(-1, 8); on = get("u1", ne) > 0; dp = ints(np3); pt = texts(np3, 50); nm = texts(nef3, 81)
         s = {k: flo(ne) for k in nm}; tn = {k: None for k in texts(nt3, 81)}
         for k in tn: tn[k] = flo(ne, 6)
         if flag[0]: flo(ne)
         e3 = ints(ne) if flag[1] else np.arange(1, ne + 1); part = np.zeros(ne, int); a = 0
         for q, e in zip([int(re.match(r"\s*(\d+)", z).group(1)) for z in pt], dp): part[a:e] = q; a = e
-        r.solid = NS(conn=c, id=e3, part=part, scal=s, tens=tn)
+        r.solid = NS(conn=c, id=e3, part=part, on=on, scal=s, tens=tn)
     return r
+
+
+def read_time(path): return struct.unpack(">f", open(path, "rb").read(8)[4:])[0]
 
 
 def principal(e):
@@ -156,14 +161,16 @@ def oc_history(d, folder, root=None, watch=None, board=71, frames=True):
     if "floor_p" not in h: raise ValueError("no /TH/RWALL in the run")
     A = sorted((x for x in glob.glob(os.path.join(folder, root + "A*")) if re.search(r"A\d+$", x)), key=lambda x: int(re.search(r"A(\d+)$", x).group(1))) if frames else []
     if A:
-        watch = watch_nodes(d) if watch is None else np.asarray(watch); T, U, S = [], [], []; mp = None
+        watch = watch_nodes(d) if watch is None else np.asarray(watch); T, U, S, Q = [], [], [], []; mp = None; gap = CellGap(d)
         for a in A:
             try: r = read_anim(a)
             except EOFError: break
-            if mp is None: o = np.argsort(r.nid); mp = o[np.searchsorted(r.nid, d.nid[watch], sorter=o)]; b = np.flatnonzero(r.shell.part == board); eid = r.shell.id[b]
+            if mp is None: o = np.argsort(r.nid); mp = o[np.searchsorted(r.nid, d.nid[watch], sorter=o)]; b = np.flatnonzero(r.shell.part == board); eid = r.shell.id[b]; gp = o[np.searchsorted(r.nid, d.nid[gap.nodes], sorter=o)]
             T.append(r.t); U.append(r.x[mp] - d.X[watch])
+            if gap.pairs: Q.append(gap(r.x[gp]))
             if len(b): S.append(np.stack([principal(r.shell.tens[next(k for k in r.shell.tens if w in k)][b]) for w in ("upper", "lower")]))
         T = np.array(T); h["watch"] = watch; h["watch_u"] = np.array(U); h["watch_u@t"] = T
+        if Q: h["cell_gap"] = np.array(Q); h["cell_gap@t"] = T; h["cell_pairs"] = np.array(gap.pairs)
         if S:
             so = np.argsort(eid); want = d.sh4_id[d.sh4_part == board]; k = so[np.searchsorted(eid, want, sorter=so)]; assert (eid[k] == want).all()
             h["board_eps"] = np.array(S)[:, :, k]; h["board_eps@t"] = T
@@ -171,18 +178,27 @@ def oc_history(d, folder, root=None, watch=None, board=71, frames=True):
 
 
 # ---------------------------------------------------------------- our solver's log
-def save_log(path, log, **const):
+def pack_log(log, **const):
     """log: list of dicts of floats and 1-D arrays (core.Sim.run). One array per name, first axis = record. A name that is missing from some
     records also gets '<name>@t', the times it has. const: arrays that do not change (part_ids, part_m, contact_ids, spring_ids, watch)."""
     out = {k: np.asarray(v) for k, v in const.items()}; t = np.array([r["t"] for r in log], float)
     for k in dict.fromkeys(k for r in log for k in r):
         i = [j for j, r in enumerate(log) if k in r]; a = np.array([np.asarray(log[j][k]) for j in i]); out[k] = a if k in ("t", "added") or k.startswith("E_") or a.dtype != np.float64 else a.astype(np.float32)
         if len(i) < len(log): out[k + "@t"] = t[i]
-    np.savez_compressed(path, **out)
+    return out
+
+
+def save_log(path, log, **const):
+    """pack_log into a file, by way of a second name, so a run that is killed in the middle leaves the last whole file."""
+    np.savez_compressed(path + ".part.npz", **pack_log(log, **const)); os.replace(path + ".part.npz", path)
 
 
 def load_log(path):
-    z = np.load(path); h = {k: z[k] for k in z.files}
+    z = np.load(path); return shape_log({k: z[k] for k in z.files})
+
+
+def shape_log(h):
+    """Turns the flattened vectors back into (record, item, 3)."""
     for k in ("floor_p", "part_v", "contact_p", "contact_n", "spring_f", "watch_u", "th_node_u"):
         if k in h: h[k] = h[k].astype(float).reshape((len(h[k]), 3) if k == "floor_p" else (len(h[k]), -1, 3))
     if "board_eps" in h: h["board_eps"] = h["board_eps"].reshape(len(h["board_eps"]), 2, -1)
@@ -250,7 +266,8 @@ def seal_pairs(d, cup=(1, 2, 3, 41), lid=(5, 42, 6, 43), axis=None, gap=GAP):
     A, B, C = Q[k, 0], Q[k, 1], Q[k, 2]; cr = lambda a, b: a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]; D = cr(B - A, C - A); p = P[:, None]
     w = np.stack([cr(B - p, C - p), cr(C - p, A - p), cr(A - p, B - p)], -1) / D[..., None]; g = (w * hl[k]).sum(-1) - h[:, None]
     ok = (w > -1e-6).all(-1) & (g > -.3) & (g < gap); s = ok.any(1); j = np.where(ok, abs(g), 1e9).argmin(1)[s]; i = np.flatnonzero(s)
-    return NS(node=rim[i], tri=low[k[i, j]], w=w[i, j], axis=axis) if len(i) else None
+    node, tri, w = rim[i], low[k[i, j]], w[i, j]; q = (tri != node[:, None]).all(1)        # one mesh for cup and lid: a shared node cannot open
+    return NS(node=node[q], tri=tri[q], w=w[q], axis=axis) if q.any() else None
 
 
 def part_weights(d, parts=None):
@@ -266,6 +283,46 @@ def part_weights(d, parts=None):
             np.add.at(w, c, m[:, None] / 4)
         i = np.flatnonzero(w); N.append(i); C.append(np.full(len(i), j)); W.append(w[i] / w.sum()); M.append(w.sum())
     return np.concatenate(N), np.concatenate(C), np.concatenate(W), np.array(ids), np.array(M)
+
+
+CELLS = (21, 22, 23, 24)
+
+
+def tri_distance(p, a, b, c):
+    """Distance of points to triangles, both (n, 3); negative when the point lies right behind the face (normal: a b c counter-clockwise)."""
+    ab, ac, ap = b - a, c - a, p - a; dot = lambda x, y: np.einsum("...i,...i->...", x, y); n = np.cross(ab, ac)
+    def edge(u, v): e = v - u; t = np.clip(dot(p - u, e) / dot(e, e), 0, 1); return u + t[..., None] * e
+    w = np.stack([edge(a, b), edge(b, c), edge(c, a)]); L = ((p - w) ** 2).sum(-1); q = np.take_along_axis(w, L.argmin(0)[None, ..., None], 0)[0]
+    nn = dot(n, n); h = dot(ap, n); f = p - (h / nn)[..., None] * n; inside = (dot(np.cross(ab, f - a), n) >= 0) & (dot(np.cross(c - b, f - b), n) >= 0) & (dot(np.cross(a - c, f - c), n) >= 0)
+    r = np.where(inside, abs(h) / np.sqrt(nn), np.linalg.norm(p - q, axis=-1)); return np.where(inside & (h < 0), -r, r)
+
+
+class CellGap:
+    """Smallest gap between every two cells, from the moved positions x of `nodes`: gap(x) -> mm per pair, at most a little below 0 when they touch.
+    Corner nodes of one cell against the faces of the other, both ways, only where they face each other: within `reach` more than the gap at the start."""
+
+    def __init__(s, d, cells=CELLS, reach=1.5):
+        import deck, itertools
+        from scipy.spatial import cKDTree
+        cells = [c for c in cells if c in d.parts]; F = {c: deck.outer_faces(d, [c]).tri for c in cells}; N = {c: np.unique(F[c]) for c in cells}; T = {c: cKDTree(d.X[N[c]]) for c in cells}; s.pairs, s.sides, use = [], [], []
+        for a, b in itertools.combinations(cells, 2):
+            q = [T[y].query(d.X[N[x]])[0] for x, y in ((a, b), (b, a))]; lim = min(q[0].min(), q[1].min()) + reach
+            if lim > 6: continue                                              # opposite cells, never close
+            near = [N[x][k <= lim] for x, k in zip((a, b), q)]; s.pairs.append((a, b)); s.sides.append([(near[i], F[c][np.isin(F[c], near[1 - i]).any(1)]) for i, c in ((0, b), (1, a))])
+            use += [x.ravel() for q in s.sides[-1] for x in q]
+        s.nodes = np.unique(np.concatenate(use)).astype(int) if use else np.zeros(0, int); s.sides = [[(np.searchsorted(s.nodes, n), np.searchsorted(s.nodes, t)) for n, t in q] for q in s.sides]
+
+    def __call__(s, x):
+        from scipy.spatial import cKDTree
+        x = np.asarray(x, float); out = []
+        for q in s.sides:
+            g = []
+            for n, t in q:
+                T = x[t]; k = cKDTree(T.mean(1)).query(x[n])[1]; k0 = tri_distance(x[n], *T[k].transpose(1, 0, 2)); e = np.linalg.norm(T - T.mean(1)[:, None], axis=2).max()
+                m = np.flatnonzero(k0 <= k0.min() + 2 * e); K = cKDTree(T.mean(1)).query(x[n[m]], min(12, len(T)))[1].reshape(len(m), -1)      # the nodes that can be nearest, against the faces around them
+                D = tri_distance(np.repeat(x[n[m]][:, None], K.shape[1], 1), *T[K].transpose(2, 0, 1, 3)); j = abs(D).argmin(1); g.append(D[np.arange(len(m)), j].min())
+            out.append(min(g))
+        return np.array(out)
 
 
 def watch_nodes(d, extra=(), **kw):
@@ -318,7 +375,7 @@ def ceramics_ue(env, conn, caps):
     """{name: strain} for caps {name: nodes}; conn (ne, 4) in the same node numbers."""
     out = {}
     for k, n in caps.items():
-        c = np.isin(conn, n); s = c.all(1); s = s if s.any() else c.any(1)
+        c = np.isin(conn, n).sum(1); s = c == max(c.max(), 1)
         if s.any(): out[k] = float(env[s].max())
     return out
 
@@ -341,27 +398,35 @@ def curve_distance(t1, y1, t2, y2, n=2000):
     return 0.0 if e == 0 else float(100 * np.sqrt(e / r)) if r else float("inf")
 
 
-def figures(h, d, caps=None, points=None, cells=(21, 22, 23, 24), board=71, pairs=None, fc=FC, probes=()):
+def figures(h, d, caps=None, points=None, cells=CELLS, board=71, pairs=None, fc=FC, probes=(), seal=None):
     """Every figure of one history: NS(values {name: (number, unit, limit class)}, curves {name: (t, y)}).
-    probes: deck node ids whose displacement is compared too; OpenCourant's come from /TH/NODE, ours from `watch_u`."""
-    n = drop_dir(d); V, C = {}, {}; t = h["t"]; pid = list(h["part_ids"]); m = h["part_m"]
-    f = floor_force(t, h["floor_p"], n, fc); V["floor force, peak"] = (f.peak, "N", "floor force"); V["floor force, time of peak"] = (f.tpeak * 1e3, "ms", None); C["floor force"] = (f.t, f.y)
+    probes: deck node ids whose displacement is compared too; OpenCourant's come from /TH/NODE, ours from `watch_u`.
+    seal: json of the seal line (see seal_line); its opening then carries the limit, not that of the whole rim, which on the real packs is mostly the screw ears."""
+    n = drop_dir(d); V, C, W = {}, {}, {}; t = h["t"]; pid = list(h["part_ids"]); m = h["part_m"]
+    f = floor_force(t, h["floor_p"], n, fc); V["floor force, peak"] = (f.peak, "N", "floor force"); V["floor force, time of peak"] = (f.tpeak * 1e3, "ms", None); C["floor force"] = (f.t, f.y); W["floor force"] = f.tpeak * 1e3
     for p in [*cells, board]:
         if p in pid:
-            i = pid.index(p); a = accel_g(t, h["part_v"][:, i], fc); nm = "board" if p == board else f"cell {p - 20}"; V[nm + ", peak"] = (a.peak, "g", "cell g"); C[nm + " g"] = (a.t, a.y)
+            i = pid.index(p); a = accel_g(t, h["part_v"][:, i], fc); nm = "board" if p == board else f"cell {p - 20}"; V[nm + ", peak"] = (a.peak, "g", "cell g"); C[nm + " g"] = (a.t, a.y); W[nm + " g"] = a.tpeak * 1e3
     if "board_eps" in h:
         T = times(h, "board_eps"); env = envelope_ue(h["board_eps"]); con = d.sh4[d.sh4_part == board]; cen = d.X[con].mean(1); u, s, v = np.linalg.svd(cen - cen.mean(0), full_matrices=False)
         V["board strain, worst 1 %"] = (worst1(env), "ue", "strain"); V["board strain, highest"] = (float(env.max()), "ue", None)
-        points = mounts(d) if points is None else np.asarray(points); k = far_from(cen, points, v[2]); V[f"board strain, worst 1 %, not within 4 mm of a mount ({k.sum()} of {len(k)} shells)"] = (worst1(env[k]), "ue", "strain")
+        points = mounts(d) if points is None else np.asarray(points); k = far_from(cen, points, v[2])
+        if k.any() and not k.all(): V[f"board strain, worst 1 %, not within 4 mm of a mount ({k.sum()} of {len(k)} shells)"] = (worst1(env[k]), "ue", "strain")
         C["board strain, 99th percentile"] = (T, np.percentile(h["board_eps"].max(1), 99, axis=1) * 1e6)
         if caps:
-            c = ceramics_ue(env, con, {k: v for k, v in caps.items() if re.fullmatch(r"C\d+", k)}); x = np.array(list(c.values()))
+            c = ceramics_ue(env, con, {k: v for k, v in caps.items() if re.fullmatch(r"C\d+", k) and k not in TANTALUM}); x = np.array(list(c.values()))
             for lim in (1000, 2000) if len(x) else (): V[f"ceramics above {lim} ue, of {len(x)}"] = (int((x > lim).sum()), "", None)
             if len(x): V["worst ceramic"] = (float(x.max()), "ue", None)
     pairs = seal_pairs(d) if pairs is None else pairs
+    if seal:
+        import json
+        if "steps" not in h: o = np.array(json.load(open(seal))["most_open_mm"], float)          # OpenCourant: the values of the file
+        else: q = json.load(open(seal)); T, o = seal_line(h, d, seal)[1:]; o = np.interp(np.array(q["t_ms"]) * 1e-3, T, o.max(1))              # ours, at the same times
+        V["seal line, most open"] = (float(o.max()), "mm", "lid opening")
     if pairs is not None and "watch_u" in h:
-        T = times(h, "watch_u"); o = lid_opening(h["watch_u"], d.X, h["watch"], pairs); V["lid opening, most"] = (float(o.max()), "mm", "lid opening"); V["lid opening, worst 1 %"] = (float(np.percentile(o, 99, axis=1).max()), "mm", "lid opening")
+        cl = None if seal else "lid opening"; T = times(h, "watch_u"); o = lid_opening(h["watch_u"], d.X, h["watch"], pairs); V["lid opening, most"] = (float(o.max()), "mm", cl); V["lid opening, worst 1 %"] = (float(np.percentile(o, 99, axis=1).max()), "mm", cl)
         C["lid opening, most"] = (T, o.max(1))
+    if "cell_gap" in h: q = h["cell_gap"].min(1); V["cell gap, least"] = (float(q.min()), "mm", None); C["cell gap, least"] = (times(h, "cell_gap"), q)
     w = np.einsum("tpk,p,k->t", h["part_v"], m, n) / m.sum(); V["end speed"] = (float(w[-1]) / 1e3, "m/s", None); C["mean speed"] = (t, w / 1e3)
     V["added mass"] = (float(h["added"][-1]) * 100, "%", None); V["end time"] = (float(t[-1]) * 1e3, "ms", None)
     # whole histories, for tracing: one curve per part, contact and spring
@@ -375,11 +440,13 @@ def figures(h, d, caps=None, points=None, cells=(21, 22, 23, 24), board=71, pair
         elif "watch_u" in h and (d.nid[h["watch"]] == i).any(): C[f"displacement of node {i}"] = (times(h, "watch_u"), h["watch_u"][:, np.flatnonzero(d.nid[h["watch"]] == i)[0]])
     for k in ("E_kin", "E_int"):
         if k in h: C[k] = (t, h[k])
-    return NS(values=V, curves=C)
+    E = {"floor": float(np.linalg.norm(h["floor_p"][-1]))}
+    if "contact_p" in h: E["contact"] = {int(c): h["contact_p"][-1, i] for i, c in enumerate(h["contact_ids"]) if h["contact_p"][-1, i].any()}
+    return NS(values=V, curves=C, peaks=W, end=E)                    # peaks: time in ms of the filtered peaks; end: impulses at the end
 
 
 def compare(a, b, names=("OpenCourant", "ours"), noise=None):
-    """a, b from figures(). noise: figures() of a second OpenCourant run with the nodes moved by 1e-6 mm. -> (text, all limits kept?)"""
+    """a, b from figures(). Two runs of different length fail: a peak that one of them never reached would pass unseen. noise: figures() of a second OpenCourant run with the nodes moved by 1e-6 mm. -> (text, all limits kept?)"""
     L = [f"{'figure':72s}{names[0]:>12s}{names[1]:>12s}{'difference':>14s}{'limit':>10s}{'pass':>7s}" + (f"{'OC scatter':>13s}" if noise else "")]; good = True
     for k, (x, unit, cl) in a.values.items():
         if k not in b.values: L.append(f"{k + (', ' + unit if unit else ''):72s}{x:12.4g}{'missing':>12s}" + (f"{'':14s}{'':10s}{'FAIL':>7s}" if cl else "")); good &= not cl; continue
@@ -387,6 +454,15 @@ def compare(a, b, names=("OpenCourant", "ours"), noise=None):
         lim, ps = "", ""
         if cl: v, q = LIMITS[cl]; ok = abs(e) <= v; good &= bool(ok); lim, ps = f"{v:g} {q}", "ok" if ok else "FAIL"
         L.append(f"{k + (', ' + unit if unit else ''):72s}{x:12.4g}{y:12.4g}{s}{lim:>10s}{ps:>7s}" + (f"{df(noise.values[k][0]):+13.3g}" if noise and k in noise.values else ""))
+    ends = [f.values["end time"][0] for f in (a, b)]
+    if abs(ends[0] - ends[1]) > 2e-3: good = False; L += ["", f"FAIL: the runs end at {ends[0]:.4f} and {ends[1]:.4f} ms. Compare them over the same time (--tend, or cut())."]
+    late = [k for k, t in a.peaks.items() if t > ends[0] - 1e3 / FC]
+    if late: L += ["", f"Peak less than {1e3 / FC:g} ms before the end, so the filter bends it (same for both, but no figure to publish): " + ", ".join(late)]
+    if "contact" in a.end and "contact" in b.end:
+        x, y, big = a.end["contact"], b.end["contact"], a.end["floor"]; k = max(x, key=lambda i: np.linalg.norm(x[i] - y.get(i, 0 * x[i]))) if x else None
+        if k is not None and k in y: L += ["", f"Contact impulse at the end: largest difference {100 * np.linalg.norm(x[k] - y[k]) / big:.2g} % of the floor's, at contact {k}"]
+        gone = [i for i in x if i not in y]
+        if gone: L += [f"Impulses only {names[0]} has: {len(gone)} ({', '.join(map(str, gone[:20]))})"]
     L += ["", f"{'whole curve: rms difference / rms, %':72s}{'':12s}{'':12s}{'distance':>14s}" + (f"{'OC scatter':>17s}" if noise else "")]
     for k, c in a.curves.items():
         if k in b.curves: L.append(f"  {k:94s}{curve_distance(*c, *b.curves[k]):14.3g}" + (f"{curve_distance(*c, *noise.curves[k]):17.3g}" if noise and k in noise.curves else ""))
