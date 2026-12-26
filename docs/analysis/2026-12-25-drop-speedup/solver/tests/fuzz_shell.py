@@ -3,6 +3,7 @@
     python tests/fuzz_shell.py 0 40          cases 0 to 39: one line each, and how many agree
     python tests/fuzz_shell.py 17            one case, with the moments and places where the two part, and both nudged alike
     python tests/fuzz_shell.py 0 40 --plain  without contact: the plate and the body alone
+    python tests/fuzz_shell.py 0 40 --replay contact.py on OpenCourant's own motion, every contact of every step compared (see fuzz_contact.py, whose build comes first)
 A case is drawn from its number: a block (TETRA4 or TETRA10, hard or soft) on a plate (skewed, warped, bent, thick or thin), see KINDS;
 band, bandhit: with a thin shell tube round the edge like the board's.
 OpenCourant also runs with all nodes moved by up to 1e-7 mm; what that changes is its own scatter. The figures are rms differences over the run in
@@ -10,7 +11,7 @@ per cent of OpenCourant's rms: impulse of the block (J), displacement (u) and sp
 below 0.5 % or below 3 times the scatter."""
 import os, sys, time
 from types import SimpleNamespace as NS
-os.environ.setdefault("CONTACT_TMP", "/tmp/s/fuzz_shell")
+os.environ.setdefault("CONTACT_TMP", "/tmp/fuzz_shell")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, warp as wp
 import test_contact as T, core
@@ -133,13 +134,16 @@ def where(r):
 
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if x[0] != "-"]; seeds = [int(a[0])] if len(a) == 1 else range(int(a[0]), int(a[1])); good = []; t = time.time()
-    print("     difference in % of   J        u        v")
+    if "--replay" not in sys.argv: print("     difference in % of   J        u        v")
     for s in seeds:
         c = draw(s, a[2] if len(a) > 2 else None); c.contact = "--plain" not in sys.argv
+        if "--replay" in sys.argv:
+            import fuzz_contact; k, bad = fuzz_contact.replay(make(c, f"c{os.getpid()}")[0]); good.append(not bad)
+            print(f"{s:4d} {c.kind}: {k} contacts compared, {len(bad)} differ, at {len({b[1:3] for b in bad})} nodes", flush=True); continue
         try: r = one(c, name=f"c{os.getpid()}")
         except Exception as e: print(f"{s:4d} FAILED {type(e).__name__}: {str(e)[-600:]}", flush=True); good.append(False); sys.exit(1)
         good.append(r.ok); print(line(r), flush=True)
         if len(seeds) == 1:
             where(r); print("both nudged alike: difference in % of J, u, v (small here but not above: a tie that rounding decides, such as a node on the diagonal between two equally deep faces)")
             for e in (1e-8, 1e-7, 1e-6): p, n = make(c, f"c{os.getpid()}", e); print(f"  {e:g} mm:", " ".join(f"{x:.3g}" for x in differ(here(p, n), oc(p, n))))
-    print(f"{sum(good)} of {len(good)} cases agree within {TIMES:g} x OpenCourant's own scatter or {LIMIT:g} % ({time.time() - t:.0f} s)")
+    print(f"{sum(good)} of {len(good)} cases " + ("without any difference" if "--replay" in sys.argv else f"agree within {TIMES:g} x OpenCourant's own scatter or {LIMIT:g} %") + f" ({time.time() - t:.0f} s)")
