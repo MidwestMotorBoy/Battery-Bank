@@ -368,21 +368,12 @@ def seats(cv=None,scr=None,g=0.,z0=None):
     return U(*o) if o else MF()
 EDR,EDY=.3,(18.4,23.)    # the board's top edge touches the lid only above the pad's two soft columns, which push it up; everywhere else the lid is 0.3 mm clear. In the back drop the lid held the ports' end of the board back while its middle flew on
 def edgegap(): return box(XB-.6,XF+.6,-22.2,22.2,ZL-1,ZL+EDR)-U(*[box(XB-2,XF+2,*sorted((q*EDY[0],q*EDY[1])),ZL-2,ZL+1) for q in(-1,1)])
-BSG,BSY,BSZ,BST=.25,(17.,21.2),74.2,3.05      # two short stops on the lid's underside just in front of the board, beside the ports where no part sits. In a narrow-side drop the board's port end swung 0.85 mm away from the cells (nothing hard was there before the cup's wall, 3.8 mm off) and the ports slid 0.93 mm in the lid. Now lid and board go together. 45 deg at the tip leads the board in; the cup's wall backs them up after 0.5 mm
-def boardstops():
-    o=[]
-    for q in(-1,1):
-        y=sorted((q*BSY[0],q*BSY[1])); x0,x1=XF+BSG,XF+BSG+BST
-        o.append(MF.batch_hull([box(x0,x1,y[0],y[1],BSZ+.8,ZL+.5),box(x0+.8,x1-.5,y[0]+.4,y[1]-.4,BSZ,BSZ+.01)]))
-        o.append(MF.batch_hull([box(x0+.6,x1,*sorted((q*(BSY[0]-.6),q*(BSY[1]+.8))),ZL-.01,ZL+.01),box(x0+.6,x1,y[0],y[1],ZL-1.2,ZL-1.19)]))      # foot, wider sideways
-    return U(*o)
 def lid2(cv=None,scr=None,wires=True,seal=None):
     zt=ZL+LIDT; cv=cav if cv is None else cv; m=pz(lidplan(cv,scr),ZL,zt)
     m=U(m,stiff(cv),seats(cv,scr),keyboss())      # stiff edge, so the lid presses both lips between the screws
     m=U(m,box(GX0-3.0,GX0-.2,-10.5,10.5,zt-.1,ZC+HK+1.2))
     m=m-pz(wide(.15,cv),ZC,zt+9)-box(GX0-.2,GX0+1,-10.6,10.6,zt,zt+9)
     if wires: m=m-edgegap()-U(*[box(XB-1.2,XF+1.6,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+1.0) for q in(-1,1)],*[box(16.,XB,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+.5) for q in(-1,1)])
-    m=U(m,boardstops())
     m=m-ohole() if (seal or PSEAL)=='oring' else m-lipcut() if (seal or PSEAL)=='lip' else m-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-groove()-keyring(1.2)
     return m-sockets()-keypocket()-fpil(ZL-1,ZL+9,LFLOAT,scr)-fpil(zt+SEATH,zt+9,HP,rears(scr))-fpil(zt,zt+9,HP,[p for p in(scr or FSCR) if p[0]>=10])
 def lips2(seal=None):    # soft parts printed in the lid: the collars for the snap keys, and on the silicone lid also the lip under the bead
