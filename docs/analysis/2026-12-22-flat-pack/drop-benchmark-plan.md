@@ -627,3 +627,13 @@ The solver hung at 1.40 of 2.5 ms; clean to 1.24 ms, and the pack turns at 0.84 
 - Rim chips 2.7 mm3. Cells 1,242 to 2,402 g, never closer than 0.71 mm. Board 1,216 g; its strain was still rising. Ceramics 5 so far, worst 1,403. Floor 3.61 kN.
 
 Changed since: tongue 1.9 mm thick instead of 1.35 (about half the bending stress by hand) and moved outward, so the lid wall between leg and collar is 0.95 mm instead of 0.4. The step in the pocket is gone. The narrow side is rerun with this version, after 66e5a15's board side and 4280d04's corner.
+
+## Flat pack 66e5a15, 1 m onto its board side (12-26)
+Full 2.5 ms, ran clean. In brackets aa37c39.
+
+- Lid opens 0.19 mm at the ports (0.20), 0.08 at the back and ends.
+- Ports slide 0.93 mm toward the front (0.93), but **end closer to centre: 0.09 mm off and 0.10 mm low (0.19 / 0.09)**.
+- They never touch the lid (0.10 mm left; before they did). They touch the port cover on and off from 0.50 to 1.61 ms, 28 N at most, and crush a small spot of its window edge: a likely dent. The cover can't break in the model.
+- Wall between the openings: 1.26 mm3 past 5 %, all squeezed (1.55). Corners of the openings: nothing past 5 % (0.21).
+- Clips: 168 N on the holder, leg 2.9 %, tongue 11.4 %. Screws pull 84 N at most.
+- Cells 631 to 664 g, never closer than 0.95 mm. Board 580 g, worst 1 % 1,815, ceramics 5 / 0, worst 1,128. Floor 2.05 kN.
