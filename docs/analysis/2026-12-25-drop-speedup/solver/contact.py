@@ -758,8 +758,9 @@ def surface(d, parts, half):
         P = d.X[el]; V = np.abs(np.einsum("ij,ij->i", np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), P[:, 3] - P[:, 0])) / 6
         P = d.X[s.tri]; A = 0.5 * np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1)
         bulk = {p: d.mats[d.parts[int(p)].mat].E / (3 * (1 - 2 * d.mats[d.parts[int(p)].mat].nu)) for p in np.unique(s.tpart)}
+        # the starter takes a tetrahedron's volume with its brick formula (VOLINT), which gives 1.5 V
         k = A * A / (1.5 * V) * np.array([bulk[p] for p in bulk])[np.searchsorted(np.array(list(bulk)), s.tpart)]
-        dp = V / A; lin = s.mid[:, 0] < 0; f = np.arange(len(s.tri))
+        dp = 1.5 * V / A; lin = s.mid[:, 0] < 0; f = np.arange(len(s.tri))
         # corners in OpenCourant's order (ssurftag.F), its last one first, as the centre of a shell quad: follow() does not treat the three alike
         r = (s.tri[:, 0] == el[:, 1])[:, None]; tri = np.where(r, np.roll(s.tri, 1, 1), s.tri); mid = np.where(r, np.roll(s.mid, 1, 1), s.mid)
         miss = np.argmin((el[:, :, None] == s.tri[:, None, :]).any(2), 1); ky = np.where(lin, 0, 1)
@@ -768,7 +769,7 @@ def surface(d, parts, half):
             O.append(ky[~lin] + m)
             c = np.concatenate([tri, mid], 1)[~lin][:, sub]; T.append(c); PR.append(f[~lin])
             P = d.X[c]; r = 2 * np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) / A[~lin]         # 1 while the mid nodes lie on the edges
-            K.append(k[~lin] * r * r); D.append(1.5 * dp[~lin] / r)              # stiffness from the small triangle's own area, deepest start inside that counts: i24sti3.F
+            K.append(k[~lin] * r * r); D.append(1.5 * dp[~lin] / r)              # stiffness from the small triangle's own area, deepest start inside that counts (3/8 V / small area): i24sti3.F
         O.append(ky[lin]); T.append(np.roll(tri[lin], 1, 1)); PR.append(f[lin]); K.append(k[lin]); D.append(dp[lin])
         n = sum(map(len, T)); S.append(np.zeros(n, np.int32)); G.append(np.zeros((n, 3))); C.append(np.concatenate(T)); np_ = len(s.tri)
     gs = {}
