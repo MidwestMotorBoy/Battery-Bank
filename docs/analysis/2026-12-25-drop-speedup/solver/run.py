@@ -126,9 +126,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(); a = p.add_argument
     a("deck"); a("out"); a("--device", default="cuda:0" if wp.is_cuda_available() else "cpu"); a("--real", type=int, default=64); a("--tend", type=float); a("--cfl", type=float); a("--kevery", type=int, default=1)
     a("--margin", type=float, default=0.12); a("--mode", default="condensed"); a("--dtmin", type=float); a("--ref"); a("--seal"); a("--noise", type=float, default=0.0); a("--seed", type=int, default=1); a("--profile", type=int, default=0); a("--warm", type=int, default=200); a("--wall", type=float); a("--say", type=float, default=2e-5)
-    o = p.parse_args(); t = time.time(); d = deckmod.read(o.deck); d.X = d.X + (np.random.default_rng(o.seed).uniform(-o.noise, o.noise, d.X.shape) if o.noise else 0); print(f"read {len(d.X)} nodes, {len(d.t10)} TETRA10, {len(d.t4)} TETRA4, {len(d.sh4)} shells in {time.time() - t:.1f} s", flush=True)
+    o = p.parse_args(); t = time.time(); d = deckmod.read(o.deck); X0 = d.X; pi = list(report.watch_nodes(d)); d.X = X0 + (np.random.default_rng(o.seed).uniform(-o.noise, o.noise, X0.shape) if o.noise else 0); print(f"read {len(d.X)} nodes, {len(d.t10)} TETRA10, {len(d.t4)} TETRA4, {len(d.sh4)} shells in {time.time() - t:.1f} s", flush=True)
     ref = report.history(d, o.ref) if o.ref else None; pr = ref.get("th_node_ids", np.zeros(0, int)) if ref else np.zeros(0, int); ix = {int(n): i for i, n in enumerate(d.nid)} if len(pr) else {}
-    pi = [ix[int(n)] for n in pr]
+    pi += [ix[int(n)] for n in pr]                                       # the pairs of the unmoved deck, so both histories are compared at the same places
     if o.seal:
         import json; q = json.load(open(o.seal)); ia = {int(n): i for i, n in enumerate(d.nid)}; pi += [ia[int(n)] for k in ("lid", "cup") for r in q[k] for n in r]
     t = time.time(); s = Drop(d, o.device, wp.float32 if o.real == 32 else wp.float64, o.cfl, o.kevery, probes=pi, margin=o.margin, mode=o.mode, dtmin=o.dtmin); print(f"set up in {time.time() - t:.1f} s, {o.device}, float{o.real}", flush=True)
@@ -136,6 +136,7 @@ if __name__ == "__main__":
         for _ in range(o.warm): s.sim.step()
         s.profile(o.profile); sys.exit()
     s.run(o.tend or d.run.tend, out=o.out, wall=o.wall, say=o.say); print(f"{s.st.n} steps in {s.seconds:.1f} s = {s.seconds / s.st.n * 1e3:.3f} ms/step")
+    d.X = X0
     if o.seal: print(report.seal_line(report.load_log(o.out), d, o.seal)[0])
     if ref:
         caps = report.lumped(o.deck); F = [report.figures(h, d, caps, probes=pr) for h in (ref, report.load_log(o.out))]
