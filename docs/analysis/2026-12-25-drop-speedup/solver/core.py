@@ -3,6 +3,7 @@ from types import SimpleNamespace as NS
 import numpy as np, warp as wp
 
 wp.config.quiet = True
+wp.config.enable_backward = False       # no gradients: halves the code to compile
 wp.init()
 _types = {}
 
@@ -32,9 +33,9 @@ def _kernels(real):
         i = wp.tid(); y = v[i] * dt - uc[i]; t = u[i] + y; uc[i] = (t - u[i]) - y; u[i] = t
 
     @wp.kernel(module="unique")
-    def nodal_dt(m: wp.array(dtype=real), k: wp.array(dtype=real), out: wp.array(dtype=real)):
-        i = wp.tid()
-        if k[i] > R(0.0) and m[i] > R(0.0): wp.atomic_min(out, 0, wp.sqrt(R(2.0) * m[i] / k[i]))
+    def nodal_dt(m: wp.array(dtype=real), k: wp.array(dtype=real), mi: wp.array(dtype=real), out: wp.array(dtype=real)):
+        i = wp.tid()                                         # held nodes (1/mass = 0) do not move, so they set no limit
+        if k[i] > R(0.0) and mi[i] > R(0.0): wp.atomic_min(out, 0, wp.sqrt(R(2.0) * m[i] / k[i]))
 
     @wp.kernel(module="unique")
     def scale_mass(m: wp.array(dtype=real), k: wp.array(dtype=real), mi: wp.array(dtype=real), added: wp.array(dtype=wp.float64), real_mass: wp.array(dtype=real), dt2: real):
@@ -126,7 +127,7 @@ class Sim:
                 s._add.zero_(); wp.launch(K.scale_mass, st.nn, [m, k, mi, s._add, s.count, R((s.dtmin / s.cfl) ** 2)], device=st.device)
                 if trans: st.added += float(s._add.numpy()[0])
         s._dtb.fill_(1e30)
-        wp.launch(K.nodal_dt, st.nn, [st.m, st.k, s._dtb], device=st.device); wp.launch(K.nodal_dt, st.nn, [st.j, st.kr, s._dtb], device=st.device)
+        wp.launch(K.nodal_dt, st.nn, [st.m, st.k, st.mi, s._dtb], device=st.device); wp.launch(K.nodal_dt, st.nn, [st.j, st.kr, st.ji, s._dtb], device=st.device)
         dt = s.cfl * float(s._dtb.numpy()[0])
         st.dt = min(dt, s.dtmax or 1e30, 1.05 * st.dt if st.dt else 1e30)
 

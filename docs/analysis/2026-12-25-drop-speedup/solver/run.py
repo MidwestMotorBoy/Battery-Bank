@@ -125,8 +125,8 @@ class Drop:
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); a = p.add_argument
     a("deck"); a("out"); a("--device", default="cuda:0" if wp.is_cuda_available() else "cpu"); a("--real", type=int, default=32); a("--tend", type=float); a("--cfl", type=float); a("--kevery", type=int, default=1)
-    a("--margin", type=float, default=0.12); a("--mode", default="condensed"); a("--dtmin", type=float); a("--ref"); a("--noise"); a("--profile", type=int, default=0); a("--warm", type=int, default=200); a("--wall", type=float); a("--say", type=float, default=2e-5)
-    o = p.parse_args(); t = time.time(); d = deckmod.read(o.deck); print(f"read {len(d.X)} nodes, {len(d.t10)} TETRA10, {len(d.t4)} TETRA4, {len(d.sh4)} shells in {time.time() - t:.1f} s", flush=True)
+    a("--margin", type=float, default=0.12); a("--mode", default="condensed"); a("--dtmin", type=float); a("--ref"); a("--noise", type=float, default=0.0); a("--seed", type=int, default=1); a("--profile", type=int, default=0); a("--warm", type=int, default=200); a("--wall", type=float); a("--say", type=float, default=2e-5)
+    o = p.parse_args(); t = time.time(); d = deckmod.read(o.deck); d.X = d.X + (np.random.default_rng(o.seed).uniform(-o.noise, o.noise, d.X.shape) if o.noise else 0); print(f"read {len(d.X)} nodes, {len(d.t10)} TETRA10, {len(d.t4)} TETRA4, {len(d.sh4)} shells in {time.time() - t:.1f} s", flush=True)
     ref = report.history(d, o.ref) if o.ref else None; pr = ref.get("th_node_ids", np.zeros(0, int)) if ref else np.zeros(0, int); ix = {int(n): i for i, n in enumerate(d.nid)} if len(pr) else {}
     t = time.time(); s = Drop(d, o.device, wp.float32 if o.real == 32 else wp.float64, o.cfl, o.kevery, probes=[ix[int(n)] for n in pr], margin=o.margin, mode=o.mode, dtmin=o.dtmin); print(f"set up in {time.time() - t:.1f} s, {o.device}, float{o.real}", flush=True)
     if o.profile:

@@ -58,20 +58,24 @@ def make(real):
         vg: wp.array(dtype=vec3)            # half thickness at the corners
         K: wp.array(dtype=real)
         quad: wp.array(dtype=wp.vec4i)
+        # worked out once per step by Contact.prepare, for all nodes together: less work and far less code in narrow
+        qx: wp.array(dtype=vec3)            # centre of each shell quad: start position, displacement, velocity, mass
+        qu: wp.array(dtype=vec3)
+        qv: wp.array(dtype=vec3)
+        qm: wp.array(dtype=real)
+        A: wp.array(dtype=vec3)             # twice the area normal of each triangle (of the whole quad for a shell), without gap
+        M: wp.array(dtype=mat33)            # rows: area normal of the face plus those of the two faces next to it at each corner
 
     @wp.func
     def at(G: Geo, a: wp.int32, i: wp.int32):
         """Corner a seen from node i, from differences only."""
         if a >= 0: return (G.x0[a] - G.x0[i]) + (G.u[a] - G.u[i])
-        q = G.quad[-1 - a]; s = vec3()
-        for k in range(4): s += (G.x0[q[k]] - G.x0[i]) + (G.u[q[k]] - G.u[i])
-        return s * R(0.25)
+        return (G.qx[-1 - a] - G.x0[i]) + (G.qu[-1 - a] - G.u[i])
 
     @wp.func
     def vel(G: Geo, a: wp.int32):
         if a >= 0: return G.v[a]
-        q = G.quad[-1 - a]
-        return (G.v[q[0]] + G.v[q[1]] + G.v[q[2]] + G.v[q[3]]) * R(0.25)
+        return G.qv[-1 - a]
 
     @wp.func
     def mass1(G: Geo, i: wp.int32):
@@ -81,42 +85,49 @@ def make(real):
     @wp.func
     def mass(G: Geo, a: wp.int32):
         if a >= 0: return mass1(G, a)
-        q = G.quad[-1 - a]
-        return (mass1(G, q[0]) + mass1(G, q[1]) + mass1(G, q[2]) + mass1(G, q[3])) * R(0.25)
+        return G.qm[-1 - a]
+
+    @wp.kernel(module="unique")
+    def centres(G: Geo, qx: wp.array(dtype=vec3), qu: wp.array(dtype=vec3), qv: wp.array(dtype=vec3), qm: wp.array(dtype=real)):
+        j = wp.tid(); q = G.quad[j]; h = R(0.25)
+        qx[j] = (G.x0[q[0]] + G.x0[q[1]] + G.x0[q[2]] + G.x0[q[3]]) * h; qu[j] = (G.u[q[0]] + G.u[q[1]] + G.u[q[2]] + G.u[q[3]]) * h
+        qv[j] = (G.v[q[0]] + G.v[q[1]] + G.v[q[2]] + G.v[q[3]]) * h; qm[j] = (mass1(G, q[0]) + mass1(G, q[1]) + mass1(G, q[2]) + mass1(G, q[3])) * h
 
     @wp.func
-    def area(G: Geo, t: wp.int32, i: wp.int32):
-        """Twice the area normal of triangle t (of the whole quad for a shell), without gap."""
+    def area(G: Geo, t: wp.int32):
         n = G.tri[t]
         if n[0] < 0:
-            q = G.quad[-1 - n[0]]; a = wp.cross(at(G, q[2], i) - at(G, q[0], i), at(G, q[3], i) - at(G, q[1], i))
+            q = G.quad[-1 - n[0]]; a = wp.cross(at(G, q[2], q[0]), at(G, q[3], q[1]))
             if G.side[t] == 2: return -a
             return a
-        a = at(G, n[0], i); return wp.cross(at(G, n[1], i) - a, at(G, n[2], i) - a)
+        return wp.cross(at(G, n[1], n[0]), at(G, n[2], n[0]))
 
-    @wp.func
-    def corner_normals(G: Geo, t: wp.int32, i: wp.int32):
-        """Rows: area normal of the face plus those of the two faces next to it at each corner."""
-        o = area(G, t, i); b = G.nbr[t]
+    @wp.kernel(module="unique")
+    def areas(G: Geo, A: wp.array(dtype=vec3)):
+        t = wp.tid(); A[t] = area(G, t)
+
+    @wp.kernel(module="unique")
+    def normals(G: Geo, M: wp.array(dtype=mat33)):
+        t = wp.tid(); o = G.A[t]; b = G.nbr[t]
         if G.tri[t][0] >= 0:
             r0 = o; r1 = o; r2 = o
-            if b[0] >= 0: r0 = area(G, b[0], i)
-            if b[1] >= 0: r1 = area(G, b[1], i)
-            if b[2] >= 0: r2 = area(G, b[2], i)
-            return wp.matrix_from_rows(o + r0 + r2, o + r0 + r1, o + r1 + r2)
+            if b[0] >= 0: r0 = G.A[b[0]]
+            if b[1] >= 0: r1 = G.A[b[1]]
+            if b[2] >= 0: r2 = G.A[b[2]]
+            M[t] = wp.matrix_from_rows(o + r0 + r2, o + r0 + r1, o + r1 + r2); return
         r1 = vec3(); rp = vec3(); rn = vec3()
-        if b[1] >= 0: r1 = area(G, b[1], i)
+        if b[1] >= 0: r1 = G.A[b[1]]
         p = G.nbr[b[0]][1]; q = G.nbr[b[2]][1]
-        if p >= 0: rp = area(G, p, i)
-        if q >= 0: rn = area(G, q, i)
-        return wp.matrix_from_rows(o, o + r1 + rp, o + r1 + rn)
+        if p >= 0: rp = G.A[p]
+        if q >= 0: rn = G.A[q]
+        M[t] = wp.matrix_from_rows(o, o + r1 + rp, o + r1 + rn)
 
     @wp.func
     def corners(G: Geo, t: wp.int32, i: wp.int32, gs: real):
         """Corners of t seen from node i, moved out by the gap along the corner normals. Rows of a matrix."""
         n = G.tri[t]; P = wp.matrix_from_rows(at(G, n[0], i), at(G, n[1], i), at(G, n[2], i)); g = G.vg[t]
         if gs + g[0] + g[1] + g[2] > R(0.0):
-            M = corner_normals(G, t, i)
+            M = G.M[t]
             for k in range(3): P[k] = P[k] + wp.normalize(M[k]) * (gs + g[k])
         return P
 
@@ -154,7 +165,7 @@ def make(real):
         P = corners(G, t, i, gs); N = wp.cross(P[1] - P[0], P[2] - P[0]); n = wp.normalize(N)
         b = -wp.dot(P[0], n); pen = wp.max(-b, R(0.0))
         if b >= R(0.0) and b < near: pen = R(1e-15)
-        M = corner_normals(G, t, i); Q = mat33()
+        M = G.M[t]; Q = mat33()
         for k in range(3):
             a = limit(M[k], n); Q[k] = P[k] - a * (pen / wp.dot(a, n))
         S = wp.cross(Q[1] - Q[0], Q[2] - Q[0])
@@ -181,7 +192,7 @@ def make(real):
                     for k in range(3):
                         if G.nbr[nb[e]][k] == f: j = (k + 2) % 3
                     D = at(G, d[j], i)
-                    if gap > z: D = D + wp.normalize(area(G, nb[e], i)) * (gs + G.vg[nb[e]][j])
+                    if gap > z: D = D + wp.normalize(G.A[nb[e]]) * (gs + G.vg[nb[e]][j])
                     vol = wp.dot(n, D - P[e])
                 if gap < e_ and (w[1] < e_ or w[2] < e_): vol = -wp.abs(vol)
                 if large: leave = wp.bool(True)
@@ -192,12 +203,12 @@ def make(real):
             if pen == z: return -1, z, w, n, n
             w = clamp(w); nf = n
             if turn == 1:
-                M = corner_normals(G, f, i)
+                M = G.M[f]
                 a = limit(M[0] * w[0] + M[1] * w[1] + M[2] * w[2], n)
                 n = wp.normalize(a)
             return f, pen, w, n, nf
         t = wp.int32(f); A = N
-        if nb[go] >= 0: A = area(G, nb[go], i)
+        if nb[go] >= 0: A = G.A[nb[go]]
         b = P[go]; c = P[(go + 1) % 3]
         if -wp.dot(wp.cross(N + A, c - b), b) < z: t = nb[go]
         if t < 0: return -1, z, w, n, n
@@ -461,7 +472,7 @@ def make(real):
                 m = wp.min(m, wp.sqrt(dist2(corners(G, t, i, sg[s]))))
         if m < r: wp.atomic_min(best, 0, m)
 
-    _k[real] = NS(Geo=Geo, narrow=narrow, inside=inside_at_start, boxes=boxes, search=search, flag=flag, compact=compact, keep=keep, common=common,
+    _k[real] = NS(Geo=Geo, narrow=narrow, inside=inside_at_start, centres=centres, areas=areas, normals=normals, boxes=boxes, search=search, flag=flag, compact=compact, keep=keep, common=common,
                   motion=motion, total=total, nearest=nearest)
     return _k[real]
 
@@ -668,9 +679,11 @@ class Contact(core.Part):
     def geo(s, st, k=None, real=None):
         """Struct of arrays for the kernels; with another precision: a copy of the start state, only for the first classification."""
         g = (k or s.k).Geo(); g.tri, g.nbr, g.side, g.quad, g.rank = s.tri, s.nbr, s.side, s.quad, s.rank
+        T = core.types(real or st.real); nq = len(s.quad)
+        g.qx, g.qu, g.qv, g.qm = st.zeros(nq, T.vec3), st.zeros(nq, T.vec3), st.zeros(nq, T.vec3), st.zeros(nq, T.real); g.A, g.M = st.zeros(s.nt, T.vec3), st.zeros(s.nt, T.mat33)
         if real is None: g.x0, g.u, g.v, g.m, g.ml, g.vg, g.K = st.x0, st.u, st.v, st.m, s.ml, s.vg, s.K; return g
-        T = core.types(real); z = lambda t: wp.zeros(1, dtype=t, device=st.device)
-        g.x0, g.u = st.arr(st.X, T.vec3), st.arr(st.u.numpy().astype(float), T.vec3); g.v, g.m, g.ml, g.K = z(T.vec3), z(real), z(real), z(real)
+        z = lambda t: st.zeros(st.nn, t)
+        g.x0, g.u = st.arr(st.X, T.vec3), st.arr(st.u.numpy().astype(float), T.vec3); g.v = z(T.vec3); g.m = g.ml = z(real); g.K = st.zeros(1, real)
         g.vg = st.arr(s.np_.vg, T.vec3); return g
 
     def start(s, st):
@@ -678,6 +691,12 @@ class Contact(core.Part):
         s.ml = st.arr(s.ml_np.astype(st.T.np), st.real); s.G = s.geo(st)
 
     # ---- run
+    def prepare(s, st, g=None, k=None):
+        """Quad centres, face normals and corner normals of the present positions."""
+        g, k = g or s.G, k or s.k; L = lambda f, n, *a: wp.launch(f, n, [g, *a], device=st.device)
+        if len(s.d.sh4): L(k.centres, len(s.quad), g.qx, g.qu, g.qv, g.qm)
+        L(k.areas, s.nt, g.A); L(k.normals, s.nt, g.M)
+
     def tree(s, st):
         wp.launch(s.k.boxes, s.npr, [s.G, s.pt, s.lo, s.hi], device=st.device)
         if s.bvh is None: s.bvh = wp.Bvh(s.lo, s.hi)
@@ -685,7 +704,7 @@ class Contact(core.Part):
 
     def search(s, st):
         L = lambda k, n, a: wp.launch(k, n, a, device=st.device); k = s.k; R = st.real
-        s.tree(st)
+        s.tree(st); s.prepare(st)
         q = [s.G, s.bvh.id, s.pt, s.pm, s.un, s.us, s.uh, s.sm, s.sg, s.xs, s.xn, R(s.margin), s.first, s.ncand]
         L(k.search, s.nu, q + [s.cand, 0])
         wp.utils.array_scan(s.ncand, s.first, inclusive=False)
@@ -716,12 +735,13 @@ class Contact(core.Part):
         if not s.ran:                                                       # first call: contacts that exist in the drawing
             s.search(st); s.ran = True
             if s.nact:
-                k = make(wp.float64); r = wp.float64; same = st.real is r; g = s.G if same else s.geo(st, k, r)
+                k = make(wp.float64); r = wp.float64; same = st.real is r; g = s.G if same else s.geo(st, k, r); s.prepare(st, g, k)
                 wp.launch(k.inside, s.nact, [g, s.act, s.sn, s.sg if same else st.arr(s.np_.sg, r), s.first, s.ncand, s.cand, s.face], device=st.device)
         if dt <= 0: return
         if s.wait <= 0 or s.left < dt: s.look(st, dt)
         s.wait -= 1; s.left -= dt; R = st.real
         if s.nact:
+            s.prepare(st)
             wp.launch(s.k.narrow, s.nact, [s.G, s.act, s.sn, s.sk, s.sg, s.first, s.ncand, s.cand, s.fmu, s.fst, s.fvi, s.face, s.pen, s.Kl, s.fr, s.fn,
                                            s.jn, s.jt, s.en, st.f, st.k, R(dt), R(0.25 * s.margin), int(st.want_k)], device=st.device)
 
@@ -748,7 +768,7 @@ class Contact(core.Part):
         by the gap; negative: depth of contact. Two edges that cross in the air can be nearer than this."""
         if i not in s.lists: s.lists[i] = st.arr(np.flatnonzero(s.np_.sk == s.ids.index(i)).astype(np.int32), wp.int32)
         k, R = s.k, st.real; b = st.arr(np.array([1e30], st.T.np), R); r = start; l = s.lists[i]
-        s.tree(st)
+        s.tree(st); s.prepare(st)
         while True:
             b.fill_(1e30); wp.launch(k.nearest, len(l), [s.G, s.bvh.id, s.pt, s.pm, l, s.sn, s.sm, s.sg, s.face, s.pen, R(r), b], device=st.device)
             v = float(b.numpy()[0])
