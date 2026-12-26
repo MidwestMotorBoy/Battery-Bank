@@ -64,13 +64,14 @@ def _table(body, ncol):
 def read(path, engine=None):
     d = NS(title="", X=None, nid=None, mats={}, fails={}, props={}, parts={}, funcs={}, sensors={}, grnod={}, grpart={},
            surf={}, admas=[], rbe2=[], rbody=[], rbe3=[], type2=[], type24=[], springs=[], bcs=[], cload=[], inivel=[],
-           rwall=[], damp=[], run=NS(tend=None, dtscale=0.9, dtmin=0.0, dtdel=0.0, dtdelscale=0.9, tfile=None))
+           rwall=[], damp=[], th=[], run=NS(tend=None, dtscale=0.9, dtmin=0.0, dtdel=0.0, dtdelscale=0.9, tfile=None, root=None, animdt=None, anim=[]))
     nid, X, t10, t4, sh4 = [], [], [], [], []
     raw_gr, raw_surf, raw_grpart_nodes = {}, {}, {}
     for key, b in blocks(path):
         k = key[0]; k2 = key[1] if len(key) > 1 else ""; id_ = int(key[-1]) if key[-1].isdigit() else 0
         if k in SKIP:
             if k == "BEGIN": d.title = b[0].strip()
+            elif k == "TH": d.th.append(NS(kind=k2, id=id_, title=b[0].strip(), rows=b[1:]))       # what the time history file holds, for frames.py
         elif k == "NODE":
             a = np.array("".join(b).split(), dtype=object).reshape(-1, 4)
             nid.append(a[:, 0].astype(np.int64)); X.append(a[:, 1:].astype(float))
@@ -164,7 +165,7 @@ def read(path, engine=None):
         elif k == "RWALL":
             n, sl, g1, g2 = cut(b[1], -10, -10, -10, -10); ds, fr, dia = cut(b[2], 20, 20, 20)
             p, q = np.array(cut(b[3], 20, 20, 20)), np.array(cut(b[4], 20, 20, 20))
-            d.rwall.append(NS(id=id_, node=n, slide=sl, gr1=g1, gr2=g2, dist=ds, fric=fr, ifq=_i(b[2][90:100]), p=p, n=(q - p) / np.linalg.norm(q - p)))
+            d.rwall.append(NS(id=id_, title=b[0].strip(), node=n, slide=sl, gr1=g1, gr2=g2, dist=ds, fric=fr, ifq=_i(b[2][90:100]), p=p, n=(q - p) / np.linalg.norm(q - p)))
         elif k == "DAMP":
             if k2 != "FREQUENCY_RANGE": raise ValueError("DAMP " + k2)
             c, g, t0, t1 = cut(b[1], 20, -30, 30, 20); lo, hi = cut(b[2], 20, 20)
@@ -215,7 +216,9 @@ def read(path, engine=None):
         e = re.sub(r"_0000\.rad", "_0001.rad", str(path)); engine = e if os.path.exists(e) else None
     if engine:
         for key, b in blocks(engine):
-            if key[0] == "RUN": d.run.tend = _f(b[0])
+            if key[0] == "RUN": d.run.tend, d.run.root = _f(b[0]), key[1]
+            elif key[:2] == ["ANIM", "DT"]: d.run.animdt = _f(b[0][20:40])
+            elif key[0] == "ANIM": d.run.anim.append("/".join(key[1:]))
             elif key[:3] == ["DT", "NODA", "CST"]: d.run.dtscale, d.run.dtmin = cut(b[0], 20, 20)
             elif key[:3] == ["DT", "BRICK", "DEL"]: d.run.dtdelscale, d.run.dtdel = cut(b[0], 20, 20)
             elif key[0] == "TFILE": d.run.tfile = _f(b[0])
