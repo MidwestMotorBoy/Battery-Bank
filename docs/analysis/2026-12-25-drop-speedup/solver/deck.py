@@ -64,7 +64,7 @@ def _table(body, ncol):
 def read(path, engine=None):
     d = NS(title="", X=None, nid=None, mats={}, fails={}, props={}, parts={}, funcs={}, sensors={}, grnod={}, grpart={},
            surf={}, admas=[], rbe2=[], rbody=[], rbe3=[], type2=[], type24=[], springs=[], bcs=[], cload=[], inivel=[],
-           rwall=[], damp=[], run=NS(tend=None, dtscale=0.9, dtmin=0.0, tfile=None))
+           rwall=[], damp=[], run=NS(tend=None, dtscale=0.9, dtmin=0.0, dtdel=0.0, dtdelscale=0.9, tfile=None))
     nid, X, t10, t4, sh4 = [], [], [], [], []
     raw_gr, raw_surf, raw_grpart_nodes = {}, {}, {}
     for key, b in blocks(path):
@@ -217,6 +217,7 @@ def read(path, engine=None):
         for key, b in blocks(engine):
             if key[0] == "RUN": d.run.tend = _f(b[0])
             elif key[:3] == ["DT", "NODA", "CST"]: d.run.dtscale, d.run.dtmin = cut(b[0], 20, 20)
+            elif key[:3] == ["DT", "BRICK", "DEL"]: d.run.dtdelscale, d.run.dtdel = cut(b[0], 20, 20)
             elif key[0] == "TFILE": d.run.tfile = _f(b[0])
     return d
 

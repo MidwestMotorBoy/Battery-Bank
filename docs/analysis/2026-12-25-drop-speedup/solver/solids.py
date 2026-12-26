@@ -21,10 +21,13 @@ Copied from OpenCourant
               three Maxwell elements at every Gauss point (damping_range_solid.F90), scaled with the tangent ratio of the law, so it
               is done here with the solids' own parameters. loads.Damping is not needed for it. Its work is energy()["maxwell"];
               OpenCourant counts it in INTERNAL ENERGY for LAW70 but not for LAW2.
+  Crushed     an element whose own step falls below /DT/BRICK/DEL is removed for good (its mass stays on the nodes, its faces stay in
+              contact). When a Gauss point of a LAW2 element would turn inside out, the element goes on at small strain: with the
+              shape of the step before, turned with it, and a density that follows the strain rate (s10deri3, s10mallb3, srho3).
+              `events()` tells which elements.
   Mass, step  s10mass3.F, s10len3.F, s10cumu3.F, s4deri3.F. See `mode`.
 Simplified
   Edges must be straight at the start (checked). No breaking: deck.fails is not used, `ignored_failure` tells if there was any.
-  No element deletion, no switch to small strain when an element turns inside out (`bad_elements()` counts those).
   LAW70: one loading curve, no unloading curve, Iflag 4, no tension curve; anything else raises. LAW2: no VP 1 or 3 with C.
 
 mode="condensed" (OpenCourant Itetra10 = 2, about 2-3 times fewer steps)
@@ -59,6 +62,7 @@ EDGES = np.array([(0, 1), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3)])
 RM = 28.0 / 3.0                                   # relative mass of a mid node against a corner share (FACIROT)
 _NODE = [[0, 4, 6, 7], [4, 1, 5, 8], [6, 5, 2, 9], [7, 8, 9, 3]]      # corner i itself, or the mid node of edge (i, g)
 NPAR = 32
+CAP = 20000                                       # most elements per group that may go on at small strain
 # parameter row of a part, both laws: RHO ... GF; then LAW2 or LAW70; then damping
 RHO, QA2, QB, GF, G_, K_ = range(6)
 A_, B_, N_, EPM, SGM, C_, EP0 = range(6, 13)
@@ -73,7 +77,7 @@ def _make(real):
     if real in _cache: return _cache[real]
     T = core.types(real); R = real; vec3, mat33 = T.vec3, T.mat33
     vec6 = wp.types.vector(6, real); vec8 = wp.types.vector(8, real); vec4 = T.vec4; par_t = wp.types.vector(NPAR, real)
-    mat37 = wp.types.matrix((3, 7), real)
+    mat37 = wp.types.matrix((3, 7), real); mat43 = wp.types.matrix((4, 3), real); mat103 = wp.types.matrix((10, 3), real)
     idx10 = wp.types.vector(10, wp.int32); F64 = wp.float64; vec5d = wp.types.vector(5, F64)
     NODE = wp.constant(wp.types.matrix((4, 4), wp.int32)(*[k for r in _NODE for k in r]))
     EI = wp.constant(wp.types.vector(6, wp.int32)(*[int(e[0]) for e in EDGES])); EJ = wp.constant(wp.types.vector(6, wp.int32)(*[int(e[1]) for e in EDGES]))
@@ -274,6 +278,12 @@ def _make(real):
             return s - vec6(q, q, q, R(0.0), R(0.0), R(0.0)), en, m[RHO] * V0 * cq
 
         @wp.func
+        def grad(b: mat43, U: mat103, g: int, G: mat33):
+            # gradient of a nodal field (relative to node 0) at Gauss point g; b: its corner part
+            h0 = b[0] + U[NODE[0, g]] * R(CG)
+            return wp.matrix_from_cols(b[1] + U[NODE[1, g]] * R(CG) - h0, b[2] + U[NODE[2, g]] * R(CG) - h0, b[3] + U[NODE[3, g]] * R(CG) - h0) @ G
+
+        @wp.func
         def split(A: mat33, H: mat33, Fd: mat33, dt: real, second: int):
             # A: F (LAW2) or Q (LAW70). Returns F^-1 or Q^-1, strain rate, rotation, total strain
             Ai = inv(A); d, w = rates(Fd @ Ai, dt, second); e = vec6()
@@ -285,31 +295,46 @@ def _make(real):
                 tab: wp.array(dtype=wp.vec2i), tx: wp.array(dtype=F64), ty: wp.array(dtype=F64), u: wp.array(dtype=vec3), v: wp.array(dtype=vec3),
                 s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat37), en: wp.array(dtype=vec4), f: wp.array(dtype=vec3),
                 kn: wp.array(dtype=real), Qe: wp.array(dtype=mat33), dn: wp.array(dtype=real), avg: wp.array(dtype=wp.int32), km: wp.array(dtype=real),
+                of: wp.array(dtype=wp.int32), fc: wp.array(dtype=wp.int32), fF: wp.array(dtype=mat33), fR: wp.array(dtype=vec8), del2: real,
                 dt: real, wantk: int, cond: int):
-            e = wp.tid(); n = conn[e]; G = Gi[e]; GT = wp.transpose(G); r = row[e]; m = par[r]; ti = tab[r]; V0 = R(0.25) * Ve[e]
-            U = wp.matrix(shape=(10, 3), dtype=real); W = wp.matrix(shape=(10, 3), dtype=real)
+            e = wp.tid(); o_ = of[e]
+            if o_ < 0: return
+            n = conn[e]; G = Gi[e]; GT = wp.transpose(G); r = row[e]; m = par[r]; ti = tab[r]; V0 = R(0.25) * Ve[e]
+            U = mat103(); W = mat103()
             o = n[0]; uo = u[o]; vo = v[o]
             for i in range(1, 10): U[i] = u[n[i]] - uo; W[i] = v[n[i]] - vo
-            bu = wp.matrix(shape=(4, 3), dtype=real); bv = wp.matrix(shape=(4, 3), dtype=real)
+            bu = mat43(); bv = mat43()
             for i in range(4): bu[i] = U[i] * R(CB); bv[i] = W[i] * R(CB)
             for k in range(6):
                 x = U[4 + k] * R(CM); y = W[4 + k] * R(CM); i = EI[k]; j = EJ[k]
                 bu[i] += x; bu[j] += x; bv[i] += y; bv[j] += y
-            fo = wp.matrix(shape=(10, 3), dtype=real); ts = wp.matrix(shape=(4, 3), dtype=real); ene = vec4(); sk = R(0.0)
+            fo = mat103(); ts = mat43(); ene = vec4(); sk = R(0.0)
             I = wp.identity(n=3, dtype=real); q = mat33(); fac = R(0.0); dm = R(0.0); wm = vec3()
             if LAW == 70: q = Qe[e]
             else:
                 if avg[e] == 1: fac = mean_dilation(s8, 4 * e, m); dm = R(0.25) * (dn[n[0]] + dn[n[1]] + dn[n[2]] + dn[n[3]])
+            if LAW == 2 and o_ == 0:
+                bad = wp.bool(False)
+                for g in range(4):
+                    if detm1(grad(bu, U, g, G)) <= R(-1.0): bad = wp.bool(True)
+                if bad:                                    # inside out: keep the shape of the step before
+                    o_ = wp.atomic_add(fc, 0, 1) + 1
+                    if o_ > CAP: of[e] = -1; wp.atomic_add(fc, 1, 1); return
+                    bp = bu - bv * dt; Up = U - W * dt; z = vec8()
+                    for g in range(4): h = grad(bp, Up, g, G); jf = wp.max(R(1.0) + detm1(h), R(1e-6)); fF[5 * o_ - 5 + g] = I + h; z[g] = jf; z[4 + g] = R(1.0) / jf
+                    fF[5 * o_ - 1] = I + wp.matrix_from_cols(Up[1], Up[2], Up[3]) @ G; fR[o_ - 1] = z; of[e] = o_
             for g in range(4):
-                h0 = bu[0] + U[NODE[0, g]] * R(CG); v0 = bv[0] + W[NODE[0, g]] * R(CG)
-                H = wp.matrix_from_cols(bu[1] + U[NODE[1, g]] * R(CG) - h0, bu[2] + U[NODE[2, g]] * R(CG) - h0, bu[3] + U[NODE[3, g]] * R(CG) - h0) @ G
-                Fd = wp.matrix_from_cols(bv[1] + W[NODE[1, g]] * R(CG) - v0, bv[2] + W[NODE[2, g]] * R(CG) - v0, bv[3] + W[NODE[3, g]] * R(CG) - v0) @ G
-                dJ = R(0.0); A = I + q
-                if LAW == 2: A = I + H; dJ = detm1(H); dJ = dJ + fac * (dm - dJ)
+                H = grad(bu, U, g, G); Fd = grad(bv, W, g, G)
+                dJ = R(0.0); A = I + q; V1 = V0
+                if LAW == 2:
+                    if o_ > 0: A = fF[5 * o_ - 5 + g]
+                    else: A = I + H; dJ = detm1(H); dJ = dJ + fac * (dm - dJ)
                 Fi, d, w, et = split(A, H - q, Fd, dt, 0); wm += w * R(0.25)
-                s, de, rc = point(4 * e + g, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, d, w, et, dJ, V0, dt)
-                ene += de; sk += rc
-                P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(Fi) @ GT) * (V0 * (R(1.0) + dJ))
+                if LAW == 2 and o_ > 0:
+                    z = fR[o_ - 1]; z[4 + g] = wp.max(z[4 + g] * (R(1.0) - dt * (d[0] + d[1] + d[2])), R(1e-6)); fR[o_ - 1] = z; dJ = R(1.0) / z[4 + g] - R(1.0); V1 = V0 * z[g] * z[4 + g]
+                s, de, rc = point(4 * e + g, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, d, w, et, dJ, V1, dt)
+                ene += de; sk += rc * (V0 / V1)
+                P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(Fi) @ GT) * (V1 * (R(1.0) + dJ))
                 t1 = vec3(P[0, 0], P[1, 0], P[2, 0]); t2 = vec3(P[0, 1], P[1, 1], P[2, 1]); t3 = vec3(P[0, 2], P[1, 2], P[2, 2]); tt = -(t1 + t2 + t3)
                 ts[0] += tt; ts[1] += t1; ts[2] += t2; ts[3] += t3
                 fo[NODE[0, g]] -= tt * R(CG); fo[NODE[1, g]] -= t1 * R(CG); fo[NODE[2, g]] -= t2 * R(CG); fo[NODE[3, g]] -= t3 * R(CG)
@@ -317,11 +342,15 @@ def _make(real):
             for k in range(6): fo[4 + k] -= (ts[EI[k]] + ts[EJ[k]]) * R(CM)
             en[e] += ene
             if LAW == 70: Qe[e] = turn(q, wm)
-            for i in range(10): f[n[i]] += fo[i]
+            Fc = I + wp.matrix_from_cols(U[1], U[2], U[3]) @ G
+            if LAW == 2 and o_ > 0:
+                Fc = fF[5 * o_ - 1]
+                for g in range(5): fF[5 * o_ - 5 + g] = (I + wp.skew(wm)) @ fF[5 * o_ - 5 + g]
             if wantk == 1:
                 gr = G
-                if LAW == 2: gr = G @ inv(I + wp.matrix_from_cols(U[1], U[2], U[3]) @ G)
+                if LAW == 2: gr = G @ inv(Fc)
                 dd, big, pl = shape_rate(gr, m[GF])
+                if m[RHO] * Ve[e] < del2 * sk * dd: of[e] = -1; wp.atomic_add(fc, 1, 1); return
                 if cond == 1:
                     kc = R(0.5) * sk * dd
                     for i in range(4): kn[n[i]] += kc
@@ -330,35 +359,51 @@ def _make(real):
                     kp = R(1.1) * sk * pl                      # 1.1: covers the free single element (see tests)
                     for i in range(4): kn[n[i]] += kp * R(1.0 / 32.0)
                     for i in range(4, 10): kn[n[i]] += kp * R(7.0 / 48.0)
+            for i in range(10): f[n[i]] += fo[i]
 
         @wp.kernel(module="unique", enable_backward=False)
         def t4(conn: wp.array(dtype=wp.vec4i), Gi: wp.array(dtype=mat33), Ve: wp.array(dtype=real), row: wp.array(dtype=wp.int32), par: wp.array(dtype=par_t),
                tab: wp.array(dtype=wp.vec2i), tx: wp.array(dtype=F64), ty: wp.array(dtype=F64), u: wp.array(dtype=vec3), v: wp.array(dtype=vec3),
                s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat37), en: wp.array(dtype=vec4), f: wp.array(dtype=vec3),
-               kn: wp.array(dtype=real), Qe: wp.array(dtype=mat33), dt: real, wantk: int, safe: int):
-            e = wp.tid(); n = conn[e]; G = Gi[e]; r = row[e]; m = par[r]; ti = tab[r]; uo = u[n[0]]; vo = v[n[0]]; I = wp.identity(n=3, dtype=real)
+               kn: wp.array(dtype=real), Qe: wp.array(dtype=mat33),
+               of: wp.array(dtype=wp.int32), fc: wp.array(dtype=wp.int32), fF: wp.array(dtype=mat33), fR: wp.array(dtype=vec8), del2: real,
+               dt: real, wantk: int, safe: int):
+            e = wp.tid(); o_ = of[e]
+            if o_ < 0: return
+            n = conn[e]; G = Gi[e]; r = row[e]; m = par[r]; ti = tab[r]; uo = u[n[0]]; vo = v[n[0]]; I = wp.identity(n=3, dtype=real)
             H = wp.matrix_from_cols(u[n[1]] - uo, u[n[2]] - uo, u[n[3]] - uo) @ G
             Fd = wp.matrix_from_cols(v[n[1]] - vo, v[n[2]] - vo, v[n[3]] - vo) @ G
-            dJ = R(0.0); q = mat33(); A = I; second = 0
+            dJ = R(0.0); q = mat33(); A = I; second = 0; V1 = Ve[e]
             if LAW == 70: q = Qe[e]; A = I + q
-            else: A = I + H; dJ = detm1(H); second = 1
+            else:
+                A = I + H; dJ = detm1(H); second = 1
+                if o_ == 0 and dJ <= R(-1.0):
+                    o_ = wp.atomic_add(fc, 0, 1) + 1
+                    if o_ > CAP: of[e] = -1; wp.atomic_add(fc, 1, 1); return
+                    h = H - Fd * dt; jf = wp.max(R(1.0) + detm1(h), R(1e-6)); fF[5 * o_ - 5] = I + h; z = vec8(); z[0] = jf; z[4] = R(1.0) / jf; fR[o_ - 1] = z; of[e] = o_
+                if o_ > 0: A = fF[5 * o_ - 5]
             Fi, d, w, et = split(A, H - q, Fd, dt, second)
             if LAW == 70: Qe[e] = turn(q, w)
-            s, de, sk = point(e, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, d, w, et, dJ, Ve[e], dt)
-            en[e] += de; gr = G @ Fi
-            P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(gr)) * (Ve[e] * (R(1.0) + dJ))
+            if LAW == 2 and o_ > 0:
+                z = fR[o_ - 1]; z[4] = wp.max(z[4] * (R(1.0) - dt * (d[0] + d[1] + d[2])), R(1e-6)); fR[o_ - 1] = z; dJ = R(1.0) / z[4] - R(1.0); V1 = Ve[e] * z[0] * z[4]; fF[5 * o_ - 5] = (I + wp.skew(w)) @ A
+            s, de, sk = point(e, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, d, w, et, dJ, V1, dt)
+            sk = sk * (Ve[e] / V1); en[e] += de; gr = G @ Fi
+            P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(gr)) * (V1 * (R(1.0) + dJ))
             t1 = vec3(P[0, 0], P[1, 0], P[2, 0]); t2 = vec3(P[0, 1], P[1, 1], P[2, 1]); t3 = vec3(P[0, 2], P[1, 2], P[2, 2])
-            f[n[0]] += t1 + t2 + t3; f[n[1]] -= t1; f[n[2]] -= t2; f[n[3]] -= t3
             if wantk == 1:
                 dd, big, pl = shape_rate(gr, m[GF]); x = R(0.5) * sk * big
+                if m[RHO] * Ve[e] < del2 * sk * big: of[e] = -1; wp.atomic_add(fc, 1, 1); return
                 if safe == 1: x = R(0.5) * sk * dd
                 for i in range(4): kn[n[i]] += x
+            f[n[0]] += t1 + t2 + t3; f[n[1]] -= t1; f[n[2]] -= t2; f[n[3]] -= t3
         return core.NS(t10=t10, t4=t4)
 
     @wp.kernel(module="unique", enable_backward=False)
-    def dilate(conn: wp.array(dtype=idx10), Gi: wp.array(dtype=mat33), Ve: wp.array(dtype=real), u: wp.array(dtype=vec3), dn: wp.array(dtype=real)):
+    def dilate(of: wp.array(dtype=wp.int32), conn: wp.array(dtype=idx10), Gi: wp.array(dtype=mat33), Ve: wp.array(dtype=real), u: wp.array(dtype=vec3), dn: wp.array(dtype=real)):
         # s4lagsfem.F: volume growth of the TETRA10 around every corner node
-        e = wp.tid(); n = conn[e]; uo = u[n[0]]; U = wp.matrix(shape=(10, 3), dtype=real); bu = wp.matrix(shape=(4, 3), dtype=real); x = R(0.0)
+        e = wp.tid(); n = conn[e]; uo = u[n[0]]
+        if of[e] != 0: return
+        U = mat103(); bu = mat43(); x = R(0.0)
         for i in range(1, 10): U[i] = u[n[i]] - uo
         for i in range(4): bu[i] = U[i] * R(CB)
         for k in range(6): bu[EI[k]] += U[4 + k] * R(CM); bu[EJ[k]] += U[4 + k] * R(CM)
@@ -455,6 +500,7 @@ class Solids(core.Part):
         """tet4_step: "oc" copies the step length of a TETRA4 (smallest height), "safe" uses one that is stable for a free single element."""
         if mode not in ("condensed", "plain", "deck"): raise ValueError(mode)
         s.d, s.st, s.mode = deck, st, mode; s.K = _make(st.real); s.damping = damping; s.safe4 = int(tet4_step == "safe")
+        s.del2 = (deck.run.dtdel / deck.run.dtdelscale) ** 2 if deck.run.dtdel else 0.0
         d = deck; s.t10, s.t4 = d.t10, d.t4; s.empty = len(d.t10) + len(d.t4) == 0; s.groups = []; s.late = _Late(s); s.ncond = 0
         st.is_mid = np.zeros(st.nn, bool)
         s.ignored_failure = False; s.ignored_damping = False
@@ -572,7 +618,8 @@ class Solids(core.Part):
                         kn = K.built[law, dm]; h3 = np.zeros((ng if law == 70 else 1, 3)); h3[:, 1] = s.P[q, E0] if law == 70 else 0
                         s.groups.append(core.NS(ten=ten, law=law, cond=cond, ids=k, n=len(k), npt=npt, kernel=kn.t10 if ten else kn.t4,
                             conn=A(c[k], K.idx10 if ten else wp.vec4i), G=f(G[k], T.mat33), V=f(V[k], st.real), row=A(r[k], wp.int32), s8=A(s8, K.vec8),
-                            e6=st.zeros(ng if law == 70 else 1, K.vec6), h3=A(h3, wp.vec3d), Q=st.zeros(len(k) if law == 70 else 1, T.mat33), av=A(av[k] if ten else [0], wp.int32), vh=st.zeros(ng if dm else 1, K.mat37), en=st.zeros(len(k), K.vec4)))
+                            e6=st.zeros(ng if law == 70 else 1, K.vec6), h3=A(h3, wp.vec3d), Q=st.zeros(len(k) if law == 70 else 1, T.mat33), av=A(av[k] if ten else [0], wp.int32), vh=st.zeros(ng if dm else 1, K.mat37), en=st.zeros(len(k), K.vec4),
+                            of=st.zeros(len(k), wp.int32), fc=st.zeros(2, wp.int32), fF=st.zeros(5 * CAP if law == 2 else 1, T.mat33), fR=st.zeros(CAP if law == 2 else 1, K.vec8), seen=np.zeros(len(k), np.int32), told=(0, 0)))
         if s.ncond:
             s.straight = s._straight(st); mr = np.where(s.straight, 0, s.mrel)
             m, mi, v = st.m.numpy(), st.mi.numpy(), st.v.numpy(); m[s.mid] = mr; mi[s.mid] = np.where(mr > 0, 1 / np.where(mr > 0, mr, 1), 0); st.m.assign(m); st.mi.assign(mi)
@@ -588,11 +635,11 @@ class Solids(core.Part):
         two = [g for g in s.groups if g.ten and g.law == 2]
         if two:
             s.dn.zero_()
-            for g in two: wp.launch(s.K.dilate, g.n, [g.conn, g.G, g.V, st.u, s.dn], device=st.device)
+            for g in two: wp.launch(s.K.dilate, g.n, [g.of, g.conn, g.G, g.V, st.u, s.dn], device=st.device)
             wp.launch(s.K.ratio, len(s.avg[0]), [*s.avg, s.dn], device=st.device)
         for g in s.groups:
-            a = [g.conn, g.G, g.V, g.row, s.par, s.tabw, s.txw, s.tyw, st.u, st.v, g.s8, g.e6, g.h3, s.c5, g.vh, g.en, st.f, st.k, g.Q]
-            wp.launch(g.kernel, g.n, a + ([s.dn, g.av, s.km, R(dt), wk, g.cond] if g.ten else [R(dt), wk, s.safe4]), device=st.device)
+            a = [g.conn, g.G, g.V, g.row, s.par, s.tabw, s.txw, s.tyw, st.u, st.v, g.s8, g.e6, g.h3, s.c5, g.vh, g.en, st.f, st.k, g.Q]; b = [g.of, g.fc, g.fF, g.fR, R(s.del2), R(dt), wk]
+            wp.launch(g.kernel, g.n, a + ([s.dn, g.av, s.km, *b, g.cond] if g.ten else [*b, s.safe4]), device=st.device)
 
     def _pass(s, st, first):
         if s.ncond: wp.launch(s.K.pass_on, s.ncond, [s.midw, s.endw, s.strw, st.f, st.k, s.km, s.fp, s.kp, first, int(st.want_k)], device=st.device)
@@ -657,6 +704,16 @@ class Solids(core.Part):
         v, m = st.v.numpy().astype(float), st.m.numpy().astype(float); e = 0.5 * m * (v ** 2).sum(1)
         if s.ncond: e[s.mid] = 0.5 * m[s.mid] * (s.vrel.numpy().astype(float) ** 2).sum(1)
         return e.sum()
+
+    def events(s):
+        """Elements that were removed or went over to small strain since the last call: list of (deck element id, part id, removed or not)."""
+        out = []
+        for g in s.groups:
+            c = tuple(g.fc.numpy())
+            if c == g.told: continue
+            g.told = c; o = g.of.numpy(); k = np.flatnonzero((o < 0) != (g.seen < 0)); q = np.flatnonzero((o > 0) & (g.seen == 0)); g.seen = o
+            ids, part = (s.d.t10_id, s.d.t10_part) if g.ten else (s.d.t4_id, s.d.t4_part); out += [(int(ids[g.ids[i]]), int(part[g.ids[i]]), rem) for w, rem in ((q, False), (k, True)) for i in w]
+        return out
 
     def bad_elements(s):
         """Deck element ids whose corner tetrahedron is turned inside out."""

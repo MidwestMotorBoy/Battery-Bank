@@ -24,6 +24,11 @@ def _kernels(real):
         i = wp.tid(); a = v[node[i]]; out[col[i]] += wp.vec3d(f8(a[0]), f8(a[1]), f8(a[2])) * w[i]
 
     @wp.kernel(module="unique")
+    def fastest(v: wp.array(dtype=vec3), skip: wp.array(dtype=wp.uint8), out: wp.array(dtype=f8)):
+        i = wp.tid()
+        if skip[i] == wp.uint8(0): wp.atomic_max(out, 0, f8(wp.dot(v[i], v[i])))
+
+    @wp.kernel(module="unique")
     def pick(node: wp.array(dtype=wp.int32), u: wp.array(dtype=vec3), out: wp.array(dtype=vec3)):
         i = wp.tid(); out[i] = u[node[i]]
 
@@ -40,7 +45,7 @@ def _kernels(real):
     @wp.kernel(module="unique")
     def mid_energy(mid: wp.array(dtype=wp.int32), m: wp.array(dtype=real), r: wp.array(dtype=vec3), out: wp.array(dtype=f8)):
         i = wp.tid(); wp.atomic_add(out, 0, f8(real(0.5) * m[mid[i]] * wp.dot(r[i], r[i])))
-    _k[real] = NS(means=means, pick=pick, spin_energy=spin_energy, move_energy=move_energy, mid_energy=mid_energy)
+    _k[real] = NS(means=means, pick=pick, fastest=fastest, spin_energy=spin_energy, move_energy=move_energy, mid_energy=mid_energy)
     return _k[real]
 
 
@@ -57,7 +62,7 @@ class Drop:
         s.K = _kernels(real); A = st.arr
         n, c, w, s.part_ids, s.part_m = report.part_weights(d); s.pw = [A(n.astype(np.int32), wp.int32), A(c.astype(np.int32), wp.int32), A(w, wp.float64)]
         s.pv = st.zeros(len(s.part_ids), wp.vec3d); s.watch = report.watch_nodes(d, extra=probes)
-        s.wn = A(s.watch.astype(np.int32), wp.int32); s.wu = st.zeros(len(s.watch), st.T.vec3); s.e = st.zeros(1, wp.float64)
+        s.wn = A(s.watch.astype(np.int32), wp.int32); s.wu = st.zeros(len(s.watch), st.T.vec3); s.e = st.zeros(1, wp.float64); s.fast = st.zeros(1, wp.float64); s.vmax = max([float(np.linalg.norm(q.v)) for q in d.inivel], default=0.0)
         s.skip = A(np.asarray(getattr(st, "is_mid", np.zeros(st.nn, bool))).astype(np.uint8), wp.uint8); s.log = []
 
     def kinetic(s):
@@ -92,6 +97,13 @@ class Drop:
                 r = s.record(t >= j * slow or st.t >= tend); i = int(t / fast) + 1
                 if t >= j * slow: j = int(t / slow) + 1
                 if not np.isfinite(r["part_v"]).all(): print("NOT FINITE at", st.t); break
+                ev = s.solids.events()
+                for n, p, gone in ev[:20]: print(f"  t {st.t * 1e3:.4f} ms: element {n} of part {p} " + ("crushed, removed" if gone else "turned inside out, goes on at small strain"), flush=True)
+                if len(ev) > 20: print(f"  t {st.t * 1e3:.4f} ms: and {len(ev) - 20} more elements", flush=True)
+                if s.vmax > 0:
+                    s.fast.zero_(); wp.launch(s.K.fastest, st.nn, [st.v, s.skip, s.fast], device=st.device)
+                    if s.fast.numpy()[0] > (100 * s.vmax) ** 2:
+                        v = np.linalg.norm(st.v.numpy(), axis=1); n = int(np.argmax(v)); print(f"STOPPED at {st.t * 1e3:.4f} ms: node {s.d.nid[n]} at {np.round(st.X[n] + st.u.numpy()[n], 2)} runs away with {v[n] / 1e3:.0f} m/s", flush=True); break
                 if t >= k * say or st.t >= tend:
                     k = int(t / say) + 1; el = time.time() - T0; e = dict(zip(s.E_names, r["E_parts"]))
                     print(f"t {st.t * 1e3:.4f} ms  step {st.n}  dt {st.dt * 1e6:.4f} us  added {r['added'] * 100:.3f} %  Ekin {r['E_kin']:.1f}  " + "  ".join(f"{a} {b:.2f}" for a, b in e.items() if abs(b) > 1e-3) + f"  [{el:.0f} s, {el / max(st.n, 1) * 1e3:.2f} ms/step]", flush=True)
