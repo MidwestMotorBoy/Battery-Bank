@@ -254,6 +254,10 @@ def endlobe(g=0.,n=14):
         s=lambda q,k,e:pz(hull(circ(PR,q*1.5*PI,r),circ(PR,q*(1.5*PI+ENDT*(k/n)**2),r)),zt-ENDL*(1-k/n)-e,zt-ENDL*(1-k/n)-e+.002)
         o+=[MF.batch_hull([s(q,i,g),s(q,i+1,.002)]) for q in(-1,1)]
     return U(*o)
+VFR,VFZ=16.,(12.,28.)      # the two outer valleys on the back are filled a little on the outside near the floor: 2.6 mm of wall where the end cell swings into it instead of 1.3, full up to z 12, gone at z 28. That wall cracked 0.9 mm deep in the corner drop (7f1f9e0)
+def valfill(g=0.,n=14):        # solid across the wall and a bit of the inside, which cup2 cuts away again
+    f=[(fsh.offset(VFR,R_).offset(g-VFR,R_)^rect(-9,8,*sorted((q*16.,q*30.)))) for q in(-1,1)]; f=csU(*f); zs=np.linspace(*VFZ,n+1)
+    return U(pz(f,FL0,VFZ[0]+g),*[pz(f.translate((2.1*(k+1)/n,0)),zs[k]-.01,zs[k+1]+g) for k in range(n)])
 def rim(z1,g=0.,cv=None,wb=WB):
     cv=cav if cv is None else cv; h=LAND-wb; zc=ZR-RIMT; t=RIMR*math.tan(math.pi/8); zf=zc-h; tf=RIMF*math.tan(math.pi/8)
     def out(z):      # how far the rim reaches past the cavity at height z
@@ -271,7 +275,7 @@ def vpatch(): return pz(circ(*VENT,6.),FL0-1.,FL0)
 def vgrille(t=1.,bw=.8,p=2.4):
     b=csU(*[rect(-20,20,i*p-bw/2,i*p+bw/2).rotate(a) for i in range(-4,5) for a in(45,-45)]).translate(VENT); return pz(b^circ(*VENT,VPR+.2),FL0-3,FL0-3+t)
 def cup2():
-    m=U(pz(fsh,FL0,ZR),rim(ZR),ears(ZL)-pz(cav.offset(LAND+.05,R_),ZR,ZL+1))-pz(cav,FL1,ZR+2)
+    m=U(pz(fsh,FL0,ZR),valfill(),rim(ZR),ears(ZL)-pz(cav.offset(LAND+.05,R_),ZR,ZL+1))-pz(cav,FL1,ZR+2)
     return U(U(m,panel()[0])-panel()[1]-pockets(),ribs())-liproot(cav)-inbevel()-fpil(ZL-PIL,ZL+1,.85)-vhole()-notch()
 PADP=.8                  # print the pad under the cells this much taller than drawn, so it always holds the core (and the ports) up against the lid
 # ---- lid: rigid plate with a stiff edge, soft port lip flush with its inner face, seat for the port guard
@@ -403,7 +407,7 @@ def bump2(top):
 def back(top): return (bump2_(top)[1]-FC_(top))^backz      # honeycomb cushion on the flat of the back; walls stand along x, like the board-face ones
           # the cushions replace the solid band on the board face
 @functools.lru_cache(None)
-def cupo(g): o=U(pz(fsh,FL0-1,ZR),rim(ZL,g),ears(ZL,g)); o.num_tri(); return o      # everything of the cup a band must clear
+def cupo(g): o=U(pz(fsh,FL0-1,ZR),valfill(g),rim(ZL,g),ears(ZL,g)); o.num_tri(); return o      # everything of the cup a band must clear
 def bump2_(top):
     if top:
         zt=ZL+LIDT; lo=csU(mouth,ears2()).offset(.05,R_); o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))); so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW))
