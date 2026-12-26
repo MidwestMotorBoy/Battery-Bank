@@ -42,7 +42,7 @@ def keeper(top):              # a 0.7 mm wall right between two cans, thicker to
             c=KCL+(KC-KCL)*(k+.5)/n; o.append(pz(q-cansC(c),*sorted((zi+sg*KLEAD*k/n,zi+sg*(KLEAD*(k+1)/n+.01)))))
     return U(*o)
 SPZ={True:(39.,71.5),False:(8.,28.)}; SPG=.12; SPW=.05; RDG,RDY,RDL=10.25,5.,2.; RDZ={True:(42.5,51.,63.),False:(13.,24.)}    # small sharp ridges on the foot: how close they come to the cell's axis, how far off the middle they sit, how long, and where. About 25 N each on a 21.35 mm cell, 50 N on the thickest one
-def ridges(top):              # They push the two middle cells to the far side of their bores and flatten a little, so the rib always leans on the cells, whatever size they are. With a plain gap the board's middle bent 40 % more in the back drop once the cells were 0.5 mm thinner
+def ridges(top):              # They push the two middle cells to the far side of their bores and flatten a little, so the rib always leans on the cells, whatever size they are. Trial: whether that makes the board bend less in the back drop is not shown yet
     o=[]; a=np.arcsin((PI/2-RDY)/RDG)
     for q in(-1,1):
         c=lambda R,r,z:pz(circ(PR+(R+r)*np.cos(a),q*(PI/2-(R+r)*np.sin(a)),r),z-.01,z+.01)
