@@ -94,3 +94,7 @@ resists (`APART0`, `APART1` in `solids.py`). 9 of 48 small models ran away befor
 the speed of OpenCourant to 0 to 21 mm/s (0 to 13 mm/s without this rule) out of a change of about 3,000 to 6,000 mm/s.
 The same rule holds for TETRA4 with averaged volume (Itetra4 = 3), see `tests/test_nodal.py`: eight bars of TETRA4 alone and of both types mixed, with damping, rate and breaking,
 follow OpenCourant to 0.15 % or better and lose the same number of elements (25 and 37).
+
+**Still open: soft elements crushed flat.** One corner drop of about 30 full drops broke off at 1.40 ms because a corner of the TPU bumper (LAW2, no volume averaging) was crushed until
+its elements turned inside out. `drop.py` names such a run and leaves it out; run it again. With a hard blade through a TPU plate, 0 of 16 models
+run away; with the blade 4 to 12 times as heavy, 2 of 32 do, and OpenCourant runs away in the same two. Letting elements go to small strain earlier, at 2, 5 or 10 % of their volume, doesn't stop it.
