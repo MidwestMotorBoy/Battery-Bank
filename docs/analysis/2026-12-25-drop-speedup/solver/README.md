@@ -5,7 +5,10 @@ Runs the same drop decks as OpenCourant on a graphics card, in Python with NVIDI
     python run.py DECK_0000.rad OUT.npz --ref OPENCOURANT_FOLDER_or_ref.npz      whole drop plus comparison table
     python run.py DECK_0000.rad OUT.npz --profile 200                            where the time of a step goes
 
-Needs `pip install warp-lang numpy scipy`. The first start compiles the kernels (a few minutes on a graphics card).
+Double precision is the default: on the real flat pack it costs 10 min instead of 6.7 on an RTX 4090 (OpenCourant: 122 min) and keeps every limit;
+`--real 32` had the board's peak g 3.9 % high in one run. `--seal FILE.json` also prints the opening along the seal line.
+
+Needs `pip install warp-lang numpy scipy`. The first start compiles the kernels (under a minute).
 
 | File | What it is |
 |---|---|

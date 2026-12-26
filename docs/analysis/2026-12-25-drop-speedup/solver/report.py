@@ -392,6 +392,18 @@ def compare(a, b, names=("OpenCourant", "ours"), noise=None):
     return "\n".join(L), good
 
 
+def seal_line(h, d, file):
+    """Opening along the seal line as sealopen.py measures it: at each point the mean z displacement of 3 lid nodes minus that of 3 cup nodes.
+    file: json with lid, cup (rows of 3 deck node ids), t_ms and most_open_mm (OpenCourant). -> (text, times, opening of every point)"""
+    import json
+    q = json.load(open(file)); T = times(h, "watch_u"); at = {int(n): i for i, n in enumerate(d.nid[h["watch"]])}
+    z = lambda k: h["watch_u"][:, np.array([[at[int(n)] for n in r] for r in q[k]]), 2].mean(2)
+    o = z("lid") - z("cup"); m = o.max(1); t = np.array(q["t_ms"]) * 1e-3; ours = np.interp(t, T, m); oc = np.array(q["most_open_mm"], float); r = t <= T[-1] * 1.0001
+    L = ["seal line, largest opening, mm", "  ms          " + " ".join(f"{x * 1e3:6.2f}" for x in t[r]), "  OpenCourant " + " ".join(f"{x:6.3f}" for x in oc[r]), "  ours        " + " ".join(f"{x:6.3f}" for x in ours[r]),
+         f"  most at these times: OpenCourant {oc[r].max():.3f}, ours {ours[r].max():.3f}; ours over all records {m.max():.3f} at {T[m.argmax()] * 1e3:.2f} ms; largest difference {np.abs(ours - oc)[r].max():.3f}"]
+    return "\n".join(L), T, o
+
+
 def history(d, path, **kw): return load_log(path) if str(path).endswith(".npz") else oc_history(d, path, **kw)
 
 
