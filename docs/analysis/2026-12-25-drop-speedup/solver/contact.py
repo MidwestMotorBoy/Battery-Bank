@@ -724,11 +724,21 @@ class Contact(core.Part):
         m = measure()
         if m[0] > half:
             s.late += 1
-            if s.late == 1: warnings.warn(f"contact: a node moved {m[0]:.3f} mm between two looks, more than the search allows ({half} mm); a contact may have started late")
+            if s.late <= 5:
+                n = s.np_.un; x = st.u.numpy()[n].astype(float) - s.ul.numpy(); x -= x.mean(0); j = int(np.linalg.norm(x, axis=1).argmax()); n = n[j]; v = st.v.numpy()[n].astype(float)
+                warnings.warn(f"contact: at {st.t * 1e3:.4f} ms node {s.d.nid[n]} (part {s.part_of(n)}, at {np.round(st.X[n], 2)}, mass {float(st.m.numpy()[n]):.2e} t, speed {np.linalg.norm(v):.0f} mm/s) moved {m[0]:.3f} mm between two looks, "
+                              f"more than the search allows ({half} mm); a contact may have started late")
         fast = max(2 * m[1], m[2]) + 1e-30                                  # twice the largest relative speed now, at least the largest speed itself
         s.left = (half - m[0]) / fast
         if s.left < max(5 * dt, 0.25 * half / fast): s.search(st); s.left = half / fast
         s.wait = 40                                                         # nodes can speed up: never trust a look for longer than 40 steps
+
+    def part_of(s, n):
+        d = s.d
+        for c, p in ((d.t10, d.t10_part), (d.t4, d.t4_part), (d.sh4, d.sh4_part)):
+            k = np.flatnonzero((np.asarray(c) == n).any(1)) if len(c) else []
+            if len(k): return int(p[k[0]])
+        return "?"
 
     def forces(s, st, t, dt):
         if not s.on: return
