@@ -95,3 +95,16 @@ rms difference / rms of the curve.
 - PA12 never yields here; only the TPU strips do (3.7 %). Contact 53 (edge band - lid) never closes, except in one scatter run (hence `inf` above). The slab is crushed by 29 % at most, short of where its curve turns up (42 %).
 - Board to lid (contact 12) starts at 1.11 ms, after the rebound, so its impulse is small and scatters most.
 - The mesh is a shifted block grid, much more regular than the real one, and nothing breaks (/FAIL/JOHNSON is not in it).
+
+## Lid opening is touchy
+Between 0.1 and 0.2 ms tiny differences grow about ten times every 20 us (thin gaps close one after the other), and the lid opening then lands on one of a few values.
+Same deck, nodes moved at random, OpenCourant in double precision and ours:
+
+| Moved by | OpenCourant | ours, double | ours, single |
+|---|---|---|---|
+| 0 | 0.401 | 0.397 | 0.398 (processor), 0.361 to 0.369 (graphics card, 3 runs) |
+| 1e-6 mm, seeds 1 to 4 | 0.405, 0.406, 0.380 | 0.397, 0.397, 0.380, 0.397 | 0.368, 0.399 |
+| 1e-5 mm | 0.382 | | |
+| 1e-4 mm, two seeds | 0.350, 0.382 | | |
+
+So a single lid opening is only good to about 0.03 mm in either solver, and single precision is no worse than moving a node by 0.0001 mm. Floor force, cell g and strain do not jump.
