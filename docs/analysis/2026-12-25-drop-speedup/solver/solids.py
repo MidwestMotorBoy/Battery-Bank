@@ -69,6 +69,7 @@ A_, B_, N_, EPM, SGM, C_, EP0 = range(6, 13)
 E0, AA, ESM, EXPO, HYS, EMX, YEM, A1F, A2F, GG = range(6, 16)
 DGV, DAL, DBE = 20, 21, 24                        # sum of the Maxwell stiffness ratios, ratios, 1/tau
 YOUNG = 27
+DEC = 28                                          # exp(-dt / 2 tau) of the three Maxwell elements for the present step, see `decay`
 
 _cache = {}
 
@@ -227,7 +228,7 @@ def _make(real):
         # three Maxwell elements, deviator with G and volume with E (as OpenCourant does); returns stress and its power
         h = vh[k]; s = vec6(); dav = (d[0] + d[1] + d[2]) / R(3.0); p = R(0.0)
         for j in range(3):
-            x = wp.exp(R(-0.5) * m[DBE + j] * dt); aa = x * x; g = dt * m[DAL + j] * m[G_] * x * et
+            x = m[DEC + j]; aa = x * x; g = dt * m[DAL + j] * m[G_] * x * et
             r = vec6(aa * h[j, 0] + R(2.0) * g * (d[0] - dav), aa * h[j, 1] + R(2.0) * g * (d[1] - dav), aa * h[j, 2] + R(2.0) * g * (d[2] - dav),
                      aa * h[j, 3] + g * d[3], aa * h[j, 4] + g * d[4], aa * h[j, 5] + g * d[5])
             hp = aa * h[j, 6] - dt * m[DAL + j] * m[YOUNG] * x * et * R(3.0) * dav
@@ -243,17 +244,23 @@ def _make(real):
 
     @wp.func
     def shape_rate(g: mat33, gf: real):
-        # time-step measure of the corner tetrahedron (s10len3/s4deri3, Iform 2) = 1 / length^2, and the two sums for a plain TETRA10
+        # time-step measure of the corner tetrahedron (s10len3/s4deri3, Iform 2) = 1 / length^2, and the largest gradient squared
         g1 = g[0]; g2 = g[1]; g3 = g[2]; g0 = -(g1 + g2 + g3)  # rows of g: gradients of corners 1, 2, 3
         S = wp.outer(g0, g0) + wp.outer(g1, g1) + wp.outer(g2, g2) + wp.outer(g3, g3)
         t = wp.trace(S)
         bb = gf * (S[0, 0] * S[1, 1] + S[0, 0] * S[2, 2] + S[1, 1] * S[2, 2] - S[0, 1] * S[0, 1] - S[0, 2] * S[0, 2] - S[1, 2] * S[1, 2])
         dd = R(2.0) * wp.sqrt(wp.max(t * t / R(3.0) - bb, R(0.0)) / R(3.0)) + t / R(3.0)
         n0 = wp.dot(g0, g0); n1 = wp.dot(g1, g1); n2 = wp.dot(g2, g2); n3 = wp.dot(g3, g3)
+        return dd, wp.max(wp.max(n0, n1), wp.max(n2, n3))
+
+    @wp.func
+    def plain_rate(g: mat33):
+        # the same for a TETRA10 with mass on its mid nodes
+        g1 = g[0]; g2 = g[1]; g3 = g[2]; g0 = -(g1 + g2 + g3); n0 = wp.dot(g0, g0); n1 = wp.dot(g1, g1); n2 = wp.dot(g2, g2); n3 = wp.dot(g3, g3)
         big = wp.max(wp.max(n0, n1), wp.max(n2, n3))
         e = wp.max(wp.max(wp.max(n0 + n1 + wp.dot(g0, g1), n1 + n2 + wp.dot(g1, g2)), wp.max(n0 + n2 + wp.dot(g0, g2), n0 + n3 + wp.dot(g0, g3))),
                    wp.max(n1 + n3 + wp.dot(g1, g3), n2 + n3 + wp.dot(g2, g3)))
-        return dd, big, wp.max(R(32.0 * 0.6) * big, R(48.0 / 7.0 * 1.6) * e)
+        return wp.max(R(32.0 * 0.6) * big, R(48.0 / 7.0 * 1.6) * e)
 
     def build(LAW, DAMP):
         @wp.func
@@ -294,7 +301,7 @@ def _make(real):
         def t10(conn: wp.array(dtype=idx10), Gi: wp.array(dtype=mat33), Ve: wp.array(dtype=real), row: wp.array(dtype=wp.int32), par: wp.array(dtype=par_t),
                 tab: wp.array(dtype=wp.vec2i), tx: wp.array(dtype=F64), ty: wp.array(dtype=F64), u: wp.array(dtype=vec3), v: wp.array(dtype=vec3),
                 s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat37), en: wp.array(dtype=vec4), f: wp.array(dtype=vec3),
-                kn: wp.array(dtype=real), Qe: wp.array(dtype=mat33), dn: wp.array(dtype=real), avg: wp.array(dtype=wp.int32), km: wp.array(dtype=real),
+                kn: wp.array(dtype=real), Qe: wp.array(dtype=mat33), dn: wp.array(dtype=real), hot: wp.array(dtype=wp.uint8), avg: wp.array(dtype=wp.int32), km: wp.array(dtype=real),
                 of: wp.array(dtype=wp.int32), fc: wp.array(dtype=wp.int32), fF: wp.array(dtype=mat33), fR: wp.array(dtype=vec8), del2: real,
                 dt: real, wantk: int, cond: int):
             e = wp.tid(); o_ = of[e]
@@ -312,7 +319,8 @@ def _make(real):
             I = wp.identity(n=3, dtype=real); q = mat33(); fac = R(0.0); dm = R(0.0); wm = vec3()
             if LAW == 70: q = Qe[e]
             else:
-                if avg[e] == 1: fac = mean_dilation(s8, 4 * e, m); dm = R(0.25) * (dn[n[0]] + dn[n[1]] + dn[n[2]] + dn[n[3]])
+                if avg[e] == 1: fac = mean_dilation(s8, 4 * e, m)
+                if fac > R(0.0): dm = R(0.25) * (dn[n[0]] + dn[n[1]] + dn[n[2]] + dn[n[3]])
             if LAW == 2 and o_ == 0:
                 bad = wp.bool(False)
                 for g in range(4):
@@ -342,6 +350,9 @@ def _make(real):
             for k in range(6): fo[4 + k] -= (ts[EI[k]] + ts[EJ[k]]) * R(CM)
             en[e] += ene
             if LAW == 70: Qe[e] = turn(q, wm)
+            elif fac == R(0.0) and avg[e] == 1:                # first yielding: from the next step on dilate works out the average around these corners
+                if s8[4 * e][6] + s8[4 * e + 1][6] + s8[4 * e + 2][6] + s8[4 * e + 3][6] > R(0.0):
+                    for i in range(4): hot[n[i]] = wp.uint8(1)
             Fc = I + wp.matrix_from_cols(U[1], U[2], U[3]) @ G
             if LAW == 2 and o_ > 0:
                 Fc = fF[5 * o_ - 1]
@@ -349,14 +360,14 @@ def _make(real):
             if wantk == 1:
                 gr = G
                 if LAW == 2: gr = G @ inv(Fc)
-                dd, big, pl = shape_rate(gr, m[GF])
+                dd, big = shape_rate(gr, m[GF])
                 if m[RHO] < del2 * top * dd: of[e] = -1; wp.atomic_add(fc, 1, 1); return
                 if cond == 1:
                     kc = R(0.5) * sk * dd
                     for i in range(4): kn[n[i]] += kc
                     for i in range(4, 10): km[n[i]] += kc * R(RM)
                 else:
-                    kp = R(1.1) * sk * pl                      # 1.1: covers the free single element (see tests)
+                    kp = R(1.1) * sk * plain_rate(gr)                      # 1.1: covers the free single element (see tests)
                     for i in range(4): kn[n[i]] += kp * R(1.0 / 32.0)
                     for i in range(4, 10): kn[n[i]] += kp * R(7.0 / 48.0)
             for i in range(10): f[n[i]] += fo[i]
@@ -391,7 +402,7 @@ def _make(real):
             P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(gr)) * (V1 * (R(1.0) + dJ))
             t1 = vec3(P[0, 0], P[1, 0], P[2, 0]); t2 = vec3(P[0, 1], P[1, 1], P[2, 1]); t3 = vec3(P[0, 2], P[1, 2], P[2, 2])
             if wantk == 1:
-                dd, big, pl = shape_rate(gr, m[GF]); x = R(0.5) * sk * big
+                dd, big = shape_rate(gr, m[GF]); x = R(0.5) * sk * big
                 if m[RHO] * Ve[e] < del2 * sk * big: of[e] = -1; wp.atomic_add(fc, 1, 1); return
                 if safe == 1: x = R(0.5) * sk * dd
                 for i in range(4): kn[n[i]] += x
@@ -399,10 +410,13 @@ def _make(real):
         return core.NS(t10=t10, t4=t4)
 
     @wp.kernel(module="unique", enable_backward=False)
-    def dilate(of: wp.array(dtype=wp.int32), conn: wp.array(dtype=idx10), Gi: wp.array(dtype=mat33), Ve: wp.array(dtype=real), u: wp.array(dtype=vec3), dn: wp.array(dtype=real)):
-        # s4lagsfem.F: volume growth of the TETRA10 around every corner node
-        e = wp.tid(); n = conn[e]; uo = u[n[0]]
+    def dilate(of: wp.array(dtype=wp.int32), conn: wp.array(dtype=idx10), Gi: wp.array(dtype=mat33), Ve: wp.array(dtype=real), u: wp.array(dtype=vec3), dn: wp.array(dtype=real), hot: wp.array(dtype=wp.uint8)):
+        # s4lagsfem.F: volume growth of the TETRA10 around every corner node; only nodes of an element that has yielded need it
+        e = wp.tid()
         if of[e] != 0: return
+        n = conn[e]
+        if hot[n[0]] + hot[n[1]] + hot[n[2]] + hot[n[3]] == wp.uint8(0): return
+        uo = u[n[0]]
         U = mat103(); bu = mat43(); x = R(0.0)
         for i in range(1, 10): U[i] = u[n[i]] - uo
         for i in range(4): bu[i] = U[i] * R(CB)
@@ -413,30 +427,37 @@ def _make(real):
         for i in range(4): dn[n[i]] += x * R(0.25) * Ve[e]
 
     @wp.kernel(module="unique", enable_backward=False)
+    def decay(par: wp.array(dtype=par_t), dt: real):
+        i = wp.tid(); m = par[i]
+        for j in range(3): m[DEC + j] = wp.exp(R(-0.5) * m[DBE + j] * dt)
+        par[i] = m
+
+    @wp.kernel(module="unique", enable_backward=False)
     def ratio(node: wp.array(dtype=wp.int32), vi: wp.array(dtype=real), dn: wp.array(dtype=real)):
         i = wp.tid(); dn[node[i]] = dn[node[i]] * vi[i]
 
     @wp.kernel(module="unique", enable_backward=False)
-    def pass_on(mid: wp.array(dtype=wp.int32), ends: wp.array(dtype=wp.vec2i), straight: wp.array(dtype=wp.int32), f: wp.array(dtype=vec3), k: wp.array(dtype=real),
-                km: wp.array(dtype=real), fp: wp.array(dtype=vec3), kp: wp.array(dtype=real), first: int, wantk: int):
-        # half of every NEW force and contact stiffness on a mid node goes to each end; fp, kp: what was passed on before in this step
-        i = wp.tid(); n = mid[i]; c = ends[i]; df = f[n]
+    def pass_on(sel: wp.array(dtype=wp.int32), mid: wp.array(dtype=wp.int32), ends: wp.array(dtype=wp.vec2i), straight: wp.array(dtype=wp.int32), f: wp.array(dtype=vec3), k: wp.array(dtype=real),
+                km: wp.array(dtype=real), fp: wp.array(dtype=vec3), kp: wp.array(dtype=real), first: int, keep: int, wantk: int):
+        # half of every NEW force and contact stiffness on a mid node goes to each end; fp, kp: what was passed on before in this step (kept if needed again)
+        i = sel[wp.tid()]; n = mid[i]; c = ends[i]; df = f[n]
         if first == 0: df = df - fp[i]
         h = df * R(0.5); f[c[0]] += h; f[c[1]] += h
-        if straight[i] == 1: f[n] = vec3(); fp[i] = vec3()
-        else: fp[i] = f[n]
+        if straight[i] == 1: f[n] = vec3()
+        if keep == 1: fp[i] = f[n]
         if wantk == 1:
-            if first == 1: kp[i] = R(0.0)
-            x = wp.max(R(0.0), k[n] - kp[i]); y = R(0.5) * x
+            x = k[n]
+            if first == 0: x = wp.max(R(0.0), x - kp[i])
+            y = R(0.5) * x
             k[c[0]] += y; k[c[1]] += y
             if first == 1: k[n] = k[n] + km[n]
             if straight[i] == 1: k[n] = R(0.0)
-            kp[i] = k[n]
+            if keep == 1: kp[i] = k[n]
 
     @wp.kernel(module="unique", enable_backward=False)
-    def follow(mid: wp.array(dtype=wp.int32), ends: wp.array(dtype=wp.vec2i), straight: wp.array(dtype=wp.int32), f: wp.array(dtype=vec3), mi: wp.array(dtype=real),
+    def follow(sel: wp.array(dtype=wp.int32), mid: wp.array(dtype=wp.int32), ends: wp.array(dtype=wp.vec2i), straight: wp.array(dtype=wp.int32), f: wp.array(dtype=vec3), mi: wp.array(dtype=real),
                vr: wp.array(dtype=vec3), v: wp.array(dtype=vec3), dt: real):
-        i = wp.tid(); n = mid[i]; c = ends[i]
+        i = sel[wp.tid()]; n = mid[i]; c = ends[i]
         if straight[i] == 0 and dt > R(0.0): vr[i] = vr[i] + f[n] * (mi[n] * dt)
         v[n] = vr[i] + (v[c[0]] + v[c[1]]) * R(0.5)
 
@@ -453,7 +474,7 @@ def _make(real):
     @wp.kernel(module="unique", enable_backward=False)
     def by_part(row: wp.array(dtype=wp.int32), en: wp.array(dtype=vec4), out: wp.array(dtype=wp.vec4d)):
         e = wp.tid(); x = en[e]; wp.atomic_add(out, row[e], wp.vec4d(wp.float64(x[0]), wp.float64(x[1]), wp.float64(x[2]), wp.float64(x[3])))
-    _cache[real] = core.NS(vec6=vec6, vec8=vec8, vec5d=vec5d, vec4=vec4, par_t=par_t, mat37=mat37, idx10=idx10, build=build, built={}, dilate=dilate, ratio=ratio, pass_on=pass_on, follow=follow,
+    _cache[real] = core.NS(vec6=vec6, vec8=vec8, vec5d=vec5d, vec4=vec4, par_t=par_t, mat37=mat37, idx10=idx10, build=build, built={}, dilate=dilate, ratio=ratio, decay=decay, pass_on=pass_on, follow=follow,
                            momentum=momentum, yielded=yielded, by_part=by_part)
     return _cache[real]
 
@@ -600,7 +621,7 @@ class Solids(core.Part):
         s.par = f(s.P, K.par_t); s.tabw = A(s.tab, wp.vec2i); s.txw, s.tyw = A(s.tx, wp.float64), A(s.ty, wp.float64); s.c5 = A(s.P[:, [E0, AA, ESM, EMX, YEM]], K.vec5d)
         s.pmw = (A(s.pm[0].astype(np.int32), wp.int32), A(s.pm[1].astype(np.int32), wp.int32), f(s.pm[2], st.real))
         s.km = st.zeros(st.nn if s.ncond else 1, st.real); s.groups = []
-        k = s.law[s.r10] == 2; s.dn = st.zeros(st.nn if k.any() else 1, st.real); av = np.zeros(len(s.t10), np.int32)
+        k = s.law[s.r10] == 2; s.dn = st.zeros(st.nn if k.any() else 1, st.real); s.hot = st.zeros(st.nn if k.any() else 1, wp.uint8); s.dtd = None; av = np.zeros(len(s.t10), np.int32)
         if k.any():                                            # averaged volume change: not where two materials meet
             c = s.t10[k][:, :4]; mat = np.array([s.d.parts[int(p)].mat for p in s.pids])[s.r10[k]]; lo, hi = np.full(st.nn, np.inf), np.full(st.nn, -np.inf)
             for i in range(4): np.minimum.at(lo, c[:, i], mat); np.maximum.at(hi, c[:, i], mat)
@@ -624,7 +645,7 @@ class Solids(core.Part):
             s.straight = s._straight(st); mr = np.where(s.straight, 0, s.mrel)
             m, mi, v = st.m.numpy(), st.mi.numpy(), st.v.numpy(); m[s.mid] = mr; mi[s.mid] = np.where(mr > 0, 1 / np.where(mr > 0, mr, 1), 0); st.m.assign(m); st.mi.assign(mi)
             s.midw, s.endw, s.strw = A(s.mid.astype(np.int32), wp.int32), A(s.ends.astype(np.int32), wp.vec2i), A(s.straight.astype(np.int32), wp.int32)
-            s.vrel = st.zeros(s.ncond, T.vec3); s.fp, s.kp = st.zeros(s.ncond, T.vec3), st.zeros(s.ncond, st.real); s._follow(st, 0.0)
+            s.vrel = st.zeros(s.ncond, T.vec3); s.fp, s.kp = st.zeros(s.ncond, T.vec3), st.zeros(s.ncond, st.real); s._split(st); s._follow(st, 0.0)
 
     # ---- step ---------------------------------------------------------------------------------------------------------------------
     def forces(s, st, t, dt):
@@ -632,23 +653,34 @@ class Solids(core.Part):
         if s.ncond and not s.late.used: raise RuntimeError("condensed TETRA10: put solids.late at the end of the parts list")
         R = st.real; wk = int(st.want_k)
         if wk and s.ncond: s.km.zero_()
+        if s.damped.any() and dt != s.dtd: s.dtd = dt; wp.launch(s.K.decay, len(s.pids), [s.par, R(dt)], device=st.device)
         two = [g for g in s.groups if g.ten and g.law == 2]
         if two:
             s.dn.zero_()
-            for g in two: wp.launch(s.K.dilate, g.n, [g.of, g.conn, g.G, g.V, st.u, s.dn], device=st.device)
+            for g in two: wp.launch(s.K.dilate, g.n, [g.of, g.conn, g.G, g.V, st.u, s.dn, s.hot], device=st.device)
             wp.launch(s.K.ratio, len(s.avg[0]), [*s.avg, s.dn], device=st.device)
         for g in s.groups:
             a = [g.conn, g.G, g.V, g.row, s.par, s.tabw, s.txw, s.tyw, st.u, st.v, g.s8, g.e6, g.h3, s.c5, g.vh, g.en, st.f, st.k, g.Q]; b = [g.of, g.fc, g.fF, g.fR, R(s.del2), R(dt), wk]
-            wp.launch(g.kernel, g.n, a + ([s.dn, g.av, s.km, *b, g.cond] if g.ten else [*b, s.safe4]), device=st.device)
+            wp.launch(g.kernel, g.n, a + ([s.dn, s.hot, g.av, s.km, *b, g.cond] if g.ten else [*b, s.safe4]), device=st.device)
 
-    def _pass(s, st, first):
-        if s.ncond: wp.launch(s.K.pass_on, s.ncond, [s.midw, s.endw, s.strw, st.f, st.k, s.km, s.fp, s.kp, first, int(st.want_k)], device=st.device)
+    def _split(s, st):
+        """Mid nodes that a constraint reads or loads take their turn before and after the constraints; all others once: force before, velocity after."""
+        q = np.zeros(st.nn, bool)
+        for p in getattr(getattr(st, "_links", None), "parts", []): g = p.graph(); q[g[2]] = q[g[4]] = True
+        q = q[s.mid]; s.tw, s.on = (st.arr(np.flatnonzero(x).astype(np.int32), wp.int32) for x in (q, ~q))
 
-    def _follow(s, st, dt):
-        if s.ncond: wp.launch(s.K.follow, s.ncond, [s.midw, s.endw, s.strw, st.f, st.mi, s.vrel, st.v, st.real(dt)], device=st.device)
+    def _pass(s, st, sel, first):
+        if len(sel): wp.launch(s.K.pass_on, len(sel), [sel, s.midw, s.endw, s.strw, st.f, st.k, s.km, s.fp, s.kp, first, int(sel is s.tw), int(st.want_k)], device=st.device)
 
-    def gather(s, st, t, dt): s._pass(st, 1)
-    def scatter(s, st, t, dt): s._follow(st, st.dtv)
+    def _follow(s, st, dt, sel=None):
+        for q in () if not s.ncond else (s.tw, s.on) if sel is None else (sel,):
+            if len(q): wp.launch(s.K.follow, len(q), [q, s.midw, s.endw, s.strw, st.f, st.mi, s.vrel, st.v, st.real(dt)], device=st.device)
+
+    def gather(s, st, t, dt):
+        if s.ncond: s._pass(st, s.tw, 1); s._pass(st, s.on, 1)
+
+    def scatter(s, st, t, dt):
+        if s.ncond: s._follow(st, st.dtv, s.tw)
 
     # ---- results ------------------------------------------------------------------------------------------------------------------
     def _en(s):
@@ -728,5 +760,7 @@ class _Late(core.Part):
     name = "solids.late"
     def __init__(s, sol): s.sol, s.used = sol, False
     def start(s, st): s.used = True
-    def gather(s, st, t, dt): s.sol._pass(st, 0)
-    def scatter(s, st, t, dt): s.sol._follow(st, 0.0)
+    def gather(s, st, t, dt):
+        if s.sol.ncond: s.sol._pass(st, s.sol.tw, 0)
+    def scatter(s, st, t, dt):
+        if s.sol.ncond: s.sol._follow(st, 0.0, s.sol.tw); s.sol._follow(st, st.dtv, s.sol.on)
