@@ -21,7 +21,7 @@ _k = {}
 
 def _kernels(real):
     if real in _k: return _k[real]
-    T = types(real); R = real; vec3 = T.vec3
+    T = types(real); R = real; vec3 = T.vec3; DOUBLE = real is wp.float64
 
     @wp.kernel(module="unique")
     def velocity(f: wp.array(dtype=vec3), mi: wp.array(dtype=real), v: wp.array(dtype=vec3), dt: real):
@@ -29,23 +29,33 @@ def _kernels(real):
 
     @wp.kernel(module="unique")
     def position(u: wp.array(dtype=vec3), uc: wp.array(dtype=vec3), v: wp.array(dtype=vec3), dt: real):
-        # compensated sum, so 50,000 single-precision steps do not drift
-        i = wp.tid(); y = v[i] * dt - uc[i]; t = u[i] + y; uc[i] = (t - u[i]) - y; u[i] = t
-
-    @wp.kernel(module="unique")
-    def nodal_dt(m: wp.array(dtype=real), k: wp.array(dtype=real), mi: wp.array(dtype=real), out: wp.array(dtype=real)):
-        i = wp.tid()                                         # held nodes (1/mass = 0) do not move, so they set no limit
-        if k[i] > R(0.0) and mi[i] > R(0.0): wp.atomic_min(out, 0, wp.sqrt(R(2.0) * m[i] / k[i]))
-
-    @wp.kernel(module="unique")
-    def scale_mass(m: wp.array(dtype=real), k: wp.array(dtype=real), mi: wp.array(dtype=real), added: wp.array(dtype=wp.float64), real_mass: wp.array(dtype=real), dt2: real):
-        # hold every free node's own step sqrt(2 m / k) at the target by adding mass (dt2 = (target / cfl)^2)
+        # compensated sum, so 50,000 single-precision steps do not drift; double precision does not need it (uc stays 0)
         i = wp.tid()
-        if mi[i] > R(0.0):
-            need = R(0.5) * k[i] * dt2
-            if need > m[i]:
-                wp.atomic_add(added, 0, wp.float64((need - m[i]) * real_mass[i])); m[i] = need; mi[i] = R(1.0) / need
-    _k[real] = NS(velocity=velocity, position=position, nodal_dt=nodal_dt, scale_mass=scale_mass)
+        if DOUBLE: u[i] = u[i] + v[i] * dt; return
+        y = v[i] * dt - uc[i]; t = u[i] + y; uc[i] = (t - u[i]) - y; u[i] = t
+
+    @wp.kernel(module="unique")
+    def turn(at: wp.array(dtype=wp.int32), f: wp.array(dtype=vec3), mi: wp.array(dtype=real), v: wp.array(dtype=vec3), dt: real):
+        i = at[wp.tid()]; v[i] = v[i] + f[i] * (mi[i] * dt)
+
+    @wp.func
+    def limit(i: int, m: wp.array(dtype=real), k: wp.array(dtype=real), mi: wp.array(dtype=real), out: wp.array(dtype=wp.float64), dt2: real):
+        # hold a free node's own step sqrt(2 m / k) at the target by adding mass (dt2 = (target / cfl)^2, 0: off), then the smallest step of all.
+        # Held nodes (1/mass = 0) do not move, so they set no limit. Returns the mass added.
+        if mi[i] <= R(0.0) or k[i] <= R(0.0): return R(0.0)
+        a = R(0.0); q = m[i]; need = R(0.5) * k[i] * dt2
+        if need > q: a = need - q; q = need; m[i] = need; mi[i] = R(1.0) / need
+        wp.atomic_min(out, 0, wp.float64(wp.sqrt(R(2.0) * q / k[i]))); return a
+
+    @wp.kernel(module="unique")
+    def limit_move(m: wp.array(dtype=real), k: wp.array(dtype=real), mi: wp.array(dtype=real), out: wp.array(dtype=wp.float64), real_mass: wp.array(dtype=real), dt2: real):
+        i = wp.tid(); a = limit(i, m, k, mi, out, dt2)
+        if a > R(0.0): wp.atomic_add(out, 1, wp.float64(a * real_mass[i]))
+
+    @wp.kernel(module="unique")
+    def limit_turn(at: wp.array(dtype=wp.int32), m: wp.array(dtype=real), k: wp.array(dtype=real), mi: wp.array(dtype=real), out: wp.array(dtype=wp.float64), dt2: real):
+        limit(at[wp.tid()], m, k, mi, out, dt2)
+    _k[real] = NS(velocity=velocity, position=position, turn=turn, limit_move=limit_move, limit_turn=limit_turn)
     return _k[real]
 
 
@@ -96,11 +106,12 @@ class Part:
 class Sim:
     def __init__(s, st, parts, cfl=0.9, dtmin=0.0, dtmax=None, kevery=1):
         s.st, s.parts, s.cfl, s.dtmin, s.dtmax, s.kevery = st, parts, cfl, dtmin, dtmax, kevery
-        s.K = _kernels(st.real); s._dtb = st.zeros(1, st.real); s._add = st.zeros(1, wp.float64); s.log = []
+        s.K = _kernels(st.real); s._lim = st.zeros(2, wp.float64); s.log = []       # smallest nodal step / cfl, mass added so far
         for p in parts: p.mass(st)
         for p in parts: p.link(st)
         st.freeze()
         for p in parts: p.start(st)
+        s.turns = st.arr(np.flatnonzero(st.ji.numpy()).astype(np.int32), wp.int32)            # nodes that can turn: few on a real deck
         s.count = st.arr(~np.asarray(getattr(st, 'is_mid', np.zeros(st.nn, bool))), st.real)   # relative mass of condensed mid nodes is no real mass
 
     def step(s):
@@ -114,7 +125,8 @@ class Sim:
         if st.want_k: s.pick_dt()
         st.dtv = 0.5 * (old + st.dt)              # central difference; the first velocity step is a half step
         for p in s.parts: p.accel(st, st.t, st.dt)
-        L(K.velocity, [st.f, st.mi, st.v, R(st.dtv)]); L(K.velocity, [st.mo, st.ji, st.w, R(st.dtv)])
+        L(K.velocity, [st.f, st.mi, st.v, R(st.dtv)])
+        if len(s.turns): wp.launch(K.turn, len(s.turns), [s.turns, st.mo, st.ji, st.w, R(st.dtv)], device=st.device)
         for p in s.parts: p.scatter(st, st.t, st.dt)
         L(K.position, [st.u, st.uc, st.v, R(st.dt)])
         st.t += st.dt; st.n += 1
@@ -122,13 +134,10 @@ class Sim:
     def pick_dt(s):
         """Largest step the nodal masses and stiffnesses allow; below dtmin, mass is added instead (as /DT/NODA/CST does)."""
         st, K, R = s.st, s.K, s.st.real
-        for m, k, mi, trans in ((st.m, st.k, st.mi, 1), (st.j, st.kr, st.ji, 0)):
-            if s.dtmin > 0:
-                s._add.zero_(); wp.launch(K.scale_mass, st.nn, [m, k, mi, s._add, s.count, R((s.dtmin / s.cfl) ** 2)], device=st.device)
-                if trans: st.added += float(s._add.numpy()[0])
-        s._dtb.fill_(1e30)
-        wp.launch(K.nodal_dt, st.nn, [st.m, st.k, st.mi, s._dtb], device=st.device); wp.launch(K.nodal_dt, st.nn, [st.j, st.kr, st.ji, s._dtb], device=st.device)
-        dt = s.cfl * float(s._dtb.numpy()[0])
+        dt2 = R((s.dtmin / s.cfl) ** 2 if s.dtmin > 0 else 0.0); s._lim[:1].fill_(1e30)
+        wp.launch(K.limit_move, st.nn, [st.m, st.k, st.mi, s._lim, s.count, dt2], device=st.device)
+        if len(s.turns): wp.launch(K.limit_turn, len(s.turns), [s.turns, st.j, st.kr, st.ji, s._lim, dt2], device=st.device)
+        q = s._lim.numpy(); st.added = float(q[1]); dt = s.cfl * float(q[0])
         st.dt = min(dt, s.dtmax or 1e30, 1.05 * st.dt if st.dt else 1e30)
 
     def run(s, tend, every=None, progress=None):
