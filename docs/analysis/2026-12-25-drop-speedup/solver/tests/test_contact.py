@@ -357,6 +357,21 @@ def t_rough():
         check(f"off by {d:g} mm: normal impulse", abs(P[-1]), J, 0.02, "N s"); check(f"off by {d:g} mm: peak force", np.abs(f).max(), F, 0.02, "N")
 
 
+def t_glued():
+    """Two touching blocks, part of the upper one's nodes also tied to the lower (TYPE2, Spotflag 27), moving apart: the tied mid nodes keep their contact. Reference: OpenCourant."""
+    from solids import Solids
+    from links import Tied
+    m = dict(E=E1, nu=NU, rho=RHO); X1, T1 = box((8, 8, 4), (7, 7, 4), quad=True); X2, T2 = box((6, 6, 4), (6, 5, 4), (1.03, .97, 4.0), True)
+    p = write("glued", [dict(X=X1, T=T1, held=np.flatnonzero(X1[:, 2] < 1e-9), **m), dict(X=X2, T=T2, v=(0, 0, 300.0), **m)], [(1, 2, 0.2)], 3e-5, 1e-7)
+    g = np.flatnonzero((X2[:, 2] < 4.02) & (X2[:, 0] < 3.1)) + len(X1) + 1; s = open(p).read()
+    tie = "/GRNOD/NODE/900\ntied\n" + "".join("".join(f"{x:10d}" for x in g[q:q + 10]) + "\n" for q in range(0, len(g), 10)) + "/INTER/TYPE2/9\ntie\n"
+    tie += f"{900:10d}{1:10d}{1:10d}{27:10d}{0:10d}{0:10d}{1:10d}{0:10d}{.25:20g}\n{0:20d}{0.05:20g}{'':20s}{0:10d}\n"; open(p, "w").write(s.replace("/TH/INTER/1", tie + "/TH/INTER/1", 1))
+    r = run(p, wp.float64, solid=Solids, extra=(Start, Tied)); P = r.g("PN1")[:, 2]; t = np.linspace(0, r.t[-1], 400); h = r.t[-1] / 50; q = r.c.np_; xs, xn = r.c.xs.numpy(), r.c.xn.numpy()
+    f = (np.interp(t + h / 2, r.t, P) - np.interp(t - h / 2, r.t, P)) / h
+    n = sum(np.isin(q.tri, xn[xs[j]:xs[j + 1]]).any(1).sum() for j in range(len(q.un)) if xs[j + 1] > xs[j])
+    check("node and face pairs left out", n, 552, 0); check("normal impulse", abs(P[-1]), 2.1331e-5, 0.03, "N s"); check("peak force", np.abs(f).max(), 1.8520, 0.03, "N")
+
+
 def t_oc():
     """The same decks on OpenCourant."""
     from shells import Shells
@@ -371,7 +386,7 @@ def t_oc():
     compare("plate", write("oc_plate", [dict(X=X1, T=T1, E=20000.0, nu=0.2, rho=2e-9, thick=1.6, held=rim), dict(X=X2, T=T2, v=(500.0, 0, -3000.0), **steel)], [(1, 2, 0.2)], 8e-5, 1e-7), body=2, extra=(Shells,))
 
 
-CHECKS = dict(block=t_block, slide=t_slide, hertz=t_hertz, plate=t_plate, wall=t_wall, precision=t_precision, rough=t_rough, speed=t_speed, oc=t_oc)
+CHECKS = dict(block=t_block, slide=t_slide, hertz=t_hertz, plate=t_plate, wall=t_wall, precision=t_precision, rough=t_rough, glued=t_glued, speed=t_speed, oc=t_oc)
 
 if __name__ == "__main__":
     for n in sys.argv[1:] or [k for k in CHECKS if k != "oc"]:

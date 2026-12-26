@@ -18,7 +18,8 @@ Copied from OpenCourant (starter i24sti3, i24surfi, i24inisu_nei, i7remnode; eng
   * Damping 0.05 sqrt(2 (0.5 K) m_red); friction: spring K, limited to mu |Fn| including the damping.
   * Shell gap: half thickness of the main face plus half thickness of a shell node (0 at a free shell edge, Igap0 1); solids have none.
   * Nodal stiffness for the time step: K + C/dt, only while touching.
-  * A node tied by TYPE2 ignores the faces that carry a node of its tied segment, and the other way round (Irem_i2 default).
+  * A node tied by TYPE2 ignores the faces that carry a node of its tied segment, and the other way round (Irem_i2 default);
+    not so tied mid nodes that only follow their corners.
 Simplified: friction and impulse use the last step dt, not the mean of old and new; the gap shift of shells uses vertex normals built from
 quad areas, not from diagonals across quads; no thermal, wear, erosion (Idel is ignored: nothing is deleted), edge to edge (Iedge), Istf > 0, gap limits, Inacti > 0 or
 Ifiltr > 0. The deck reader does not know Irem_i2 and sensors; their defaults are assumed. Other options raise an error.
@@ -28,7 +29,7 @@ common motion. The candidate list is counted first and then filled, so it cannot
 import warnings
 from types import SimpleNamespace as NS
 import numpy as np, warp as wp
-import core
+import core, links
 from deck import outer_faces
 
 EPS = 0.025            # overlap of neighbouring faces, share of the face height
@@ -647,14 +648,13 @@ class Contact(core.Part):
         un = np.unique(sn); un = un[np.argsort(_morton(d.X[un]), kind="stable")]; rank = np.full(len(d.X), -1); rank[un] = np.arange(len(un))
         o = np.argsort(rank[sn], kind="stable"); sn, sk, sm, sg, sd = sn[o], sk[o], sm[o], sg[o], sd[o]
         us = np.searchsorted(rank[sn], np.arange(len(un) + 1)); uh = np.maximum.reduceat(sg, us[:-1])
-        xs, xn = s.tied(d, st, un, rank)
         T, r = st.T, st.T.np; s.ns, s.nu, s.nt, s.npr = len(sn), len(un), len(tri), len(pt); A = st.arr; I = wp.int32
         s.np_ = NS(tri=tri, deep=deep[perm], side=side, nbr=nbr, K=K, vg=vg, pt=pt, pm=pm, sn=sn, sk=sk, sg=sg, sd=sd, un=un)
         s.tri, s.nbr, s.side = A(tri.astype(np.int32), wp.vec3i), A(nbr.astype(np.int32), wp.vec3i), A(side.astype(np.int32), I)
         s.vg, s.K = A(vg.astype(r), T.vec3), A(K.astype(r), st.real); s.quad = A(d.sh4.astype(np.int32) if len(d.sh4) else np.zeros((1, 4), np.int32), wp.vec4i)
         s.pt, s.pm = A(pt.astype(np.int32), wp.vec2i), A(pm, wp.uint64); s.lo, s.hi = st.zeros(s.npr, wp.vec3), st.zeros(s.npr, wp.vec3)
         s.sn, s.sk, s.sm, s.sg, s.sd = A(sn.astype(np.int32), I), A(sk.astype(np.int32), I), A(sm, wp.uint64), A(sg.astype(r), st.real), A(sd.astype(r), st.real)
-        s.un, s.us, s.uh = A(un.astype(np.int32), I), A(us.astype(np.int32), I), A(uh.astype(r), st.real); s.xs, s.xn = A(xs.astype(np.int32), I), A(xn.astype(np.int32), I)
+        s.un, s.us, s.uh = A(un.astype(np.int32), I), A(us.astype(np.int32), I), A(uh.astype(r), st.real)
         s.fmu, s.fst, s.fvi = (A(np.array(x, r), st.real) for x in ([q.fric for q in d.type24], [q.stfac or 1.0 for q in d.type24], [q.viss or 0.05 for q in d.type24]))
         z = st.zeros
         s.face = A(np.full(s.ns, -1, np.int32), I); s.pen, s.Kl = z(s.ns, st.real), z(s.ns, st.real)
@@ -663,17 +663,15 @@ class Contact(core.Part):
         s._c = z(2, wp.vec3d); s._m = z(3, wp.float64); s._o = wp.zeros((len(s.ids), 7), dtype=wp.vec3d, device=st.device)
         s.sum = np.zeros((len(s.ids), 7, 3)); s.nact = 0; s.wait = 0; s.left = 0.0; s.ran = False; s.searches = s.checks = s.late = 0; s.bvh = None; s.most = 0; s.lists = {}
 
-    def tied(s, d, st, un, rank):
-        """Nodes whose faces a node must ignore because TYPE2 ties them together: both directions, as a compressed list per surface node."""
-        A, B = [], []
+    def tied(s, st):
+        """Nodes whose faces a node must ignore because TYPE2 ties them together: both directions, as a compressed list per surface node.
+        Tied mid nodes that only follow their two corners (Itetra10 2) are no longer in the tie when OpenCourant makes this list, so they keep their contacts."""
+        d, un = s.d, s.np_.un; A, B = [], []; rank = np.full(len(d.X), -1); rank[un] = np.arange(len(un)); free = np.zeros(len(d.X), bool)
+        for p in getattr(getattr(st, "_links", None), "parts", []): free[getattr(p, "follow_mid", [])] = True
         for q in d.type2:
-            f = outer_faces(d, d.surf[q.surf].parts); lin = f.mid[:, 0] < 0; c = np.concatenate([f.tri, f.mid], 1)
-            t = np.concatenate([c[~lin][:, x] for x in ((0, 3, 5), (3, 1, 4), (5, 4, 2), (3, 4, 5))] + [f.tri[lin], f.quad[:, [0, 1, 2]], f.quad[:, [0, 2, 3]]])
-            seg = np.concatenate([t[:len(t) - 2 * len(f.quad)][:, [0, 1, 2, 2]], f.quad, f.quad]); n = d.grnod[q.gr]
-            nu, ti = np.unique(t, return_inverse=True); msh = wp.Mesh(wp.array(d.X[nu].astype(np.float32), dtype=wp.vec3), wp.array(ti.ravel().astype(np.int32), dtype=wp.int32))
-            hit = wp.zeros(len(n), dtype=wp.int32)
-            wp.launch(_nearest_face, len(n), [msh.id, wp.array(d.X[n].astype(np.float32), dtype=wp.vec3), hit]); hit = hit.numpy(); ok = hit >= 0
-            a = np.repeat(n[ok], 4); b = seg[hit[ok]].ravel(); A += [a, b]; B += [b, a]
+            seg, _, _ = links.segments(d, d.surf[q.surf].parts); n = np.unique(d.grnod[q.gr])
+            k, hit, *_ = links.search(d.X, n, seg, q.dsearch, 27 if q.spotflag == 27 else 0, q.ignore); keep = ~free[n[k]]; n = n[k][keep]; seg = np.where(seg < 0, seg[:, 2:3], seg)[hit[keep]]
+            a = np.repeat(n, 4); b = seg.ravel(); A += [a, b]; B += [b, a]
         if not A: return np.zeros(len(un) + 1, int), np.zeros(1, int)
         a, b = np.concatenate(A), np.concatenate(B); k = rank[a] >= 0; p = np.unique(np.stack([rank[a[k]], b[k]], 1), axis=0)
         return np.searchsorted(p[:, 0], np.arange(len(un) + 1)), (p[:, 1] if len(p) else np.zeros(1, int))
@@ -693,7 +691,7 @@ class Contact(core.Part):
 
     def start(s, st):
         if not s.on: return
-        s.ml = st.arr(s.ml_np.astype(st.T.np), st.real); s.G = s.geo(st)
+        s.ml = st.arr(s.ml_np.astype(st.T.np), st.real); s.G = s.geo(st); s.xs, s.xn = (st.arr(np.asarray(a).astype(np.int32), wp.int32) for a in s.tied(st))
 
     # ---- run
     def prepare(s, st, g=None, k=None):
@@ -794,9 +792,3 @@ class Contact(core.Part):
     def memory(s):
         """Bytes held on the device by this part."""
         return sum(a.capacity for a in vars(s).values() if isinstance(a, wp.array))
-
-
-@wp.kernel
-def _nearest_face(m: wp.uint64, p: wp.array(dtype=wp.vec3), hit: wp.array(dtype=wp.int32)):
-    i = wp.tid(); q = wp.mesh_query_point_no_sign(m, p[i], 3.0); hit[i] = -1
-    if q.result: hit[i] = q.face
