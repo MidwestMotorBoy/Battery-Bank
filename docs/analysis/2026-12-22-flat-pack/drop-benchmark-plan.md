@@ -605,3 +605,14 @@ Full 2.5 ms, finished cleanly. No O-rings in the model; lid and port cover can't
 The clips carry 126 N; their legs and the lid ledge reach about 17 % strain in tiny spots and hold. The 0.65 mm wall between the two openings is squeezed past 5 % (1.5 mm3); in 66e5a15 it is about 1.25 mm. Small chips are possible at the corners of the openings.
 
 66e5a15 has about 0.85 mm of room to the lid and 0.5 mm to the cover in this direction, so its ports may still touch here. The force was low, and what matters for the seal is where the ports end up: 0.19 mm off here, where the O-ring estimate is above 90 %. Its board side is queued after the narrow side.
+
+## Flat pack aa37c39, 1 m onto the port-end corner (12-25)
+Full 3.5 ms, no solver trouble. In brackets 6e23db3, which was usable only to 2.5 ms. No O-rings in the model; lid and port cover can't break.
+
+- Lid opens 0.51 mm at the ports (0.56), 0.32 at the back and the ends (0.33 / 0.31). At the end 0.20 / 0.08 / 0.05 mm.
+- Ports slide 0.42 / 0.35 mm sideways (0.49 / 0.38); at 3.5 ms 0.31 / 0.26 mm sideways and 0.18 / 0.13 mm low, still settling. They only brush the lid or cover (16 N).
+- **New weak spot: the cup splits on the outside at the struck corner, where the 1.33 mm wall starts to flare out to the rim (z about 72).** 13 mm long, 0.55 mm deep at most, at least 0.85 mm left, at 2.7 to 3.2 ms on the rebound. 6e23db3 had the same strain there, but its run stopped earlier. Moderately sure: the break rule also counts squeezing (pessimistic) and ignores print layers, which run along the split (optimistic).
+- Screws pull 423 / 331 / 267 / 184 / 76 N, clips 36 N, hook 116 N with 0.21 mm of opening.
+- Cells 620 to 993 g, never closer than 0.91 mm. Board 775 g (935), highest strain 3,413 (3,742), ceramics 4 / 0, worst 1,427 (1,348). Floor 1.94 kN (1.91).
+
+Changed since: a 2.5 mm fillet where the wall starts to flare (`RIMF` in flat2.py). It adds no parts. 66e5a15 doesn't have it, so its two queued drops don't test it; a corner drop with the fillet does.

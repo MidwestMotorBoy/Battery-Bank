@@ -246,13 +246,15 @@ def ears(z1,g=0.,scr=None,cv=None,wb=WB):
     if cv is not None: TESTCAV[0]=cv
     return _ears(z1,g,tuple(map(tuple,scr or FSCR)),cv is not None,wb)
 RIMR=4.          # the corner where the rim's side turns into its 45 deg underside is rounded: that corner dented in the narrow-side drop. It stays square at the port cover's hook
+RIMF=2.5         # fillet where the wall starts to flare out to the rim: sharp, it split 0.55 mm deep in the corner drop (aa37c39, on the rebound)
 def rim(z1,g=0.,cv=None,wb=WB):
-    cv=cav if cv is None else cv; h=LAND-wb; zc=ZR-RIMT; t=RIMR*math.tan(math.pi/8)
+    cv=cav if cv is None else cv; h=LAND-wb; zc=ZR-RIMT; t=RIMR*math.tan(math.pi/8); zf=zc-h; tf=RIMF*math.tan(math.pi/8)
     def out(z):      # how far the rim reaches past the cavity at height z
         if z>=zc+t: return LAND
+        if z<=zf+tf*.5**.5: return wb+RIMF-(RIMF**2-max(0,z-zf+tf)**2)**.5
         if z<=zc-t*.5**.5: return wb+h-(zc-z)
         return LAND-RIMR+(RIMR**2-(zc+t-z)**2)**.5
-    Z=np.unique(np.r_[np.linspace(zc-h,zc-t*.5**.5,9),np.linspace(zc-t*.5**.5,zc+t,13)])
+    Z=np.unique(np.r_[np.linspace(zf-tf,zf+tf*.5**.5,11),np.linspace(zf+tf*.5**.5,zc-t*.5**.5,5),np.linspace(zc-t*.5**.5,zc+t,13)])
     r=U(pz(cv.offset(LAND+g,R_),zc+t-g*.4,z1),*[pz(cv.offset(out(b)+g,R_),a-g,b) for a,b in zip(Z[:-1],Z[1:])])
     n=14; sq=U(pz(cv.offset(LAND+g,R_),zc-g,z1),*[pz(cv.offset(wb+h*(i+1)/n+g,R_),zc-h*(n-i)/n-g,zc) for i in range(n)])
     return U(r,sq^box(27,60,-JY-1.,JY+1.,0,99))
