@@ -93,6 +93,7 @@ def read(path, engine=None):
                 raise ValueError("material " + "/".join(key))
             d.mats[id_] = m
         elif k == "FAIL":
+            if id_ in d.fails: raise ValueError(f"two /FAIL cards for material {id_}")
             d.fails[id_] = NS(law=k2, D=cut(b[0], 20, 20, 20, 20, 20), rest=b[1:])
         elif k == "PROP":
             p = NS(id=id_, title=b[0].strip(), kind=k2)
@@ -146,9 +147,9 @@ def read(path, engine=None):
         elif k == "INTER" and k2 == "TYPE2":
             g, s, ign, spot, lev, isr, idel, sid, ds = cut(b[1], -10, -10, -10, -10, -10, -10, -10, -10, 20)
             sf, visc, istf = cut(b[2], 20, 20, "20", -10) if len(b) > 2 else (0., 0., 0)
-            d.type2.append(NS(id=id_, title=b[0].strip(), gr=g, surf=s, ignore=ign, spotflag=spot, dsearch=ds, stfac=sf, visc=visc, istf=istf))
+            d.type2.append(NS(id=id_, title=b[0].strip(), gr=g, surf=s, ignore=ign, spotflag=spot, dsearch=ds, stfac=sf, visc=visc, istf=istf, idel=idel))
         elif k == "INTER" and k2 == "TYPE24":
-            q = NS(id=id_, title=b[0].strip()); q.surf1, q.surf2, q.istf = cut(b[1], -10, -10, -10); q.idel = _i(b[1][60:70])
+            q = NS(id=id_, title=b[0].strip()); q.surf1, q.surf2, q.istf = cut(b[1], -10, -10, -10); q.idel = _i(b[1][70:80])
             q.grnd, q.iedge = cut(b[2], -10, "20", -10); q.gapmax_s, q.gapmax_m = cut(b[2][60:], 20, 20)
             q.stmin, q.stmax, q.igap0, q.ipen0, q.ipenmax = cut(b[3], 20, 20, -10, -10, 20)
             q.stfac, q.fric = cut(b[4], 20, 20); q.inacti = _i(b[5][30:40]); q.viss = _f(b[5][40:60]); q.ifric, q.ifiltr = cut(b[6], -10, -10)
