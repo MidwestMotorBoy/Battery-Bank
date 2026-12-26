@@ -41,6 +41,11 @@ def keeper(top):              # a 0.7 mm wall right between two cans, thicker to
         for k in range(n):
             c=KCL+(KC-KCL)*(k+.5)/n; o.append(pz(q-cansC(c),*sorted((zi+sg*KLEAD*k/n,zi+sg*(KLEAD*(k+1)/n+.01)))))
     return U(*o)
+SPZ={True:(51.,71.5),False:(8.,28.)}; SPG=.15
+def spine(top):               # a rib on the middle wall between the cells that reaches to 0.15 mm behind the board, on its centre line, where no part sits. In a drop on the back the board's middle swings toward the cells (81d8d13: worst 1 % 1,955 ue); this catches it above and below the capacitors
+    z0,z1=SPZ[top]; b=pz(csU(rect(14.,18.,-3.,3.),rect(17.9,XB-SPG,-1.3,1.3))-cansC(.35),z0,z1); e=XB-SPG
+    t=lambda z,zi:MF.batch_hull([pz(rect(14.,e-1.,-9,9),z,z+.01),pz(rect(14.,e,-9,9),*sorted((zi,zi+(1 if zi>z else -1)*.01)))])      # 45 deg at the tip, so it can't dig in
+    return (b^U(t(z0,z0+1.),box(0,99,-9,9,z0+1.,z1))) if top else (b^U(t(z1-.01,z1-1.),box(0,99,-9,9,z0,z1-1.)))
 SH=(22.65,23.45)              # shields: a thin wall between the soldered wire ends on the board's back and the cells. 1.25 mm is left for the wire ends
 def shield(top):
     if top: return U(*[pz(rect(*SH,*sorted((q*11.0,q*15.4)))-cansC(CLR/2),70.6,ZT-1.3) for q in(-1,1)])
@@ -65,7 +70,7 @@ def mholder(top):
         h=U(h,px_(rect(y-2.5,y+2.5,z-3.2,z+3.2),XB-NUTP,XB))                          # close the screw hole
         h=h-px_(ob(y,z,HY,HZ+f,.8),20,XB+1)-(px_(rect(y-FY-FP,y+FY+FP,z-FZ-FP-f,z+FZ+FP+f),15,XB-NUTP)-U(*fcells))
     h=h-U(*[pz(circ(x,y,CR+CLR),*((Zc1-.01,Zc1+RING) if top else (Zc0-RING,Zc0+.01))) for x,y in FC])
-    h=U(h,keeper(top),shield(top))
+    h=U(h,keeper(top),shield(top),spine(top))
     if top:
         w=csU(*[cup2().slice(z) for z in(71.,73.,75.,76.7)]).offset(BACK,R_)                      # the cup's wall beside the shoulders, plus BACK
         for q in(-1,1): h=U(h,pz(rect(24.4,29.4,*sorted((q*25.6,q*30.)))-w,71.2,ZT))           # the shoulder leans on that wall in a side hit
