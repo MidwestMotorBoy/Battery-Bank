@@ -80,7 +80,7 @@ def _make(node, real):
     if (node, real) in _cache: return _cache[node, real]
     T = core.types(real); R = real; vec3, mat33 = T.vec3, T.mat33; N = node; nvec3 = core.types(node).vec3
     vec6 = wp.types.vector(6, real); vec8 = wp.types.vector(8, real); vec4 = T.vec4; par_t = wp.types.vector(NPAR, real)
-    mat37 = wp.types.matrix((3, 7), real); mat43 = wp.types.matrix((4, 3), real); mat103 = wp.types.matrix((10, 3), real)
+    mat36 = wp.types.matrix((3, 6), real); mat43 = wp.types.matrix((4, 3), real); mat103 = wp.types.matrix((10, 3), real)
     idx10 = wp.types.vector(10, wp.int32); F64 = wp.float64; vec5d = wp.types.vector(5, F64); vec8d = wp.types.vector(8, F64)
     NODE = wp.constant(wp.types.matrix((4, 4), wp.int32)(*[k for r in _NODE for k in r]))
     EI = wp.constant(wp.types.vector(6, wp.int32)(*[int(e[0]) for e in EDGES])); EJ = wp.constant(wp.types.vector(6, wp.int32)(*[int(e[1]) for e in EDGES]))
@@ -237,16 +237,15 @@ def _make(node, real):
         return q, cq * cq
 
     @wp.func
-    def maxwell(vh: wp.array(dtype=mat37), k: int, d: vec6, dt: real, et: real, m: par_t):
-        # three Maxwell elements, deviator with G and volume with E (as OpenCourant does); returns stress and its power
+    def maxwell(vh: wp.array(dtype=mat36), k: int, d: vec6, dt: real, et: real, m: par_t):
+        # three Maxwell elements, deviator with G and volume with E (as OpenCourant does); returns their stress. Kept: xx yy xy yz zx of the deviator (zz follows), pressure
         h = vh[k]; s = vec6(); dav = (d[0] + d[1] + d[2]) * R(1.0 / 3.0); p = R(0.0)
         for j in range(3):
             x = m[DEC + j]; aa = x * x; g = dt * m[DAL + j] * m[G_] * x * et
-            r = vec6(aa * h[j, 0] + R(2.0) * g * (d[0] - dav), aa * h[j, 1] + R(2.0) * g * (d[1] - dav), aa * h[j, 2] + R(2.0) * g * (d[2] - dav),
-                     aa * h[j, 3] + g * d[3], aa * h[j, 4] + g * d[4], aa * h[j, 5] + g * d[5])
-            hp = aa * h[j, 6] - dt * m[DAL + j] * m[YOUNG] * x * et * R(3.0) * dav
-            for i in range(6): h[j, i] = r[i]
-            h[j, 6] = hp; s = s + r; p = p + hp
+            xx = aa * h[j, 0] + R(2.0) * g * (d[0] - dav); yy = aa * h[j, 1] + R(2.0) * g * (d[1] - dav)
+            xy = aa * h[j, 2] + g * d[3]; yz = aa * h[j, 3] + g * d[4]; zx = aa * h[j, 4] + g * d[5]
+            hp = aa * h[j, 5] - dt * m[DAL + j] * m[YOUNG] * x * et * R(3.0) * dav
+            h[j, 0] = xx; h[j, 1] = yy; h[j, 2] = xy; h[j, 3] = yz; h[j, 4] = zx; h[j, 5] = hp; s = s + vec6(xx, yy, -xx - yy, xy, yz, zx); p = p + hp
         vh[k] = h
         return s - vec6(p, p, p, R(0.0), R(0.0), R(0.0))
 
@@ -280,7 +279,7 @@ def _make(node, real):
     def build(LAW, DAMP):
         @wp.func
         def point(k: int, r: int, m: par_t, t0: int, tn: int, tx: wp.array(dtype=F64), ty: wp.array(dtype=F64), s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d),
-                  vh: wp.array(dtype=mat37), d: vec6, w: vec3, e: vec6, dJ: real, V0: real, dt: real):
+                  vh: wp.array(dtype=mat36), d: vec6, w: vec3, e: vec6, dJ: real, V0: real, dt: real):
             # one Gauss point: stress, energies (internal, plastic, viscous, damping) and rho V c^2 for the step. e, dJ: total strain (LAW70), J - 1 (LAW2)
             J = R(1.0) + dJ; V = V0 * J; en = vec4(); s = vec6(); et = R(1.0); c2 = R(0.0); rho = m[RHO] / J
             if LAW == 2:
@@ -319,7 +318,7 @@ def _make(node, real):
         @wp.kernel(module="unique", enable_backward=False)
         def t10(conn: wp.array(dtype=idx10), Gi: wp.array(dtype=mat33), Ve: wp.array(dtype=real), row: wp.array(dtype=wp.int32), par: wp.array(dtype=par_t),
                 tab: wp.array(dtype=wp.vec2i), tx: wp.array(dtype=F64), ty: wp.array(dtype=F64), u: wp.array(dtype=nvec3), v: wp.array(dtype=nvec3),
-                s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat37), en: wp.array(dtype=vec4), f: wp.array(dtype=nvec3),
+                s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat36), en: wp.array(dtype=vec4), f: wp.array(dtype=nvec3),
                 kn: wp.array(dtype=N), Qe: wp.array(dtype=mat33), dn: wp.array(dtype=N), hot: wp.array(dtype=wp.uint8), avg: wp.array(dtype=wp.int32), km: wp.array(dtype=N),
                 of: wp.array(dtype=wp.int32), fc: wp.array(dtype=wp.int32), fF: wp.array(dtype=mat33), fR: wp.array(dtype=vec8d), del2: real,
                 dt: real, wantk: int, cond: int):
@@ -402,7 +401,7 @@ def _make(node, real):
         @wp.kernel(module="unique", enable_backward=False)
         def t4(conn: wp.array(dtype=wp.vec4i), Gi: wp.array(dtype=mat33), Ve: wp.array(dtype=real), row: wp.array(dtype=wp.int32), par: wp.array(dtype=par_t),
                tab: wp.array(dtype=wp.vec2i), tx: wp.array(dtype=F64), ty: wp.array(dtype=F64), u: wp.array(dtype=nvec3), v: wp.array(dtype=nvec3),
-               s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat37), en: wp.array(dtype=vec4), f: wp.array(dtype=nvec3),
+               s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat36), en: wp.array(dtype=vec4), f: wp.array(dtype=nvec3),
                kn: wp.array(dtype=N), Qe: wp.array(dtype=mat33),
                of: wp.array(dtype=wp.int32), fc: wp.array(dtype=wp.int32), fF: wp.array(dtype=mat33), fR: wp.array(dtype=vec8d), del2: real,
                dt: real, wantk: int, safe: int):
@@ -501,7 +500,7 @@ def _make(node, real):
     @wp.kernel(module="unique", enable_backward=False)
     def by_part(row: wp.array(dtype=wp.int32), en: wp.array(dtype=vec4), out: wp.array(dtype=wp.vec4d)):
         e = wp.tid(); x = en[e]; wp.atomic_add(out, row[e], wp.vec4d(wp.float64(x[0]), wp.float64(x[1]), wp.float64(x[2]), wp.float64(x[3])))
-    _cache[node, real] = core.NS(T=T, vec6=vec6, vec8=vec8, vec8d=vec8d, vec5d=vec5d, vec4=vec4, par_t=par_t, mat37=mat37, idx10=idx10, build=build, built={}, dilate=dilate, ratio=ratio, decay=decay, pass_on=pass_on, follow=follow,
+    _cache[node, real] = core.NS(T=T, vec6=vec6, vec8=vec8, vec8d=vec8d, vec5d=vec5d, vec4=vec4, par_t=par_t, mat36=mat36, idx10=idx10, build=build, built={}, dilate=dilate, ratio=ratio, decay=decay, pass_on=pass_on, follow=follow,
                            momentum=momentum, yielded=yielded, by_part=by_part)
     return _cache[node, real]
 
@@ -668,7 +667,7 @@ class Solids(core.Part):
                         kn = K.built[law, dm]; h3 = np.zeros((ng if law == 70 else 1, 3)); h3[:, 1] = s.P[q, E0] if law == 70 else 0
                         s.groups.append(core.NS(ten=ten, law=law, cond=cond, ids=k, n=len(k), npt=npt, kernel=kn.t10 if ten else kn.t4,
                             conn=A(c[k], K.idx10 if ten else wp.vec4i), G=f(G[k], T.mat33), V=f(V[k], s.el), row=A(r[k], wp.int32), s8=A(s8, K.vec8),
-                            e6=st.zeros(ng if law == 70 else 1, K.vec6), h3=A(h3, wp.vec3d), Q=st.zeros(len(k) if law == 70 else 1, T.mat33), av=A(av[k] if ten else [0], wp.int32), vh=st.zeros(ng if dm else 1, K.mat37), en=st.zeros(len(k), K.vec4),
+                            e6=st.zeros(ng if law == 70 else 1, K.vec6), h3=A(h3, wp.vec3d), Q=st.zeros(len(k) if law == 70 else 1, T.mat33), av=A(av[k] if ten else [0], wp.int32), vh=st.zeros(ng if dm else 1, K.mat36), en=st.zeros(len(k), K.vec4),
                             of=st.zeros(len(k), wp.int32), fc=st.zeros(2, wp.int32), fF=st.zeros(5 * CAP if law == 2 else 1, T.mat33), fR=st.zeros(CAP if law == 2 else 1, K.vec8d), seen=np.zeros(len(k), np.int32), told=(0, 0)))
         if s.ncond:
             s.straight = s._straight(st); mr = np.where(s.straight, 0, s.mrel)

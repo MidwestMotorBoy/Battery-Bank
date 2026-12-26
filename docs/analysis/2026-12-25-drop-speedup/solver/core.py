@@ -35,7 +35,7 @@ def _kernels(real):
         y = v[i] * dt - uc[i]; t = u[i] + y; uc[i] = (t - u[i]) - y; u[i] = t
 
     @wp.kernel(module="unique")
-    def turn(at: wp.array(dtype=wp.int32), f: wp.array(dtype=vec3), mi: wp.array(dtype=real), v: wp.array(dtype=vec3), dt: real):
+    def some(at: wp.array(dtype=wp.int32), f: wp.array(dtype=vec3), mi: wp.array(dtype=real), v: wp.array(dtype=vec3), dt: real):
         i = at[wp.tid()]; v[i] = v[i] + f[i] * (mi[i] * dt)
 
     @wp.func
@@ -55,7 +55,7 @@ def _kernels(real):
     @wp.kernel(module="unique")
     def limit_turn(at: wp.array(dtype=wp.int32), m: wp.array(dtype=real), k: wp.array(dtype=real), mi: wp.array(dtype=real), out: wp.array(dtype=wp.float64), dt2: real):
         limit(at[wp.tid()], m, k, mi, out, dt2)
-    _k[real] = NS(velocity=velocity, position=position, turn=turn, limit_move=limit_move, limit_turn=limit_turn)
+    _k[real] = NS(velocity=velocity, position=position, some=some, limit_move=limit_move, limit_turn=limit_turn)
     return _k[real]
 
 
@@ -114,7 +114,8 @@ class Sim:
         st.freeze()
         for p in parts: p.start(st)
         s.turns = st.arr(np.flatnonzero(st.ji.numpy()).astype(np.int32), wp.int32)            # nodes that can turn: few on a real deck
-        s.count = st.arr(~np.asarray(getattr(st, 'is_mid', np.zeros(st.nn, bool))), st.real)   # relative mass of condensed mid nodes is no real mass
+        mid = np.asarray(getattr(st, 'is_mid', np.zeros(st.nn, bool))); s.moves = st.arr(np.flatnonzero(~mid).astype(np.int32), wp.int32) if mid.any() else None   # condensed mid nodes get their velocity in the solids' scatter
+        s.count = st.arr(~mid, st.real)   # relative mass of condensed mid nodes is no real mass
 
     def step(s):
         st, K, R = s.st, s.K, s.st.real; L = lambda k, a: wp.launch(k, st.nn, a, device=st.device)
@@ -127,8 +128,9 @@ class Sim:
         if st.want_k: s.pick_dt()
         st.dtv = 0.5 * (old + st.dt)              # central difference; the first velocity step is a half step
         for p in s.parts: p.accel(st, st.t, st.dt)
-        L(K.velocity, [st.f, st.mi, st.v, R(st.dtv)])
-        if len(s.turns): wp.launch(K.turn, len(s.turns), [s.turns, st.mo, st.ji, st.w, R(st.dtv)], device=st.device)
+        if s.moves is None: L(K.velocity, [st.f, st.mi, st.v, R(st.dtv)])
+        for at, a in ((s.moves, [st.f, st.mi, st.v]), (s.turns, [st.mo, st.ji, st.w])):
+            if at is not None and len(at): wp.launch(K.some, len(at), [at, *a, R(st.dtv)], device=st.device)
         for p in s.parts: p.scatter(st, st.t, st.dt)
         L(K.position, [st.u, st.uc, st.v, R(st.dt)])
         st.t += st.dt; st.n += 1
