@@ -35,6 +35,10 @@ Different from OpenCourant
   Its stiffness for the time step looks only at the four corners of a TETRA10. A mid node pushed into its element squeezes one Gauss point, the
   true stiffness rises with 1 / J^2 there and nothing notices: the step gets unstable (w^2 dt^2 far above 4, tests/test_solids.py squeeze) and a light
   node can be thrown away. So LAW2 elements also count what each Gauss point has beyond the corners. An element in good shape is not touched. squeeze=0 turns it off.
+  With the average of Icpre 2 nothing resists when one Gauss point of a yielding TETRA10 shrinks while its neighbours grow: its force is
+  pressure x average volume x gradient, and the gradient goes to infinity as the point's own volume goes to zero. Such an element gains energy from nothing
+  and throws its nodes away; OpenCourant does so too (tests/test_apart.py). So a point whose volume is less than 1/2.7 or more than 2.7 times the average
+  goes over to its own volume (all of it from a factor 4.5), which resists. Points closer to the average are computed as before, bit by bit.
 Simplified
   Edges must be straight at the start (checked). /FAIL: only JOHNSON, only on LAW2, no D5; anything else raises. `failure=False` leaves the cards out
   (`ignored_failure` tells if there were any).
@@ -72,6 +76,7 @@ EDGES = np.array([(0, 1), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3)])
 RM = 28.0 / 3.0                                   # relative mass of a mid node against a corner share (FACIROT)
 _NODE = [[0, 4, 6, 7], [4, 1, 5, 8], [6, 5, 2, 9], [7, 8, 9, 3]]      # corner i itself, or the mid node of edge (i, g)
 NPAR = 32
+APART0, APART1 = 1.0, 1.5       # |ln(volume of a Gauss point / average around the corners)| from which the average counts less, and from which it no longer counts
 SQUEEZE = 400.0                                   # most a squeezed Gauss point may count in the stiffness for the time step, times the corners' value
 CAP = 20000                                       # most elements per group that may go on at small strain
 # parameter row of a part, both laws: RHO ... GF; then LAW2 or LAW70; then damping
@@ -436,7 +441,9 @@ def _make(node, real):
                     else:
                         if SHORT: X = X0 + spread(bu, U, g); B = inv(X); dJ = wp.determinant(X) * g0 - R(1.0)
                         else: H = grad(bu, U, g, G); B = G @ inv(I + H); dJ = detm1(H)
-                        dJ = dJ + fac * (dm - dJ)
+                        if fac > R(0.0):                       # see APART0
+                            xr = wp.abs(wp.log(wp.max(R(1.0) + dJ, R(1e-6)) / wp.max(R(1.0) + dm, R(1e-6))))
+                            dJ = dJ + fac * wp.clamp((R(APART1) - xr) / R(APART1 - APART0), R(0.0), R(1.0)) * (dm - dJ)
                 else: E = spread(bu, U, g) @ B - qi; et = vec6(E[0, 0], E[1, 1], E[2, 2], E[0, 1] + E[1, 0], E[1, 2] + E[2, 1], E[2, 0] + E[0, 2])
                 d, w = rates(spread(bv, W, g) @ B, dt, 0); wm += w * R(0.25)
                 if LAW == 2 and o_ > 0:

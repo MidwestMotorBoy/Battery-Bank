@@ -71,3 +71,10 @@ mini drop). OpenCourant moves in the same way when only its rounding changes. Li
 | Ours with OpenCourant's E for the first 0.06 ms (3 runs) | 0.390 to 0.401 |
 
 So no single run of either solver is better than about 0.03 mm there. Compare designs with several runs (`drop.py --runs 3` or more).
+
+## Where this solver leaves OpenCourant on purpose
+Two of nine double precision drops of the flat pack broke off: one point of the port cover or the top holder ran away. The cause is OpenCourant's volume averaging in
+yielding TETRA10 elements (Icpre 2): one Gauss point can shrink to nothing without resistance, and the element then gains energy from nothing. OpenCourant does it too, in a
+small model of a blade crushing a plate edge (`tests/test_apart.py`). Here a point whose volume is more than 2.7 times off the average goes over to its own volume, which
+resists (`APART0`, `APART1` in `solids.py`). 9 of 48 small models ran away before, 0 of 48 do now. In 13 dented models without a runaway the blade leaves with
+the speed of OpenCourant to 0 to 21 mm/s (0 to 13 mm/s without this rule) out of a change of about 3,000 to 6,000 mm/s.
