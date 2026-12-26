@@ -105,6 +105,7 @@ def replay(path, show=3, real=wp.float64):
     """Gives contact.py the motion of OpenCourant. Returns the number of contacts compared and a list of (step, node, interface, error N, largest force N)."""
     ids, x, c = dumped(path); d = deck.read(path); m = len(ids); i = np.argsort(ids); pm = i[np.searchsorted(ids[i], d.nid)]; X, V = (x[:, a:a + 3 * m].reshape(-1, m, 3)[:, pm] for a in (3, 3 + 3 * m)); M = x[:, 3 + 6 * m:][:, pm]
     d.X = X[0].copy(); st = core.State(d.X, real, "cpu"); k = Contact(d, st); st.m_np[:] = M[0]; k.link(st); st.freeze(); k.start(st); q = k.np_; bad = []; seen = set()
+    n = np.sort([t.id for t in (*d.type2, *d.type24)]); c[:, 1] = [k.ids.index(n[int(a) - 1]) + 1 for a in c[:, 1]]      # OpenCourant numbers all interfaces, ties too, in the order of their ids
     key = q.sn.astype(np.int64) * 1000 + q.sk; o = np.argsort(key); a, b = np.searchsorted(c[:, 0], x[:, 0], "left"), np.searchsorted(c[:, 0], x[:, 0], "right"); by = np.argsort(d.nid); nid = np.asarray(d.nid)
     for s in range(len(x)):
         st.u.assign((X[s] - X[0]).astype(st.T.np)); st.v.assign(V[s].astype(st.T.np)); st.m.assign(M[s].astype(st.T.np)); st.f.zero_(); st.want_k = False; k.forces(st, x[s, 0], x[s, 1])

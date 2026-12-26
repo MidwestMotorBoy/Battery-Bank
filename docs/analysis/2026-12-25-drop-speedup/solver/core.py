@@ -54,10 +54,11 @@ def _kernels(real):
         i = wp.tid(); v[i] = v[i] + f[i] * (mi[i] * dt)
 
     @wp.kernel(module="unique")
-    def position(u: wp.array(dtype=vec3), uc: wp.array(dtype=vec3), v: wp.array(dtype=vec3), dt: real):
-        # compensated sum, so 50,000 single-precision steps do not drift; double precision does not need it (uc stays 0)
+    def position(u: wp.array(dtype=vec3), uc: wp.array(dtype=vec3), v: wp.array(dtype=vec3), dt: real, x0: wp.array(dtype=vec3)):
+        # Single precision: a compensated sum, so 50,000 steps do not drift. Double: rounded as a position is, not as a displacement (uc stays 0). OpenCourant
+        # keeps positions, and the foam's E grows out of errors of this size (law70 in solids.py): with smaller ones it grows later and the foam stays damped too long.
         i = wp.tid()
-        if DOUBLE: u[i] = u[i] + v[i] * dt; return
+        if DOUBLE: u[i] = ((x0[i] + u[i]) + v[i] * dt) - x0[i]; return
         y = v[i] * dt - uc[i]; t = u[i] + y; uc[i] = (t - u[i]) - y; u[i] = t
 
     @wp.kernel(module="unique")
@@ -69,8 +70,9 @@ def _kernels(real):
         # hold a free node's own step sqrt(2 m / k) at the target by adding mass (dt2 = (target / cfl)^2, 0: off), then the smallest step of all.
         # Held nodes (1/mass = 0) do not move, so they set no limit. Returns the mass added.
         if mi[i] <= R(0.0) or k[i] <= R(0.0): return R(0.0)
+        # dtnoda.F: such a node gets 1.00001 times the mass it needs, but this step is the target itself.
         a = R(0.0); q = m[i]; need = R(0.5) * k[i] * dt2
-        if need > q: a = need - q; q = need; m[i] = need; mi[i] = R(1.0) / need
+        if need > q: a = need * R(1.00001) - q; m[i] = q + a; mi[i] = R(1.0) / m[i]; q = need
         wp.atomic_min(out, 0, wp.float64(wp.sqrt(R(2.0) * q / k[i]))); return a
 
     @wp.kernel(module="unique")
@@ -133,7 +135,7 @@ class Sim:
     def __init__(s, st, parts, cfl=0.9, dtmin=0.0, dtmax=None, kevery=1, ahead=0):
         """ahead: while added mass holds the step within 0.2 % of dtmin, take exactly dtmin and read the smallest step back only every `ahead` steps.
         The host can then queue steps while the card works, so a busy PC no longer leaves the card idle. 0: read it every step."""
-        s.st, s.parts, s.cfl, s.dtmin, s.dtmax, s.kevery, s.ahead, s.blind, s.fresh = st, parts, cfl, dtmin * 1.00001 ** 0.5, dtmax, kevery, ahead, 0, True      # dtnoda.F adds 1.00001 times the mass that dtmin needs
+        s.st, s.parts, s.cfl, s.dtmin, s.dtmax, s.kevery, s.ahead, s.blind, s.fresh = st, parts, cfl, dtmin, dtmax, kevery, ahead, 0, True
         s.K = _kernels(st.real); s._lim = st.zeros(2, wp.float64); s.log = []       # smallest nodal step / cfl, mass added so far
         for p in parts: p.mass(st)
         for p in parts: p.link(st)
@@ -158,7 +160,7 @@ class Sim:
         for at, a in ((s.moves, [st.f, st.mi, st.v]), (s.turns, [st.mo, st.ji, st.w])):
             if at is not None and len(at): launch(K.some, len(at), [at, *a, R(st.dtv)], st.device)
         for p in s.parts: p.scatter(st, st.t, st.dt)
-        L(K.position, [st.u, st.uc, st.v, R(st.dt)])
+        L(K.position, [st.u, st.uc, st.v, R(st.dt), st.x0])
         st.t += st.dt; st.n += 1
 
     def pick_dt(s):

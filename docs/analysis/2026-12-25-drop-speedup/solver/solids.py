@@ -246,7 +246,9 @@ def _make(node, real):
                 mid = (lo + hi) // 2
                 if tx[mid] < x: lo = mid
                 else: hi = mid
-        return ty[lo] + (ty[hi] - ty[lo]) * ((x - tx[lo]) / (tx[hi] - tx[lo]))
+        # In this form (table_mat_vinterp.F) the rounding error near the start of the curve is that of 1 - a, up to 10,000 times that of the plain slope form.
+        # It matters: E of the foam grows out of this error, see law70. With the smaller error it grew later and the foam was damped for too long.
+        a = (tx[hi] - x) / (tx[hi] - tx[lo]); return a * ty[lo] + (F64(1.0) - a) * ty[hi]
 
     @wp.func
     def cstrain(e: vec6, c: real, m: par_t):
@@ -715,13 +717,13 @@ class Solids(core.Part):
         corner = np.zeros(st.nn, bool); corner[t[:, :4]] = corner[s.t4.ravel()] = corner[s.d.sh4.ravel()] = corner[s.t10[~c10].ravel()] = True
         if corner[s.mid].any(): raise ValueError("a condensed mid node is also a corner of another element")
         s.mrel = np.bincount(inv, np.repeat(s.M10[c10] / 4 * RM, 6)); s.ncond = len(s.mid)
-        s.mark = 1e-9 * s.mrel; st.m_np[s.mid] += s.mark; st.is_mid[s.mid] = True
+        s.mark = 1e-9 * s.mrel; st.m_np[s.mid] += s.mark; st.is_mid[s.mid] = True; st.mid_np = np.zeros(st.nn)
         s.mid_index = np.full(st.nn, -1, np.int32); s.mid_index[s.mid] = np.arange(s.ncond)
 
     def link(s, st):
         if not s.ncond: return
         extra = np.maximum(st.m_np[s.mid] - s.mark, 0); extra[extra < 1e-6 * s.mark] = 0        # mass others put on mid nodes
-        np.add.at(st.m_np, s.ends, 0.5 * extra[:, None]); s.mrel = s.mrel + RM * extra; st.m_np[s.mid] = s.mark
+        np.add.at(st.m_np, s.ends, 0.5 * extra[:, None]); s.mrel = s.mrel + RM * extra; st.m_np[s.mid] = s.mark; st.mid_np[s.mid] = s.mrel
 
     def _straight(s, st):
         """Mid nodes that OpenCourant keeps on their edge: RIGMODIF, RBE2MODIF, BCSMODIF, INT2MODIF and FIXMODIF_ND in dim_s10edg.F."""

@@ -67,7 +67,7 @@ def make(real):
         u: wp.array(dtype=vec3)
         v: wp.array(dtype=vec3)
         m: wp.array(dtype=real)
-        ml: wp.array(dtype=real)            # mass before constraints took it away
+        ml: wp.array(dtype=real)            # mass for the damping of nodes that have none here, see start
         tri: wp.array(dtype=wp.vec3i)       # node, or -1-q for the centre of quad q
         nbr: wp.array(dtype=wp.vec3i)       # triangle across edge 01, 12, 20
         rank: wp.array(dtype=wp.int32)      # place in OpenCourant's list of faces
@@ -931,6 +931,9 @@ class Contact(core.Part):
 
     def start(s, st):
         if not s.on: return
+        # MS at the end of OpenCourant's first step: rigid bodies leave their nodes the mass, kinematic TYPE2 ties take it, and a mid node keeps the relative one even where it is held straight
+        for q in s.d.type2: s.ml_np[s.d.grnod[q.gr]] = 0
+        if hasattr(st, "mid_np"): s.ml_np = np.where(st.is_mid, st.mid_np, s.ml_np)
         s.ml = st.arr(s.ml_np.astype(st.T.np), st.real); s.G = s.geo(st); s.xs, s.xn = (st.arr(np.asarray(a).astype(np.int32), wp.int32) for a in s.tied(st))
 
     # ---- run

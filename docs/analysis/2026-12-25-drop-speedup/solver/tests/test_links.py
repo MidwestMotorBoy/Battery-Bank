@@ -67,7 +67,8 @@ def free():
         h = -.5 * st.dt * w1; Rm = Rm + np.cross(h, Rm.T).T + .5 * np.cross(h, np.cross(h, Rm.T)).T            # back to the middle of the step, where w is known
         L1 = Rm @ rb.J0.numpy()[0] @ Rm.T @ w1; E1 = .5 * w1 @ L1; turns = np.linalg.norm(w0) * T / 2 / np.pi
         print(f" Rbody {tag}: {st.n} steps, {turns:.1f} turns, tensor principal {np.linalg.eigvalsh(J)}")
-        check(f"rbody {tag} slave distances, mm", abs(dd - d0).max(), 1e-10 if real is F8 else 3e-5)
+        # double: positions are rounded like OpenCourant's (core.py, position), about 1e-13 mm per step at 480 mm
+        check(f"rbody {tag} slave distances, mm", abs(dd - d0).max(), 1e-8 if real is F8 else 3e-5)
         check(f"rbody {tag} centre path, mm", np.linalg.norm(st.u.numpy()[0] - V[0] * T), 1e-8 if real is F8 else 2e-2, f"after {np.linalg.norm(V[0] * T):.0f} mm")
         check(f"rbody {tag} angular momentum (relative)", np.linalg.norm(L1 - L0) / np.linalg.norm(L0), 1e-7 if real is F8 else 1e-4)
         check(f"rbody {tag} spin energy (relative)", abs(E1 / E0 - 1), 1e-6 if real is F8 else 1e-4)
