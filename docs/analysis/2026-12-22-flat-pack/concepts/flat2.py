@@ -272,7 +272,7 @@ def vgrille(t=1.,bw=.8,p=2.4):
     b=csU(*[rect(-20,20,i*p-bw/2,i*p+bw/2).rotate(a) for i in range(-4,5) for a in(45,-45)]).translate(VENT); return pz(b^circ(*VENT,VPR+.2),FL0-3,FL0-3+t)
 def cup2():
     m=U(pz(fsh,FL0,ZR),rim(ZR),ears(ZL)-pz(cav.offset(LAND+.05,R_),ZR,ZL+1))-pz(cav,FL1,ZR+2)
-    return U(U(m,panel()[0])-panel()[1]-pockets(),ribs())-liproot(cav)-fpil(ZL-PIL,ZL+1,.85)-vhole()-notch()
+    return U(U(m,panel()[0])-panel()[1]-pockets(),ribs())-liproot(cav)-inbevel()-fpil(ZL-PIL,ZL+1,.85)-vhole()-notch()
 PADP=.8                  # print the pad under the cells this much taller than drawn, so it always holds the core (and the ports) up against the lid
 # ---- lid: rigid plate with a stiff edge, soft port lip flush with its inner face, seat for the port guard
 LAP=1.45; LIPT,PORT_I,OPX=.6,.10,(S.USB_RING_W/2+1.4,S.USB_RING_H/2+1.4)
@@ -375,7 +375,10 @@ def lips2_bent(seal=None): return socklips() if (seal or PSEAL)=='oring' else U(
 LIPH=2.1; FOOT=.25       # free height. The lid sits 1.2 above the rim, so the lips can follow it 0.9 mm up (was 0.65 at 1.85). They bend instead of squashing, so the force hardly changes (rimbend.py: 0.061 N/mm, was 0.053)
 LIP0,LPIT=.25,1.4                       # first lip's foot, pitch of the two lips
 def liproot(cv,g=0.):   # one keyed root for both lips, wider at the bottom, so the soft part is held even if the bond is poor
-    b=LIP0+LPIT+.4; return U(pz(cv.offset(b+.95+g,R_)-cv.offset(.85-g,R_),ZR-.6,ZR+.01),pz(cv.offset(b+1.15+g,R_)-cv.offset(.65-g,R_),ZR-1.2-g,ZR-.6))
+    b=LIP0+LPIT+.4; i=cv.offset(.65-g,R_); i=i if cv is not cav else csU(i,cv.offset(.85-g,R_)-rect(-99,99,-INY,INY))      # no undercut on the inside at the two ends: the wall there is only 0.65 mm thick otherwise
+    return U(pz(cv.offset(b+.95+g,R_)-cv.offset(.85-g,R_),ZR-.6,ZR+.01),pz(cv.offset(b+1.15+g,R_)-i,ZR-1.2-g,ZR-.6))
+INY,INB,INH=36.,.25,2.     # at both ends the inside of the rim leans back by 0.25 mm over its top 2 mm. In a corner drop the end cell swung into this thin wall and broke it through (873ebf4); now it lands on the thick part below
+def inbevel(n=8): return U(*[pz(cav.offset(INB*(k+1)/n,R_)-cav-rect(-99,99,-INY,INY),ZR-INH*(1-k/n),ZR-INH*(1-(k+1)/n)+.002) for k in range(n)])
 def rimlip(bent=True,cv=None,n=18):     # two parallel lips that lean outward; free height LIPH, squeezed to 1.2 by the ears
     cv=cav if cv is None else cv; H=ZL-ZR if bent else LIPH; run=1.5 if bent else 1.25; o=[pz(cv.offset(LIP0+LPIT+.4+.95,R_)-cv.offset(LIP0,R_),ZR,ZR+FOOT)]
     for k in(0,1):
