@@ -20,6 +20,7 @@ HISTORY, and what the solver has to put into its record() dict (floats or 1-D ar
   contact_n    3 x interfaces  the normal part alone                                                               tracing
   spring_f     3 x springs     force in each spring, positive when node 2 has moved to + relative to node 1        tracing
   watch_u      3 x nodes       displacement of the nodes `watch` (constant list, see watch_nodes)                 lid opening, tracing
+  cell_gap     pairs           smallest gap of every two neighbouring cells, order of `cell_pairs` (CellGap)       cell gap
   board_eps    2 x shells      largest |principal| strain on the upper, then the lower face of each board shell   board strain, ceramics
   E_kin, E_int 1               energies, N mm                                                                     tracing
 t, added, floor_p, part_v, contact_p, spring_f, E_*: every 1 us, as the real decks do (/TFILE). watch_u and board_eps: every 10 us (/ANIM/DT);
@@ -38,6 +39,7 @@ drop-benchmark-plan.md, the rest is chosen here and marked (*).
                 or, if there is none, of the shells that touch it (*)
   lid opening   growth of the distance between cup rim and lid along the rim's normal, at every rim node that starts within GAP of the lid (*);
                 peak, and 99th percentile over the rim nodes at each time, largest over time
+  cell gap      least distance between the corner nodes of one cell and the faces of its neighbour, over all pairs and frames; 0 or a little below: they touch (*)
   end speed     mean velocity of all parts along the drop direction at the end, positive = away from the floor
 """
 import os, re, struct, sys, glob
@@ -156,14 +158,16 @@ def oc_history(d, folder, root=None, watch=None, board=71, frames=True):
     if "floor_p" not in h: raise ValueError("no /TH/RWALL in the run")
     A = sorted((x for x in glob.glob(os.path.join(folder, root + "A*")) if re.search(r"A\d+$", x)), key=lambda x: int(re.search(r"A(\d+)$", x).group(1))) if frames else []
     if A:
-        watch = watch_nodes(d) if watch is None else np.asarray(watch); T, U, S = [], [], []; mp = None
+        watch = watch_nodes(d) if watch is None else np.asarray(watch); T, U, S, Q = [], [], [], []; mp = None; gap = CellGap(d)
         for a in A:
             try: r = read_anim(a)
             except EOFError: break
-            if mp is None: o = np.argsort(r.nid); mp = o[np.searchsorted(r.nid, d.nid[watch], sorter=o)]; b = np.flatnonzero(r.shell.part == board); eid = r.shell.id[b]
+            if mp is None: o = np.argsort(r.nid); mp = o[np.searchsorted(r.nid, d.nid[watch], sorter=o)]; b = np.flatnonzero(r.shell.part == board); eid = r.shell.id[b]; gp = o[np.searchsorted(r.nid, d.nid[gap.nodes], sorter=o)]
             T.append(r.t); U.append(r.x[mp] - d.X[watch])
+            if gap.pairs: Q.append(gap(r.x[gp]))
             if len(b): S.append(np.stack([principal(r.shell.tens[next(k for k in r.shell.tens if w in k)][b]) for w in ("upper", "lower")]))
         T = np.array(T); h["watch"] = watch; h["watch_u"] = np.array(U); h["watch_u@t"] = T
+        if Q: h["cell_gap"] = np.array(Q); h["cell_gap@t"] = T; h["cell_pairs"] = np.array(gap.pairs)
         if S:
             so = np.argsort(eid); want = d.sh4_id[d.sh4_part == board]; k = so[np.searchsorted(eid, want, sorter=so)]; assert (eid[k] == want).all()
             h["board_eps"] = np.array(S)[:, :, k]; h["board_eps@t"] = T
@@ -268,6 +272,46 @@ def part_weights(d, parts=None):
     return np.concatenate(N), np.concatenate(C), np.concatenate(W), np.array(ids), np.array(M)
 
 
+CELLS = (21, 22, 23, 24)
+
+
+def tri_distance(p, a, b, c):
+    """Distance of points to triangles, both (n, 3); negative when the point lies right behind the face (normal: a b c counter-clockwise)."""
+    ab, ac, ap = b - a, c - a, p - a; dot = lambda x, y: np.einsum("...i,...i->...", x, y); n = np.cross(ab, ac)
+    def edge(u, v): e = v - u; t = np.clip(dot(p - u, e) / dot(e, e), 0, 1); return u + t[..., None] * e
+    w = np.stack([edge(a, b), edge(b, c), edge(c, a)]); L = ((p - w) ** 2).sum(-1); q = np.take_along_axis(w, L.argmin(0)[None, ..., None], 0)[0]
+    nn = dot(n, n); h = dot(ap, n); f = p - (h / nn)[..., None] * n; inside = (dot(np.cross(ab, f - a), n) >= 0) & (dot(np.cross(c - b, f - b), n) >= 0) & (dot(np.cross(a - c, f - c), n) >= 0)
+    r = np.where(inside, abs(h) / np.sqrt(nn), np.linalg.norm(p - q, axis=-1)); return np.where(inside & (h < 0), -r, r)
+
+
+class CellGap:
+    """Smallest gap between every two cells, from the moved positions x of `nodes`: gap(x) -> mm per pair, at most a little below 0 when they touch.
+    Corner nodes of one cell against the faces of the other, both ways, only where they face each other: within `reach` more than the gap at the start."""
+
+    def __init__(s, d, cells=CELLS, reach=1.5):
+        import deck, itertools
+        from scipy.spatial import cKDTree
+        cells = [c for c in cells if c in d.parts]; F = {c: deck.outer_faces(d, [c]).tri for c in cells}; N = {c: np.unique(F[c]) for c in cells}; T = {c: cKDTree(d.X[N[c]]) for c in cells}; s.pairs, s.sides, use = [], [], []
+        for a, b in itertools.combinations(cells, 2):
+            q = [T[y].query(d.X[N[x]])[0] for x, y in ((a, b), (b, a))]; lim = min(q[0].min(), q[1].min()) + reach
+            if lim > 6: continue                                              # opposite cells, never close
+            near = [N[x][k <= lim] for x, k in zip((a, b), q)]; s.pairs.append((a, b)); s.sides.append([(near[i], F[c][np.isin(F[c], near[1 - i]).any(1)]) for i, c in ((0, b), (1, a))])
+            use += [x.ravel() for q in s.sides[-1] for x in q]
+        s.nodes = np.unique(np.concatenate(use)).astype(int) if use else np.zeros(0, int); s.sides = [[(np.searchsorted(s.nodes, n), np.searchsorted(s.nodes, t)) for n, t in q] for q in s.sides]
+
+    def __call__(s, x):
+        from scipy.spatial import cKDTree
+        x = np.asarray(x, float); out = []
+        for q in s.sides:
+            g = []
+            for n, t in q:
+                T = x[t]; k = cKDTree(T.mean(1)).query(x[n])[1]; k0 = tri_distance(x[n], *T[k].transpose(1, 0, 2)); e = np.linalg.norm(T - T.mean(1)[:, None], axis=2).max()
+                m = np.flatnonzero(k0 <= k0.min() + 2 * e); K = cKDTree(T.mean(1)).query(x[n[m]], min(12, len(T)))[1].reshape(len(m), -1)      # the nodes that can be nearest, against the faces around them
+                D = tri_distance(np.repeat(x[n[m]][:, None], K.shape[1], 1), *T[K].transpose(2, 0, 1, 3)); j = abs(D).argmin(1); g.append(D[np.arange(len(m)), j].min())
+            out.append(min(g))
+        return np.array(out)
+
+
 def watch_nodes(d, extra=(), **kw):
     """Every node whose displacement the figures need: the seal pairs, plus `extra`."""
     s = seal_pairs(d, **kw); return np.unique(np.concatenate([np.asarray(extra, int)] + ([s.node, s.tri.ravel()] if s else []))).astype(int)
@@ -341,7 +385,7 @@ def curve_distance(t1, y1, t2, y2, n=2000):
     return 0.0 if e == 0 else float(100 * np.sqrt(e / r)) if r else float("inf")
 
 
-def figures(h, d, caps=None, points=None, cells=(21, 22, 23, 24), board=71, pairs=None, fc=FC, probes=()):
+def figures(h, d, caps=None, points=None, cells=CELLS, board=71, pairs=None, fc=FC, probes=()):
     """Every figure of one history: NS(values {name: (number, unit, limit class)}, curves {name: (t, y)}).
     probes: deck node ids whose displacement is compared too; OpenCourant's come from /TH/NODE, ours from `watch_u`."""
     n = drop_dir(d); V, C = {}, {}; t = h["t"]; pid = list(h["part_ids"]); m = h["part_m"]
@@ -362,6 +406,7 @@ def figures(h, d, caps=None, points=None, cells=(21, 22, 23, 24), board=71, pair
     if pairs is not None and "watch_u" in h:
         T = times(h, "watch_u"); o = lid_opening(h["watch_u"], d.X, h["watch"], pairs); V["lid opening, most"] = (float(o.max()), "mm", "lid opening"); V["lid opening, worst 1 %"] = (float(np.percentile(o, 99, axis=1).max()), "mm", "lid opening")
         C["lid opening, most"] = (T, o.max(1))
+    if "cell_gap" in h: q = h["cell_gap"].min(1); V["cell gap, least"] = (float(q.min()), "mm", None); C["cell gap, least"] = (times(h, "cell_gap"), q)
     w = np.einsum("tpk,p,k->t", h["part_v"], m, n) / m.sum(); V["end speed"] = (float(w[-1]) / 1e3, "m/s", None); C["mean speed"] = (t, w / 1e3)
     V["added mass"] = (float(h["added"][-1]) * 100, "%", None); V["end time"] = (float(t[-1]) * 1e3, "ms", None)
     # whole histories, for tracing: one curve per part, contact and spring

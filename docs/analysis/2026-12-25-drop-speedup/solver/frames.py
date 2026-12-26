@@ -9,8 +9,8 @@
 Same as OpenCourant's: the byte layout, names, part titles, units, the ids of nodes and elements.
 Different, and allowed by the format: nodes and elements stand in the order of the deck (OpenCourant's own order changes with the number of processors, so
 readers have to go by the ids anyway); the lines it draws for rigid bodies and the tree of subsets are left out; the floor is drawn as big as the pack is long.
-Stress and plastic strain are those of the step before (0.1 us). Time history values we do not have are NaN: tie forces (/INTER/TYPE2), screw moments and
-rotations, the global energies of OpenCourant that we do not split the same way. `HISTORY` below lists what is filled.
+Stress and plastic strain are those of the step before (0.1 us). Time history values we do not have are NaN, which th_to_csv
+prints as inf: impulses of ties (/INTER/TYPE2) and rotations of screws. `HISTORY` below lists what is filled.
 
 Speed: the card packs a frame into one block, already in the file's byte order; it is copied out once, and a thread writes the file while the next
 steps run. If the disk is slower than the drop, the run waits (`waited`, printed at the end) instead of piling up memory."""
@@ -22,7 +22,7 @@ import core
 BUFFERS = 3
 HISTORY = {"global": "ie ke px py pz mass dt re wext spring contact hourglass e_contact f_contact d_contact plastic added_mass added_pct",
            "PART": "IE KE XMOM YMOM ZMOM MASS HE(0) ERODED(0) HEAT(0)", "INTER": "FNX FNY FNZ FTX FTY FTZ (impulses)", "RWALL": "FNX FNY FNZ FTX FTY FTZ (impulses)",
-           "SPRING": "FX FY FZ", "NODE": "DX DY DZ VX VY VZ"}
+           "SPRING": "OFF FX FY FZ MX MY MZ LX LY LZ", "NODE": "DX DY DZ VX VY VZ"}
 VARS = {"PART": "IE KE XMOM YMOM ZMOM MASS HE TURBKE XCG YCG ZCG XXMOM YYMOM ZZMOM IXX IYY IZZ IXY IYZ IZX RIE KERB RKERB RKE ERODED UNUSED UNUSED HEAT VX VY VZ PW".split(),
         "SPRING": "OFF FX FY FZ MX MY MZ LX LY LZ RX RY RZ IE".split(), "RWALL": "FNX FNY FNZ FTX FTY FTZ".split(),
         "INTER": "FNX FNY FNZ FTX FTY FTZ SFW |FNX| |FNY| |FNZ| ||FN|| |FX| |FY| |FZ| ||F||".split(), "NODE": "DX DY DZ VX VY VZ AX AY AZ VRX VRY VRZ ARX ARY ARZ X Y Z".split()}
@@ -179,7 +179,7 @@ class Frames:
     def say(s, r, e):
         """One line of the listing per progress line of the run."""
         if s.lines % 20 == 0: s.list.write("   CYCLE    TIME      TIME-STEP  ELEMENT          ERROR  I-ENERGY    K-ENERGY T  K-ENERGY R  EXT-WORK     MAS.ERR     TOTAL MASS  MASS ADDED\n")
-        m0 = s.st.mass0; s.lines += 1; rot, w, i = r.get("E_rot", 0.0), e.get("loads", 0.0), r["E_int"]; k = r["E_kin"] - rot; s.k0 = getattr(s, "k0", k + rot + i); err = 100 * ((k + rot + i) / (s.k0 + w) - 1)
+        m0 = s.st.mass0; s.lines += 1; rot, w, i = r.get("E_rot", 0.0), e.get("cload_loads", 0.0) - e.get("floor_floor_normal", 0.0) - e.get("floor_floor_friction", 0.0), sum(s.hist.inner().values()); k = r["E_kin"] - rot; s.k0 = getattr(s, "k0", k + rot + i); err = 100 * ((k + rot + i) / (s.k0 + w) - 1)
         s.list.write(f"{s.st.n:8d}  {s.st.t:.4E}  {s.st.dt:.4E} NODE           0{err:6.1f}%  {i:.4g}       {k:.4g}       {rot:.4g}       {w:.4g}      {r['added']:.4E}  {m0 * (1 + r['added']):.4E}  {m0 * r['added']:.4E}\n"); s.list.flush()
 
     def close(s, ended="normal"):
@@ -264,17 +264,24 @@ class _History:
         s.nw = st.arr(np.array([ix[i] for i in n] or [0], np.int32), wp.int32); s.nu, s.nv = st.zeros(len(s.nw), st.T.vec3), st.zeros(len(s.nw), st.T.vec3)
         s.ke = st.zeros(len(drop.part_ids), wp.float64); s.tot = st.zeros(1, wp.vec4d)
 
+    def inner(s):
+        """Internal energy of every part as OpenCourant counts it: with the bulk viscosity, and with the damping only for LAW70."""
+        q = s.drop.solids; o = {}
+        if not q.empty: e = q._en(); o = {int(p): float(e[i, 0] + e[i, 2] + (e[i, 3] if q.law[i] == 70 else 0)) for i, p in enumerate(q.pids)}
+        q = s.drop.shells
+        if q.n: e = q.en.numpy().sum(1); o.update({int(p): float(e[q.part == p].sum()) for p in q.ids})
+        return o
+
     def add(s, r):
         d, st = s.drop.d, s.drop.st; L = lambda k, n, a: wp.launch(k, n, a, device=st.device); nan = np.nan; e = dict(zip(s.drop.E_names, r["E_parts"])); m0 = st.mass0
         s.tot.zero_(); L(s.K.total, st.nn, [st.m, st.v, s.drop.skip, s.tot]); P = s.tot.numpy()[0]
         cn = {k: e.get("contact_" + k, 0.0) for k in ("contact", "contact_friction", "contact_damping")}; c = sum(cn.values()); rot = r.get("E_rot", 0.0)
-        ie = r["E_int"] + e.get("solids_viscous", 0.0) + e.get("shells_hourglass", 0.0)
-        glob = [ie, r["E_kin"] - rot, *P[:3], m0 * (1 + r["added"]), r["dt"], rot, e.get("cload_loads", 0.0), e.get("springs_springs", e.get("part_springs", 0.0)), c, 0.0, cn["contact"], cn["contact_friction"], cn["contact_damping"],
-                e.get("solids_plastic_part_of_internal", nan), m0 * r["added"], 100 * r["added"], 0, 0, 0, 0, ie + r["E_kin"] + c - e.get("cload_loads", 0.0)]
+        ie = sum(s.inner().values()); w = e.get("cload_loads", 0.0) - e.get("floor_floor_normal", 0.0) - e.get("floor_floor_friction", 0.0)
+        glob = [ie, r["E_kin"] - rot, *P[:3], m0 * (1 + r["added"]), r["dt"], rot, w, e.get("springs_springs", e.get("part_springs", 0.0)), c, 0.0, cn["contact"], cn["contact_friction"], cn["contact_damping"],
+                e.get("solids_plastic_part_of_internal", nan), m0 * r["added"], 100 * r["added"], 0, 0, 0, 0, ie + r["E_kin"] + c - w]
         row = [np.array(glob)]
         if s.pv:
-            s.ke.zero_(); L(s.K.part_ke, len(s.drop.pw[0]), [*s.drop.pw, st.v, s.ke]); ke = s.ke.numpy(); ie = s.drop.solids.strain_energy_by_part()
-            if s.drop.shells.n: q = s.drop.shells.en.numpy().sum(1); ie.update({int(p): float(q[s.drop.shells.part == p].sum()) for p in s.drop.shells.ids})
+            s.ke.zero_(); L(s.K.part_ke, len(s.drop.pw[0]), [*s.drop.pw, st.v, s.ke]); ke = s.ke.numpy(); ie = s.inner()
             v = r["part_v"].reshape(-1, 3); X = []
             for p, pv in s.pv:
                 i = s.col.get(p); f = {}
@@ -289,8 +296,8 @@ class _History:
                     if i in ids: k = ids.index(i); A[j, 1:4] = N[k]; A[j, 4:7] = F[k] - N[k]
             elif q.kind == "RWALL" and "floor_n" in r: A[:, 1:4] = r["floor_n"]; A[:, 4:7] = -r["floor_p"] - r["floor_n"]
             elif q.kind == "SPRING" and "spring_f" in r:
-                ids = [int(x.id) for x in d.springs]; F = r["spring_f"].reshape(-1, 3)
-                for j, (i, _) in enumerate(q.items): A[j, 2:5] = F[ids.index(i)]; A[j, 1] = 1
+                ids = [int(x.id) for x in d.springs]; F, M, D = (r[k].reshape(-1, 3) for k in ("spring_f", "spring_m", "spring_d"))
+                for j, (i, _) in enumerate(q.items): k = ids.index(i); A[j, 1] = 1; A[j, 2:5], A[j, 5:8], A[j, 8:11] = F[k], M[k], D[k]
             elif q.kind == "NODE":
                 L(s.drop.K.pick, len(s.nw), [s.nw, st.u, s.nu]); L(s.drop.K.pick, len(s.nw), [s.nw, st.v, s.nv]); k = [s.nodes[i] for i, _ in q.items]; A[:, 1:4] = s.nu.numpy()[k]; A[:, 4:7] = s.nv.numpy()[k]
                 if max(q.vars) >= 16: A[:, 16:19] = st.X[s.nw.numpy()[k]] + A[:, 1:4]

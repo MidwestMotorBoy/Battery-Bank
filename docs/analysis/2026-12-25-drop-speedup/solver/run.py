@@ -62,6 +62,7 @@ class Drop:
         s.K = _kernels(real); A = st.arr
         n, c, w, s.part_ids, s.part_m = report.part_weights(d); s.pw = [A(n.astype(np.int32), wp.int32), A(c.astype(np.int32), wp.int32), A(w, wp.float64)]
         s.pv = st.zeros(len(s.part_ids), wp.vec3d); s.watch = report.watch_nodes(d, extra=probes)
+        s.gap = report.CellGap(d); s.gn, s.gu = A(s.gap.nodes.astype(np.int32), wp.int32), st.zeros(max(len(s.gap.nodes), 1), st.T.vec3)
         s.wn = A(s.watch.astype(np.int32), wp.int32); s.wu = st.zeros(len(s.watch), st.T.vec3); s.e, s.er = st.zeros(1, wp.float64), st.zeros(1, wp.float64); s.fast = st.zeros(1, wp.float64); s.vmax = max([float(np.linalg.norm(q.v)) for q in d.inivel], default=0.0)
         s.frames = None; s.ended = "running"; s.skip = A(np.asarray(getattr(st, "is_mid", np.zeros(st.nn, bool))).astype(np.uint8), wp.uint8); s.log = []
 
@@ -77,12 +78,13 @@ class Drop:
         r = {"t": st.t, "added": st.added / st.mass0, "part_v": s.pv.numpy().ravel().copy(), "dt": st.dt, "steps": st.n}
         if s.d.rwall: f = s.floor.record(st, st.t); r["floor_n"] = f["floor_impulse"].copy(); r["floor_p"] = -(f["floor_impulse"] + f["floor_impulse_t"])
         if s.d.type24: c = s.contact.record(st, st.t); r["contact_n"] = np.concatenate([c[f"PN{i}"] for i in s.contact.ids]); r["contact_p"] = r["contact_n"] + np.concatenate([c[f"PF{i}"] for i in s.contact.ids])
-        if s.d.springs: r["spring_f"] = s.springs.record(st, st.t)["spring_f"].copy()
+        if s.d.springs: r.update({k: v.copy() for k, v in s.springs.record(st, st.t).items()})
         E = {}
         for p in s.sim.parts: E.update({f"{p.name}_{k}": v for k, v in p.energy(st).items()})
         k, r["E_rot"] = s.kinetic(); r["E_kin"] = k + r["E_rot"]; r["E_parts"] = np.array(list(E.values())); s.E_names = list(E); r["E_int"] = sum(v for k, v in E.items() if k.endswith("_internal") or k.endswith("_springs"))
         if slow:
             if len(s.watch): wp.launch(s.K.pick, len(s.watch), [s.wn, st.u, s.wu], device=st.device); r["watch_u"] = s.wu.numpy().ravel().copy()
+            if s.gap.pairs: wp.launch(s.K.pick, len(s.gn), [s.gn, st.u, s.gu], device=st.device); r["cell_gap"] = s.gap(st.X[s.gap.nodes] + s.gu.numpy())
             if s.shells.n:
                 q = s.shells.surface_strain(); k = q.part == s.board
                 if k.any(): r["board_eps"] = np.concatenate([np.abs(q.prin_upper[k]).max(1), np.abs(q.prin_lower[k]).max(1)])
@@ -122,7 +124,7 @@ class Drop:
         return s.log
 
     def save(s, path):
-        report.save_log(path, s.log, part_ids=s.part_ids, part_m=s.part_m, ended=np.array(s.ended), contact_ids=np.array(getattr(s.contact, "ids", [])), spring_ids=np.array([q.id for q in s.d.springs]), watch=s.watch, E_names=np.array(getattr(s, "E_names", [])))
+        report.save_log(path, s.log, part_ids=s.part_ids, part_m=s.part_m, ended=np.array(s.ended), contact_ids=np.array(getattr(s.contact, "ids", [])), spring_ids=np.array([q.id for q in s.d.springs]), watch=s.watch, cell_pairs=np.array(s.gap.pairs), E_names=np.array(getattr(s, "E_names", [])))
 
     def profile(s, n):
         """Time of each part's hooks over n steps, with the device brought to rest after each call (so the sum is an upper bound)."""
