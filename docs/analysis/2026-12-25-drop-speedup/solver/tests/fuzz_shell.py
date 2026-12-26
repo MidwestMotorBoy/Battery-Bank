@@ -5,7 +5,8 @@
     python tests/fuzz_shell.py 0 40 --plain  without contact: the plate and the body alone
     python tests/fuzz_shell.py 0 40 --replay contact.py on OpenCourant's own motion, every contact of every step compared (see fuzz_contact.py, whose build comes first)
 A case is drawn from its number: a block (TETRA4 or TETRA10, hard or soft) on a plate (skewed, warped, bent, thick or thin), see KINDS;
-band, bandhit: with a thin shell tube round the edge like the board's.
+band, bandhit: with a thin shell tube round the edge like the board's. By name only: ribbon, lip: a thin strip that shares the nodes of the plate's edge
+(python tests/fuzz_shell.py 0 40 ribbon --replay).
 OpenCourant also runs with all nodes moved by up to 1e-7 mm; what that changes is its own scatter. The figures are rms differences over the run in
 per cent of OpenCourant's rms: impulse of the block (J), displacement (u) and speed (v) of all plate nodes. A case agrees when each of them is
 below 0.5 % or below 3 times the scatter."""
@@ -46,15 +47,15 @@ def make(c, name="case", nudge=0.0, every=1e-10):          # every step is writt
     P[:, 2] += c.warp * q[:, 2] + c.bend * np.sin(np.pi * X[:, 0] / L) * np.cos(np.pi * (X[:, 1] / L - 0.3))
     s = c.size; quad = c.quad; B, C = T.box(s, c.m, (-s[0] / 2, -s[1] / 2, 0), quad); v = c.v.copy(); tl = np.zeros(2) if c.kind == "rest" else c.tilt * [c.kind != "beside" or c.low, 1]
     wall = B[:, 1] < 1e-9 - s[1] / 2; B = T.tilt(*tl, np.array([0, 0, s[2] / 2]))(B); mid = np.array([4.0, 4.0]) + c.at
-    if c.kind in ("edge", "beside", "band"): mid[1] = L + 0.4 * s[1] * c.at[1]
+    if c.kind in ("edge", "beside", "band", "lip"): mid[1] = L + 0.4 * s[1] * c.at[1]
     if c.kind == "corner": mid = L + 0.4 * s[:2] * c.at
     B[:, :2] += mid; side = B[wall]; under = lambda: (B[:, 0] > -0.1) & (B[:, 0] < L + 0.1) & (B[:, 1] > -0.1) & (B[:, 1] < L + 0.1)
     if c.kind == "beside":                                    # from beside the edge: half of them just too low (nothing may catch them), the others come down onto the plate once they are over it
         B[:, 1] += L + c.gap - B[:, 1].min(); v[1] = -abs(v[1]) - 500; i = B[:, 2].argmin(); v[2] *= 0.2 if c.low else 1
         B[:, 2] += h + height(P, B[[i], 0], np.array([L]))[0] - B[i, 2] + (-r.uniform(0.02, 0.3) * min(h, 0.5) if c.low else 0.002 + v[2] / v[1] * (c.gap + 0.02))
-    elif c.kind in ("edgehit", "bandhit"):                    # the gap is measured where the block's side passes the plate's edge
+    elif c.kind in ("edgehit", "bandhit", "ribbon"):                    # the gap is measured where the block's side passes the plate's edge
         a = side - side.mean(0); B[:, 2] += c.at[0] - s[2] / 2; z = -c.at[0] + s[2] / 2 - side[:, 2].mean() + P[P[:, 1] > L - 1e-9, 2].mean(); k = np.linalg.lstsq(a[:, [0, 2]], a[:, 1], rcond=None)[0]
-        B[:, 1] += L + c.gap - side[:, 1].mean() + (abs(k[0]) * s[0] / 2 - k[1] * z) + 0.03 * (c.kind == "bandhit"); v[1] = -abs(v[1]) - 500; v[2] *= 0.3
+        B[:, 1] += L + c.gap - side[:, 1].mean() + (abs(k[0]) * s[0] / 2 - k[1] * z) + 0.03 * (c.kind != "edgehit"); v[1] = -abs(v[1]) - 500; v[2] *= 0.3
     elif c.kind == "rest":
         low = B[:, 2] < 1e-9; B[:, 2] += h; B[low, 2] = h + height(P, B[low, 0], B[low, 1]) * (c.warp + abs(c.bend) > 0) + c.noise * r.uniform(-1, 1, low.sum()) - c.deep; v *= 0.3
         if quad:
@@ -64,13 +65,17 @@ def make(c, name="case", nudge=0.0, every=1e-10):          # every step is writt
     if c.kind in ("band", "bandhit"):                        # thin shell tube round the plate's edge at y = L, four nodes on every edge node, held to it by /RBE2
         e = np.flatnonzero(P[:, 1] > L - 1e-9); m = len(e); k = np.arange(m - 1)[:, None] * 4; i = np.arange(4); j = (i + 1) % 4
         R_ = (P[e][:, None] + np.array([[0, 0, -h + 0.005], [0, 0, h - 0.005], [0, -0.4, h - 0.005], [0, -0.4, -h + 0.005]])).reshape(-1, 3); bands = [(R_, np.stack([k + i, k + j, k + 4 + j, k + 4 + i], 2).reshape(-1, 4), e)]
+    rbe = bool(bands)
+    if c.kind in ("ribbon", "lip"):                          # 0.02 mm strip whose first row of nodes ARE the plate's edge nodes: standing across the edge, or going on in the plane
+        e = np.flatnonzero(P[:, 1] > L - 1e-9); m = len(e); far = [[0, 0, 0.8], [0, 0, -0.8]] if c.kind == "ribbon" else [[0, 0.5, 0]]; R_ = np.concatenate([P[e] + z for z in far]); i = np.arange(m - 1); own = e - len(P)
+        bands = [(R_, np.concatenate([np.stack([own[i], own[i + 1], k * m + i + 1, k * m + i], 1)[:, :: 1 - 2 * k] for k in range(len(far))]), e)]
     if c.back:
         bands = [(R_ * [1, 1, -1], q[:, ::-1], e) for R_, q, e in bands]; P = P * [1, 1, -1]; B = B * [1, 1, -1]; v[2] *= -1; C = C[:, [0, 2, 1, 3, 6, 5, 4, 7, 9, 8] if quad else [0, 2, 1, 3]]
     if nudge: z = np.random.default_rng(99); P = P + z.uniform(-nudge, nudge, P.shape); B = B + z.uniform(-nudge, nudge, B.shape)
     k = 2 + len(bands); pair = [((k, i) if c.swap else (i, k)) + (c.mu,) for i in range(1, k)]
     p = T.write(name, [dict(X=P, T=Q, E=20000.0, nu=0.2, rho=2e-9, thick=c.thick, held=held), *(dict(X=X, T=q, E=2000.0, nu=0.3, rho=1e-10, thick=0.02) for X, q, _ in bands), dict(X=B, T=C, E=c.E, nu=0.45 if c.E < 100 else 0.39, rho=1.2e-9, v=v)], pair, c.tend, every, dtmin=3e-7 if c.fixed else 1e-9)
     t = open(p).read(); n = len(P) + sum(len(b[0]) for b in bands)
-    for q, a in enumerate(bands[0][2] if bands else ()):
+    for q, a in enumerate(bands[0][2] if rbe else ()):
         ids = "".join(f"{len(P) + 4 * q + i:10d}" for i in range(1, 5)); t = t.replace("/END\n", f"/GRNOD/NODE/{1000 + q}\ne\n{ids}\n/RBE2/{q + 1}\ne\n{a + 1:10d}   111 111{0:10d}{1000 + q:10d}\n/END\n")
     t = t.replace("/END\n", "/TH/NODE/3\nplate\nDX        DY        DZ        VX        VY        VZ\n" + "".join(f"{i:10d}{0:10d}n{i}\n" for i in range(1, n + 1)) + "/END\n")
     if not c.contact: i = t.index("/INTER/"); j = t.index("/TH/INTER"); k = t.index("/TH/PART"); t = t[:i] + t[k:]
