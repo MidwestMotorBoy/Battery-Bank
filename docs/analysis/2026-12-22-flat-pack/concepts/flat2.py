@@ -168,6 +168,7 @@ def webs_b():                    # sloped webs under the bottom plate where the 
         o+=[MF.batch_hull([box(18.6,XB-1.4,*Y(15.8,17.4),zp-.02,zp+.1),box(18.6,XB-1.4,*Y(17.2,17.4),zp-1.5,zp)]),
             MF.batch_hull([box(18.6,21.4,*Y(17.2,19.),zp-.02,zp+.1),box(21.2,21.4,*Y(17.2,19.),zp-2.2,zp)])]
     return U(*o)
+BKA=.4       # air between the holders and the cup's back behind the two middle cells
 def fholder(top):
     zc,s=(Zc1,1) if top else (Zc0,-1); zz=lambda a,b:tuple(sorted((zc+s*a,zc+s*b)))
     win=csU(*[circ(x,y,7.6) for x,y in FC])
@@ -175,7 +176,7 @@ def fholder(top):
     else:
         ch=csU(rect(PR-5.6,PR+5.6,-.5*PI,.5*PI),*[rect(PR-4.1,PR+4.1,*sorted((q*(1.5*PI-5.6),q*(1.5*PI+5.6)))) for q in(-1,1)])
         pass
-    keep=csU(rect(-9,60,-60,60)-cav.offset(-.4,R_),*([] if top else [ribs2(.5),*[rect(20.4,XB-BG+.5,*sorted((q*20.1,q*23))) for q in(-1,1)],*[hull(circ(3.45,s*PI,2.95),circ(.45,s*PI,2.6)) for s in(-1,1)],*[circ(25.7,s*25.6,2.95) for s in(-1,1)],*[rect(3,9.4,s*PI-1.5,s*PI+1.5) for s in(-1,1)]]))      # valley dent; at the bottom also the ribs and room for the thermistor wires
+    keep=csU(rect(-9,60,-60,60)-cav.offset(-.4,R_),rect(-9,9.,-16.5,16.5)-cav.offset(-BKA,R_),*([] if top else [ribs2(.5),*[rect(20.4,XB-BG+.5,*sorted((q*20.1,q*23))) for q in(-1,1)],*[hull(circ(3.45,s*PI,2.95),circ(.45,s*PI,2.6)) for s in(-1,1)],*[circ(25.7,s*25.6,2.95) for s in(-1,1)],*[rect(3,9.4,s*PI-1.5,s*PI+1.5) for s in(-1,1)]]))      # valley dent; at the bottom also the ribs and room for the thermistor wires
     op=csU(win,ch); op=op.offset(1.2,R_).offset(-1.2,R_) if top else op      # no sharp corners where the round and the straight openings meet
     plate=pz(thick(fout-op-keep),*zz(0,LIP+.05 if top else LIP)); skirt=pz(thick(fout-cansC(CLR)-keep),*zz(-7,0)); m=[plate,skirt]
     for sy in(-1,1):
@@ -365,12 +366,14 @@ def seats(cv=None,scr=None,g=0.,z0=None):
         if RIBL: o+=[pz(rect(-20,x+RIBL+g,*sorted((y+q*(HP+.05-g),y+q*(HP+.05+RIBW+g))))^p,z0,ZL+LIDT+RIBH) for q in(-1,1)]
     if REARH: o.append(pz((cv.offset(LAND+g,R_)-cv.offset(LAND-3.2-g,R_))^rect(-20,9,-34-g,34+g),z0,zt+REARH))
     return U(*o) if o else MF()
+EDR,EDY=.3,(18.4,23.)    # the board's top edge touches the lid only above the pad's two soft columns, which push it up; everywhere else the lid is 0.3 mm clear. In the back drop the lid held the ports' end of the board back while its middle flew on
+def edgegap(): return box(XB-.6,XF+.6,-22.2,22.2,ZL-1,ZL+EDR)-U(*[box(XB-2,XF+2,*sorted((q*EDY[0],q*EDY[1])),ZL-2,ZL+1) for q in(-1,1)])
 def lid2(cv=None,scr=None,wires=True,seal=None):
     zt=ZL+LIDT; cv=cav if cv is None else cv; m=pz(lidplan(cv,scr),ZL,zt)
     m=U(m,stiff(cv),seats(cv,scr),keyboss())      # stiff edge, so the lid presses both lips between the screws
     m=U(m,box(GX0-3.0,GX0-.2,-10.5,10.5,zt-.1,ZC+HK+1.2))
     m=m-pz(wide(.15,cv),ZC,zt+9)-box(GX0-.2,GX0+1,-10.6,10.6,zt,zt+9)
-    if wires: m=m-U(*[box(XB-1.2,XF+1.6,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+1.0) for q in(-1,1)],*[box(16.,XB,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+.5) for q in(-1,1)])
+    if wires: m=m-edgegap()-U(*[box(XB-1.2,XF+1.6,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+1.0) for q in(-1,1)],*[box(16.,XB,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+.5) for q in(-1,1)])
     m=m-ohole() if (seal or PSEAL)=='oring' else m-lipcut() if (seal or PSEAL)=='lip' else m-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-groove()-keyring(1.2)
     return m-sockets()-keypocket()-fpil(ZL-1,ZL+9,LFLOAT,scr)-fpil(zt+SEATH,zt+9,HP,rears(scr))-fpil(zt,zt+9,HP,[p for p in(scr or FSCR) if p[0]>=10])
 def lips2(seal=None):    # soft parts printed in the lid: the collars for the snap keys, and on the silicone lid also the lip under the bead
