@@ -383,6 +383,23 @@ def t_glued():
     check("node and face pairs left out", n, 552, 0); check("normal impulse", abs(P[-1]), 2.1331e-5, 0.03, "N s"); check("peak force", np.abs(f).max(), 1.8520, 0.03, "N")
 
 
+class Kick(core.Part):
+    """Throws all nodes with x0 above 0 to a speed at one moment, as a hard blow does to a light part."""
+    at, v = 3e-7, (0.0, 0.0, -40e3)
+    def __init__(s, d, st): s.up = st.X[:, 2] > 4.0 + 1e-9; s.done = False
+    def scatter(s, st, t, dt):
+        if s.done or t < s.at: return
+        v = st.v.numpy(); v[s.up] = s.v; st.v.assign(v); s.done = True
+
+
+def t_blow():
+    """A resting block 0.125 mm above another, just outside the search margin, is thrown at it with 40 m/s between two looks: it must not get in unseen."""
+    m = dict(E=E1, nu=NU, rho=RHO); X1, T1 = box((8, 8, 4), (7, 7, 4)); X2, T2 = box((4, 4, 2), (4, 4, 2), (2.03, 1.97, 4.125))
+    p = write("blow", [dict(X=X1, T=T1, held=np.flatnonzero(X1[:, 2] < 1e-9), **m), dict(X=X2, T=T2, **m)], [(1, 2, 0.2)], 6e-6, 1e-7)
+    r = run(p, wp.float64, extra=(Kick,), dtmax=1e-7)
+    check("normal impulse (reference: a look every step)", abs(r.g("PN1")[-1, 2]), 1.43655e-3, 0.02, "N s"); check("late looks", r.c.late, 0, 0, absolute=True)
+
+
 def t_oc():
     """The same decks on OpenCourant."""
     from shells import Shells
@@ -397,7 +414,7 @@ def t_oc():
     compare("plate", write("oc_plate", [dict(X=X1, T=T1, E=20000.0, nu=0.2, rho=2e-9, thick=1.6, held=rim), dict(X=X2, T=T2, v=(500.0, 0, -3000.0), **steel)], [(1, 2, 0.2)], 8e-5, 1e-7), body=2, extra=(Shells,))
 
 
-CHECKS = dict(block=t_block, slide=t_slide, hertz=t_hertz, plate=t_plate, wall=t_wall, precision=t_precision, rough=t_rough, flush=t_flush, glued=t_glued, speed=t_speed, oc=t_oc)
+CHECKS = dict(block=t_block, slide=t_slide, hertz=t_hertz, plate=t_plate, wall=t_wall, precision=t_precision, rough=t_rough, flush=t_flush, glued=t_glued, blow=t_blow, speed=t_speed, oc=t_oc)
 
 if __name__ == "__main__":
     for n in sys.argv[1:] or [k for k in CHECKS if k != "oc"]:

@@ -621,7 +621,7 @@ class Contact(core.Part):
     name = "contact"
 
     def __init__(s, deck, st, margin=0.12, closest=(), rows=("FN", "FT", "PN", "PT")):
-        s.d, s.on, s.margin, s.want, s.rows = deck, len(deck.type24) > 0, margin, tuple(closest), rows
+        s.d, s.on, s.margin, s.want, s.rows = deck, len(deck.type24) > 0, margin, tuple(closest), rows; s.trust = 10       # OpenCourant looks every step (i24buce_crit)
         if not s.on: return
         for q in deck.type24:
             bad = [n for n in "istf grnd iedge gapmax_s gapmax_m stmin stmax ipen0 ipenmax inacti ifric ifiltr".split() if getattr(q, n)]
@@ -766,7 +766,7 @@ class Contact(core.Part):
         fast = max(2 * m[1], m[2]) + 1e-30                                  # twice the largest relative speed now, at least the largest speed itself
         s.left = (half - m[0]) / fast
         if s.left < max(5 * dt, 0.25 * half / fast): s.search(st); s.left = half / fast
-        s.wait = 40                                                         # nodes can speed up: never trust a look for longer than 40 steps
+        s.wait = s.trust                                                    # nodes can speed up: never trust a look for longer than this many steps
 
     def part_of(s, n):
         d = s.d
