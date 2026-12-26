@@ -3,7 +3,8 @@
     python tests/fuzz_contact.py build            engine that also writes positions, speeds, masses and every contact of every step (needs OpenCourant's build tree)
     python tests/fuzz_contact.py replay 0 100     seeds 0..99: contact.py is given OpenCourant's own motion, step by step, and every node, face, depth and force is compared.
                                                   No chaos can build up, so each difference is a difference of the rules (or a tie that rounding decides)
-    python tests/fuzz_contact.py run 0 20         both solvers run by themselves; the difference next to that of OpenCourant with nodes moved by 1e-9 mm
+    python tests/fuzz_contact.py run 0 20         both solvers run by themselves; the difference next to that of OpenCourant with nodes moved by 1e-9 and 1e-7 mm
+                                                  (always with the fixed step of the drop: left free, the two step lengths differ by 3e-5, and that decides when a contact starts)
 
 Kinds of decks: seat (faces flush up to a given noise), edge (slides off a convex edge), corner (into a concave corner), curved (over a bumpy surface), wall (thin, hit from both sides)."""
 import os, subprocess, sys
@@ -45,7 +46,11 @@ def draw(seed, kind=None, **fix):
     else:
         X2, T2 = top(r.choice([0.0, 0.02])); X3, T3 = tc.box((L2, L2, 1.0), (n(L2, h2), n(L2, h2), n(1.0, h2)), (a[0] + 0.2, a[1] - 0.1, -t1 - 1.0 - r.choice([0.0, 0.02])), bool(s.q2)); third = [(X3, T3, -v * [1, 1, r.uniform(0.3, 1.5)])]
     B = [(X1, T1, np.zeros(3)), (X2, T2, v)] + third; P = tc.tilt(*r.uniform(-60, 60, 2), np.zeros(3)) if s.tilted else (lambda X: X); shift = r.uniform(20, 80, 3).round(1); rim = (X1[:, 0] < 1e-9) | (X1[:, 2] < X1[:, 2].min() + 1e-9) * (r.random() < 0.5); out = []
-    for k, (X, T, w) in enumerate(B): out.append(dict(X=P(X) + shift + r.uniform(-1, 1, X.shape) * s.noise, T=T, v=tuple(P(w[None])[0]), **(m2 if k else m1)))
+    for k, (X, T, w) in enumerate(B):
+        X = P(X) + shift + r.uniform(-1, 1, X.shape) * s.noise
+        if T.shape[1] == 10:                                                 # solids.py takes straight edges only
+            for j, (a_, b_) in enumerate(((0, 1), (1, 2), (0, 2), (0, 3), (1, 3), (2, 3))): X[T[:, 4 + j]] = (X[T[:, a_]] + X[T[:, b_]]) / 2 + r.uniform(-1, 1, (1, 3)) * min(s.noise, 1e-8)
+        out.append(dict(X=X, T=T, v=tuple(P(w[None])[0]), **(m2 if k else m1)))
     out[0]["held"] = np.flatnonzero(rim); load = []
     if s.press: k = np.flatnonzero(X2[:, 2] > X2[:, 2].max() - 1e-9); load = [(2, k, tuple(P(np.array([[r.uniform(-0.3, 0.3), 0, -1.0]]))[0] * r.uniform(2, 20) / len(k)))]
     pairs = [(1, 2, s.mu)] + ([(3, 1, s.mu)] if third else []); t = r.choice([6e-5, 1.2e-4]); dt = 1e-7 if s.fixed else 1e-9
@@ -124,10 +129,52 @@ def replay(path, show=3, real=wp.float64):
     return len(c), bad
 
 
+# ------------------------------------------------------------------------------------------------ both by themselves
+class Watch(core.Part):
+    """Applies /CLOAD and keeps all displacements and speeds at every record."""
+    def __init__(s, d, st):
+        s.name = "watch"; f = np.zeros((st.nn, 3)); s.k = tc._add64
+        for q in d.cload: np.add.at(f, (d.grnod[q.gr], "XYZ".index(q.dir)), q.fscale)
+        s.f = st.arr(f, st.T.vec3)
+    def forces(s, st, t, dt): wp.launch(s.k, st.nn, [st.f, s.f], device=st.device)
+    def record(s, st, t): return {"u": st.u.numpy().astype(float), "vel": st.v.numpy().astype(float)}
+
+
+def nudged(path, size, seed=0):
+    """The same deck with every node moved by up to `size` in each direction."""
+    q = path.replace(".rad", "").replace("_0000", ""); n = os.path.basename(q); dr = f"{os.path.dirname(q)}n"; os.makedirs(dr, exist_ok=True); r = np.random.default_rng(seed); on = False
+    with open(path) as f, open(f"{dr}/{n}n_0000.rad", "w") as g:
+        for l in f:
+            if l[0] == "/": on = l.startswith("/NODE")
+            elif on: x = np.array([float(l[10 + 20 * k:30 + 20 * k]) for k in range(3)]) + r.uniform(-size, size, 3); l = l[:10] + "".join(f"{a:20.12f}" for a in x) + "\n"
+            g.write(l)
+    with open(path.replace("_0000", "_0001")) as f, open(f"{dr}/{n}n_0001.rad", "w") as g: g.write(f.read().replace(f"/RUN/{n}/", f"/RUN/{n}n/"))
+    return f"{dr}/{n}n_0000.rad"
+
+
+def free(path):
+    """Largest difference over the run from OpenCourant, for this solver and for OpenCourant with moved nodes. Per run: momentum of body 2 over its largest change,
+    displacement of the nodes (root mean square over the surface nodes in contact range) over their motion."""
+    from solids import Solids
+    r = tc.run(path, solid=Solids, extra=(tc.Start, Watch)); t = r.t; b = r.d.part_nodes([2]); n = np.unique(r.c.np_.sn); o = []
+    for size in (0, 1e-9, 1e-7):
+        p = nudged(path, size) if size else path; ids, x, _ = dumped(p); m = len(ids); i = np.argsort(ids); pm = i[np.searchsorted(ids[i], r.d.nid)]; X, V = (x[:, a:a + 3 * m].reshape(-1, m, 3)[:, pm] for a in (3, 3 + 3 * m)); M = x[0, 3 + 6 * m:][pm]
+        if np.abs(V).max() > 2e5: return None
+        k = np.clip(np.searchsorted(x[:, 0], t), 1, len(x) - 1); f = np.clip((t - x[k - 1, 0]) / (x[k, 0] - x[k - 1, 0]), 0, 1)[:, None, None]; g = lambda A: A[k - 1] * (1 - f) + A[k] * f
+        o.append(((M[b, None] * g(V)[:, b]).sum(1), (g(X) - X[0])[:, n]))
+    P, U = o[0]; q = (M[b, None] * np.stack(r.g("vel"))[:, b]).sum(1); u = np.stack(r.g("u"))[:, n]; rms = lambda A: np.sqrt((A * A).sum(2).mean(1)).max()
+    a = np.abs(P - P[0]).max() + 1e-30; d = rms(U - U.mean(1, keepdims=True)); return [(np.abs(x - P).max() / a, rms(y - U) / d) for x, y in ((q, u), *o[1:])]
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]; good = 0
     if a[0] == "build": build(); sys.exit()
     for seed in range(int(a[1]), int(a[2])):
-        p, text = draw(seed, *a[3:4]); print(f"{seed}: {text}", flush=True)
+        p, text = draw(seed, *a[3:4], **({"fixed": 1} if a[0] == "run" else {})); print(f"{seed}: {text}", flush=True)
+        if a[0] == "run":
+            o = free(p)
+            if o is None: print("   OpenCourant itself blows up"); continue
+            f = [max(o[1][k], o[2][k]) for k in (0, 1)]; ok = all(o[0][k] <= max(2 * f[k], 1e-3) for k in (0, 1)); good += ok
+            print(f"   {'ok  ' if ok else 'OFF '} momentum {o[0][0]:.1e} (moved nodes {o[1][0]:.1e} {o[2][0]:.1e})   nodes {o[0][1]:.1e} (moved nodes {o[1][1]:.1e} {o[2][1]:.1e})", flush=True); continue
         n, bad = replay(p); good += not bad; print(f"   {n} contacts compared, {len(bad)} differ, at {len({b[1:3] for b in bad})} nodes", flush=True)
-    print(f"{good} of {int(a[2]) - int(a[1])} decks without any difference")
+    print(f"{good} of {int(a[2]) - int(a[1])} decks {'within twice the scatter of OpenCourant or 0.1 %' if a[0] == 'run' else 'without any difference'}")

@@ -402,10 +402,10 @@ def make(real):
 
     @wp.kernel(module="unique")
     def inside_engine(G: Geo, act: wp.array(dtype=wp.int32), sn: wp.array(dtype=wp.int32), sg: wp.array(dtype=real), first: wp.array(dtype=wp.int32),
-                      ncand: wp.array(dtype=wp.int32), cand: wp.array(dtype=wp.int32), face: wp.array(dtype=wp.int32), pen: wp.array(dtype=real)):
-        """First step of the engine (TT = 0 in i24dst3). Less than 1e-8 mm off a face, on either side but not exactly on it: touching from the start.
-        Deeper, with no gap and in the face's own box (INTERSECV0): marked -2 as well."""
-        s = act[wp.tid()]; i = sn[s]; b = wp.int32(-1); p = R(0.0); mark = wp.bool(False); gs = sg[s]
+                      ncand: wp.array(dtype=wp.int32), cand: wp.array(dtype=wp.int32), face: wp.array(dtype=wp.int32), pen: wp.array(dtype=real), K: wp.array(dtype=real), Kl: wp.array(dtype=real)):
+        """First step of the engine (TT = 0 in i24dst3). Less than 1e-8 mm off a face, on either side but not exactly on it: touching from the start,
+        with the largest stiffness of all faces touched. Deeper, with no gap and in the face's own box (INTERSECV0): marked -2 as well."""
+        s = act[wp.tid()]; i = sn[s]; b = wp.int32(-1); p = R(0.0); mark = wp.bool(False); gs = sg[s]; ks = R(0.0)
         for c in range(first[s], first[s] + ncand[s]):
             t = cand[c]; g = G.vg[t]; P = corners(G, t, i, gs, G.M[t]); gap = gs + wp.max(g[0], wp.max(g[1], g[2]))
             N = wp.cross(P[1] - P[0], P[2] - P[0]); L = wp.length(N); d = wp.dot(N, P[0]) / wp.max(L, R(1e-30)); w = bary(P, N); m = wp.min(w[0], wp.min(w[1], w[2])); near = wp.bool(True)
@@ -415,11 +415,15 @@ def make(real):
                 if near and m >= R(-EPS) and gap <= R(1e-8):
                     r = G.tri[t]; e = at(G, r[1], r[0]); q = at(G, r[0], r[2]); N = wp.cross(q, e); L = wp.dot(N, N)                   # same operations as there: the last bit decides
                     x = wp.dot(N, wp.cross(P[1], P[2])) / L; y = wp.dot(N, wp.cross(P[2], P[0])) / L; p1 = R(1e-15)
-                    if wp.min(x, wp.min(y, R(1.0) - x - y)) < R(0.0) and (b < 0 or p1 > p or (p1 == p and G.rank[t] > G.rank[b])): b = t; p = p1
+                    if wp.min(x, wp.min(y, R(1.0) - x - y)) < R(0.0):
+                        ks = wp.max(ks, K[t])
+                        if b < 0 or p1 > p or (p1 == p and G.rank[t] > G.rank[b]): b = t; p = p1
             elif wp.abs(d) < R(1e-8):
-                if m >= R(-1e-8) and (b < 0 or wp.abs(d) > p or (wp.abs(d) == p and G.rank[t] > G.rank[b])): b = t; p = wp.abs(d)
+                if m >= R(-5e-9):                                             # S_IN_M4
+                    ks = wp.max(ks, K[t])
+                    if b < 0 or wp.abs(d) > p or (wp.abs(d) == p and G.rank[t] > G.rank[b]): b = t; p = wp.abs(d)
             elif near and d > R(0.0) and m >= R(-1e-4) and gap <= R(1e-8): mark = wp.bool(True)
-        if b >= 0: face[s] = b; pen[s] = p
+        if b >= 0: face[s] = b; pen[s] = p; Kl[s] = ks
         elif mark: face[s] = -2
 
     @wp.func
@@ -814,8 +818,8 @@ class Contact(core.Part):
             sg = s.sg if same else st.arr(s.np_.sg, r); p = st.zeros(s.ns, r); low = lambda f, *a: s.nact and wp.launch(f, s.nact, [g, s.act, s.sn, sg, s.first, s.ncand, s.cand, *a], device=st.device)
             s.search(st, 2.0, s.far.max(), st.zeros(s.nu + 1, wp.int32))    # the starter does not leave out the tied pairs here
             low(k.starter, st.arr(s.np_.deep, r), st.arr(s.far[s.np_.sk], r), s.face)
-            s.np_.starter = s.face.numpy() == -2; s.search(st); low(k.engine, s.face, p)
-            f = s.face.numpy(); on = f >= 0; K = np.where(on, s.np_.K[f] * s.fst.numpy()[s.np_.sk], 0); s.touch = bool(on.any()); s.pen.assign(p.numpy().astype(st.T.np)); s.Kl.assign(K.astype(st.T.np))
+            s.np_.starter = s.face.numpy() == -2; s.search(st); kl = st.zeros(s.ns, r); low(k.engine, s.face, p, st.arr(s.np_.K, r), kl)
+            s.touch = bool((s.face.numpy() >= 0).any()); K = kl.numpy() * s.fst.numpy()[s.np_.sk]; s.pen.assign(p.numpy().astype(st.T.np)); s.Kl.assign(K.astype(st.T.np))
             s.search(st)
         if dt <= 0 and not s.touch: return
         dt2 = 0.5 * (dt + s.last); s.last = dt
