@@ -77,7 +77,7 @@ class Drop:
         r = {"t": st.t, "added": st.added / st.mass0, "part_v": s.pv.numpy().ravel().copy(), "dt": st.dt, "steps": st.n}
         if s.d.rwall: f = s.floor.record(st, st.t); r["floor_p"] = -(f["floor_impulse"] + f["floor_impulse_t"])
         if s.d.type24: c = s.contact.record(st, st.t); r["contact_n"] = np.concatenate([c[f"PN{i}"] for i in s.contact.ids]); r["contact_p"] = r["contact_n"] + np.concatenate([c[f"PF{i}"] for i in s.contact.ids])
-        if s.d.springs: r["spring_f"] = s.springs.record(st, st.t)["spring_f"].copy()
+        if s.d.springs: r["spring_f"] = s.springs.old.numpy()[:, :3].ravel().copy()
         E = {}
         for p in s.sim.parts: E.update({f"{p.name}_{k}": v for k, v in p.energy(st).items()})
         r["E_kin"] = s.kinetic(); r["E_parts"] = np.array(list(E.values())); s.E_names = list(E); r["E_int"] = sum(v for k, v in E.items() if k.endswith("_internal") or k.endswith("_springs"))
@@ -90,7 +90,7 @@ class Drop:
 
     def run(s, tend, fast=1e-6, slow=1e-5, say=2e-5, out=None, wall=None):
         """Steps to tend. Stops early when a value is not finite or after `wall` seconds."""
-        st, T0 = s.st, time.time(); i = j = k = 0
+        st, T0 = s.st, time.time(); i = j = k = 0; saved, cost = T0, 0.0
         while True:
             t = st.t * (1 + 1e-9)
             if t >= i * fast or st.t >= tend:
@@ -107,7 +107,7 @@ class Drop:
                 if t >= k * say or st.t >= tend:
                     k = int(t / say) + 1; el = time.time() - T0; e = dict(zip(s.E_names, r["E_parts"]))
                     print(f"t {st.t * 1e3:.4f} ms  step {st.n}  dt {st.dt * 1e6:.4f} us  added {r['added'] * 100:.3f} %  Ekin {r['E_kin']:.1f}  " + "  ".join(f"{a} {b:.2f}" for a, b in e.items() if abs(b) > 1e-3) + f"  [{el:.0f} s, {el / max(st.n, 1) * 1e3:.2f} ms/step]", flush=True)
-                    if out: s.save(out)
+                    if out and time.time() - saved > 20 * cost: saved = time.time(); s.save(out); cost = time.time() - saved; saved += cost   # the file grows: at most 5 % of the time goes into it
                 if st.t >= tend or (wall and time.time() - T0 > wall): break
             s.sim.step()
         s.seconds = time.time() - T0

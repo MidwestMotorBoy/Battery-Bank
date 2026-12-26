@@ -693,7 +693,7 @@ class Contact(core.Part):
         s.fr, s.fn, s.jn, s.jt, s.en = (z(s.ns, T.vec3) for _ in range(5))
         s.first, s.ncand, s.flg, s.pos, s.act = (z(s.ns, I) for _ in range(5)); s.cand = z(1, I); s.ul = z(s.nu, T.vec3)
         s._c = z(2, wp.vec3d); s._m = z(3, wp.float64); s._o = wp.zeros((len(s.ids), 7), dtype=wp.vec3d, device=st.device)
-        s.sum = np.zeros((len(s.ids), 7, 3)); s.nact = 0; s.wait = 0; s.left = 0.0; s.ran = s.touch = False; s.searches = s.checks = s.late = 0; s.bvh = None; s.most = 0; s.lists = {}
+        s.sum = np.zeros((len(s.ids), 7, 3)); s.nact = 0; s.wait = 0; s.left = 0.0; s.ran = s.touch = False; s.searches = s.checks = s.late = 0; s.collected = -1; s.bvh = None; s.most = 0; s.lists = {}
 
     def tied(s, st):
         """Nodes whose faces a node must ignore because TYPE2 ties them together: both directions, as a compressed list per surface node.
@@ -795,7 +795,8 @@ class Contact(core.Part):
 
     # ---- results
     def collect(s, st):
-        s._o.zero_(); wp.launch(s.k.total, s.ns, [s.sk, s.sd, s.face, s.fn, s.fr, s.jn, s.jt, s.en, s._o], device=st.device)
+        if s.collected == st.n: return s.sum                                # energy and record ask one after the other
+        s.collected = st.n; s._o.zero_(); wp.launch(s.k.total, s.ns, [s.sk, s.sd, s.face, s.fn, s.fr, s.jn, s.jt, s.en, s._o], device=st.device)
         o = s._o.numpy(); s.sum[:, :2] = o[:, :2]; s.sum[:, 5] = o[:, 5]; s.sum[:, 2:5] += o[:, 2:5]; s.sum[:, 6] -= o[:, 6]; return s.sum
 
     def energy(s, st):
