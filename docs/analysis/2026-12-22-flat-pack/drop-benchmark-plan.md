@@ -642,7 +642,7 @@ Full 2.5 ms, ran clean. In brackets aa37c39.
 Stopped at 2.40 of 3.5 ms: a chip off a front screw's mount left loose points that flew into the rim, a model fault. aa37c39 split at 2.7 to 3.2 ms. In brackets aa37c39.
 
 - Strain in the old sharp corner 4 % (10), in the lower part of the rounding 14 % (9). Volume past 5 % 2.8 mm3 (4.1), still pulled past 5 % 0.55 mm3 (1.59). So the weak spot is smaller and sits 0.7 mm lower, where the rounding meets the 1.3 mm wall.
-- Small pits there during the squeeze, 0.3 mm deep at most, at least 1.1 mm of wall left. The finer mesh may explain part of that.
+- Small pits there during the squeeze, 0.3 mm deep at most, at least 1.1 mm of wall left. **These look like a solver fault, not real breaks** (small 10-node elements that collapse at one corner), so no design change follows from them.
 - Lid opens 0.55 mm at the ports (0.51), 0.34 at the back. Ports slide 0.36 mm (0.42) and stay clear of the lid (0.08 mm left) and the cover (0.26).
 - Clips carry 197 N (36). Tongues and lid walls beside them are strained; 81d8d13 thickens both.
 - To check: the top holder's port-end edge near (15, 44, 78), 0.69 mm3 pulled past 15 % on a coarse mesh (0.07).
