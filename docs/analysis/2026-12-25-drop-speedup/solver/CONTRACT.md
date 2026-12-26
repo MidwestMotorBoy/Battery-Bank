@@ -17,6 +17,7 @@ Units t, mm, s, N, MPa. `core.py` and `deck.py` are shared and owned by the inte
 6. Every kernel must also be race-free on a GPU: a thread writes only to its own slot, or uses atomic adds.
 7. Results are compared with OpenCourant, so copy its formula where that matters. Its source is at `/tmp/w/1/oc`
    (`engine/source`, `starter/source`; card layouts in `hm_cfg_files`). Say in the docstring what is copied and what is simplified.
+   Small launches go through `core.launch`, which picks a block size that keeps the whole card busy; sums into one place over many entries use `core.stretch`.
 8. Raise an error for a deck option the part does not support. Never ignore one silently.
 
 ## One step (`core.Sim.step`)

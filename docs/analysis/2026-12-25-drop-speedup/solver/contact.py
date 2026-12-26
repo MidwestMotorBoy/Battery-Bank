@@ -445,7 +445,7 @@ def make(real):
     @wp.kernel(module="unique")
     def gauge(way: wp.array(dtype=f8), dt: f8, start: wp.int32, allow: f8, every: wp.array(dtype=wp.int32), full: wp.array(dtype=wp.int32)):
         """way: motion since the look, largest speed in this step. every: 1 = handle all slots and faces in this step, 1 = and in all until the next look."""
-        d = way[1] * dt; way[1] = f8(0.0)
+        d = way[1] * dt; way[1] = f8(0.9) * way[1]                            # not 0: only the few fastest nodes then have to write, and too large a speed is safe
         if start == 1: way[0] = f8(0.0); every[1] = 0
         else: way[0] = way[0] + d
         every[0] = 0
@@ -941,6 +941,13 @@ class Contact(core.Part):
             if v < 1e29: return v
             if r >= stop: return float("inf")
             r = min(4 * r, stop)
+
+    def tell(s):
+        """One line on the short list, for profiles."""
+        if not s.on: return "no contact"
+        g = core.FAST["guard"] and not s.stale; f = g and core.FAST["faces"]
+        return (f"contact: {min(int(s.nrun.numpy()[0]), s.nact) if g else s.nact} of {s.nact} slots near a face handled per step, {int((s.face.numpy() >= 0).sum())} touch; normals of {int((s.lev.numpy() > 0).sum()) if f else s.nt} of {s.nt} faces; "
+                f"{int(s.full.numpy()[0])} steps so far fell back to all of them; {s.searches} searches, {s.checks} looks, {s.late} late")
 
     def memory(s):
         """Bytes held on the device by this part."""

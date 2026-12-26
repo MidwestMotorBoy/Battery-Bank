@@ -14,6 +14,17 @@ Two options for speed, both **off until they are checked on the real card and pa
 * `--elements 32` works in single precision inside the solid elements; positions, forces, sums between nodes and the foam's E history stay double.
 * `--ahead 10` reads the step length only every 10 steps while added mass holds it at the deck's target, so the program does not wait for the card.
 
+Five more speed-ups are on by default because they change no result (`tests/test_fast.py`: bit by bit the same on the CPU). Their gain on the card is **not measured yet**:
+`python bench.py --deck DECK_0000.rad` switches each off and on in turn and prints ms per step, the time of a record and the time of every kernel; `run.py --plain guard,faces` (or `--plain all`) runs without them.
+
+| Name | What it does |
+|---|---|
+| `guard` | contact: at each look (every 10 steps) lists the nodes that touch or can touch before the next one; a step handles only those. The card itself checks in every step that nothing has moved further than assumed, and handles all nodes if it has |
+| `faces` | contact: normals only of the faces those nodes can meet |
+| `sample` | contact: common motion of the surface from about 6,000 nodes; the largest motion against it still comes from all |
+| `blocks` | launches below 65,536 threads in blocks of 32 to 128 |
+| `sums` | sums for the records: each thread adds up 256 entries before it writes |
+
 Needs `pip install warp-lang numpy scipy`. The first start compiles the kernels (under a minute).
 
 | File | What it is |
@@ -24,7 +35,7 @@ Needs `pip install warp-lang numpy scipy`. The first start compiles the kernels 
 | `solids.py`, `shells.py`, `links.py`, `loads.py`, `contact.py` | the physics; each docstring lists what is copied from OpenCourant and what is simplified |
 | `erosion.py` | what happens around removed elements: contact faces that vanish (Idel), ties that let go (Idel2), list of what is gone |
 | `report.py` | same figures from both solvers, and the comparison table |
-| `bench.py` | speed test of `solids.py` for each law and precision, with the counted operations beside it |
+| `bench.py` | speed test of `solids.py` for each law and precision, with the counted operations beside it; with `--deck` what each speed-up is worth on a real deck |
 | `tests/` | one test per file; `tests/mini/` is a small drop with every feature and OpenCourant's results for it |
 
 ## In place of an OpenCourant run

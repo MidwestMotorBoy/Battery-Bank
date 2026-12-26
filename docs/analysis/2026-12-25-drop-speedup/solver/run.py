@@ -168,6 +168,7 @@ class Drop:
         for u in undo: u()
         for k, v in sorted(T.items(), key=lambda x: -x[1]): print(f"  {k:28s}{v / n * 1e3:9.3f} ms/step")
         print(f"  {'rest':28s}{(total - sum(T.values())) / n * 1e3:9.3f} ms/step\n  {'total':28s}{total / n * 1e3:9.3f} ms/step", flush=True)
+        print("  " + s.contact.tell(), flush=True)
         if not wp.get_device(dev).is_cuda: return
         # what the card itself spends in every kernel (its own clock), without waiting in between: wall time minus this sum is idle time
         for _ in range(n): s.sim.step()

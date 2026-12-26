@@ -1,6 +1,7 @@
 """Speed of the solid elements and nodal kernels on a synthetic block, for every variant of solids.py. Under two minutes on an RTX 4090.
 
     python bench.py [--device cuda:0] [--n 1120000] [--steps 60] [--laws 2,70]
+    python bench.py --deck DECK_0000.rad [--warm 3000] [--steps 200] [--ahead 10]      what each speed-up of core.FAST is worth on a real deck
 
 A plate of N ten-node tetrahedra (0.8 mm grid, shaken) with the materials of the small drop: LAW2 = cup plastic, LAW70 = foam slab, both with three damping
 elements per Gauss point. It bends without yielding, like most of a real drop. Whole steps of core.Sim are timed first, then every kernel on the card's own
@@ -39,9 +40,56 @@ def fake(X, C, law):
               props=d.props, funcs=d.funcs, damp=d.damp, grpart=d.grpart, grnod={}, bcs=[], rbody=[], rbe2=[], rwall=[], fails={}, run=d.run)
 
 
+def clock(dev, step, n):
+    """ms per step of every kernel over n steps, on the card's own clock (on the CPU: wall time)."""
+    K = {}
+    if wp.get_device(dev).is_cuda:
+        wp.timing_begin(cuda_filter=wp.TIMING_ALL)
+        for _ in range(n): step()
+        for r in wp.timing_end(): k = r.name.split("__")[-1]; K[k] = K.get(k, 0) + r.elapsed / n
+        return K
+    f = wp.launch
+    def timed(k, *q, **w): t = time.perf_counter(); f(k, *q, **w); k = k.key.split("__")[-1]; K[k] = K.get(k, 0) + (time.perf_counter() - t) / n * 1e3
+    wp.launch = timed
+    try:
+        for _ in range(n): step()
+    finally: wp.launch = f
+    return K
+
+
+def pack(o):
+    """One drop, stepped to where contacts are busy; then every speed-up is switched off and on again in turn while it goes on."""
+    import run
+    s = run.Drop(deckmod.read(o.deck), o.device, wp.float64, elements=wp.float32 if o.elements == 32 else None, ahead=o.ahead); rest = lambda: wp.synchronize_device(o.device); T0 = time.time()
+    for _ in range(o.warm): s.sim.step()
+    rest(); print(f"{wp.get_device(o.device).name}: {s.st.nn} nodes, step {s.st.n}, {s.st.t * 1e3:.3f} ms, {(time.time() - T0) / max(o.warm, 1) * 1e3:.2f} ms/step with compiling\n{s.contact.tell()}", flush=True)
+    def steps():
+        for _ in range(25): s.sim.step()                                      # past the next look, and kernels compiled
+        rest(); t = time.perf_counter()
+        for _ in range(o.steps): s.sim.step()
+        rest(); return (time.perf_counter() - t) / o.steps * 1e3
+    def record():
+        s.record(True); s.log.pop(); q = []
+        for slow in (False, True) * 5: rest(); t = time.perf_counter(); s.record(slow); s.log.pop(); q.append((time.perf_counter() - t) * 1e3)
+        return np.median(q[::2]), np.median(q[1::2])
+    def sets(names, on): core.FAST.update(dict.fromkeys(names, on))
+    print(f"\n{'ms per step':28s}{'off':>9s}{'on':>9s}{'saved':>9s}")
+    for lab, names in [(k, [k]) for k in core.FAST if k != "sums"] + [("all of them", list(core.FAST))]:
+        q = []
+        for on in (False, True) * 3: sets(names, on); q.append(steps())
+        a, b = np.median(q[::2]), np.median(q[1::2]); print(f"  {lab:26s}{a:9.3f}{b:9.3f}{a - b:9.3f}    single runs {np.round(q, 3)}", flush=True)
+    sets(["sums"], False); a = record(); sets(["sums"], True); b = record(); print(f"  one record, ms            {a[0]:9.2f}{b[0]:9.2f}{a[0] - b[0]:9.2f}    every 2 us of the drop\n  one record with strains, ms{a[1]:8.2f}{b[1]:9.2f}{a[1] - b[1]:9.2f}    every 10 us", flush=True)
+    sets(core.FAST, False); steps(); A = clock(o.device, s.sim.step, o.steps); sets(core.FAST, True); steps(); B = clock(o.device, s.sim.step, o.steps)
+    print(f"\n{'kernel, ms per step':28s}{'all off':>9s}{'all on':>9s}")
+    for k in sorted(set(A) | set(B), key=lambda k: -max(A.get(k, 0), B.get(k, 0))): print(f"  {k[-26:]:26s}{A.get(k, 0):9.3f}{B.get(k, 0):9.3f}")
+    print(f"  {'sum':26s}{sum(A.values()):9.3f}{sum(B.values()):9.3f}\n{s.contact.tell()}\nall in {time.time() - T0:.0f} s", flush=True)
+
+
 def main():
-    p = argparse.ArgumentParser(); a = p.add_argument; a("--device", default="cuda:0" if wp.is_cuda_available() else "cpu"); a("--n", type=int, default=1120000); a("--steps", type=int, default=60); a("--laws", default="2,70")
-    o = p.parse_args(); dev = o.device; cuda = wp.get_device(dev).is_cuda; T0 = time.time(); X, C = block(o.n); rest = lambda: wp.synchronize_device(dev)
+    p = argparse.ArgumentParser(); a = p.add_argument; a("--deck"); a("--warm", type=int, default=3000); a("--ahead", type=int, default=10); a("--elements", type=int, default=64, choices=(32, 64)); a("--device", default="cuda:0" if wp.is_cuda_available() else "cpu"); a("--n", type=int, default=1120000); a("--steps", type=int); a("--laws", default="2,70")
+    o = p.parse_args(); o.steps = o.steps or (200 if o.deck else 60)
+    if o.deck: return pack(o)
+    dev = o.device; cuda = wp.get_device(dev).is_cuda; T0 = time.time(); X, C = block(o.n); rest = lambda: wp.synchronize_device(dev)
     print(f"{wp.get_device(dev).name}, warp {wp.config.version}: {len(C)} TETRA10, {len(X)} nodes, made in {time.time() - T0:.1f} s", flush=True); lines = []
     for law in [int(x) for x in o.laws.split(",")]:
         ref = None
@@ -55,17 +103,7 @@ def main():
                 rest(); t = time.perf_counter()
                 for _ in range(o.steps): sim.step()
                 rest(); ts.append((time.perf_counter() - t) / o.steps * 1e3)
-            K = {}
-            if cuda:
-                wp.timing_begin(cuda_filter=wp.TIMING_ALL)
-                for _ in range(o.steps): sim.step()
-                for r in wp.timing_end(): n = r.name.split("__")[-1]; K[n] = K.get(n, 0) + r.elapsed / o.steps
-            else:
-                f = wp.launch
-                def timed(k, *q, **w): t = time.perf_counter(); f(k, *q, **w); n = k.key.split("__")[-1]; K[n] = K.get(n, 0) + (time.perf_counter() - t) / o.steps * 1e3
-                wp.launch = timed
-                for _ in range(o.steps): sim.step()
-                wp.launch = f
+            K = clock(dev, sim.step, o.steps)
             u = st.u.numpy().copy(); n = st.n; t10 = next((v for k, v in K.items() if "t10" in k), float("nan"))
             dp, sp, by = COUNT[law, el]; lines.append(f"LAW{law:<3d} elements {el}: step {np.median(ts):7.3f} ms   t10 {t10:7.3f} ms = {len(C) / max(t10, 1e-9) / 1e3:7.1f} M elements/s = {dp * len(C) / max(t10, 1e-9) / 1e6:6.0f} G double/s, {by * len(C) / max(t10, 1e-9) / 1e6:6.0f} GB/s"
                                                               f"   (each {dp} double, {sp} single operations, {by} bytes)")
