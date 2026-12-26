@@ -181,13 +181,15 @@ def make(real):
         return pen, bary(Q, S), n
 
     @wp.func
-    def follow(G: Geo, f: wp.int32, i: wp.int32, gs: real, near: real):
+    def follow(G: Geo, f: wp.int32, i: wp.int32, gs: real, near: real, depth: real):
         """Node already in contact with face f: same face, the next one, or -1 when it has left. Two normals: of the force (turned at a convex edge) and of the face.
-        Depth 1e-15: it hangs on just outside the edge of a face; it only feels the damping, but its history goes on."""
+        Depth 1e-15: it hangs on just outside the edge of a face; it only feels the damping, but its history goes on.
+        depth: 0, or the depth to use instead (first step)."""
         P = corners(G, f, i, gs, G.M[f]); N = wp.cross(P[1] - P[0], P[2] - P[0]); n = wp.normalize(N)
         S = wp.length(N); pen = wp.max(wp.dot(P[0], n), R(0.0)); w = bary(P, N); nb = G.nbr[f]; g = G.vg[f]; z = R(0.0); e_ = R(EPS)
-        large = pen * pen > e_ * e_ * S; gap = gs + wp.max(g[0], wp.max(g[1], g[2]))
-        go = wp.int32(-1); wm = R(1e30); turn = wp.int32(0); shell = G.tri[f][0] < 0                      # turn (IZLIM): 1 held at a convex edge, -1 to move on
+        gap = gs + wp.max(g[0], wp.max(g[1], g[2]))
+        if depth > z: pen = depth
+        large = pen * pen > e_ * e_ * S; go = wp.int32(-1); wm = R(1e30); turn = wp.int32(0); shell = G.tri[f][0] < 0                      # turn (IZLIM): 1 held at a convex edge, -1 to move on
         for h in range(3):
             e = (h + 1) % 3; o = w[h]; leave = wp.bool(False); hard = wp.bool(False)                      # corners in OpenCourant's order, edge e lies opposite
             if shell and e != 1: leave = wp.bool(o < R(-1e-4)); hard = leave
@@ -255,7 +257,8 @@ def make(real):
         O = wp.matrix_from_rows(P[0] - A * dt, P[1] - B * dt, P[2] - D * dt)
         No = wp.cross(O[1] - O[0], O[2] - O[0]); Vo = wp.dot(No, O[0])
         size = wp.length(G.u[i]) + wp.length(P[0]) + wp.length(P[1])
-        tol = wp.max(R(TOLX), R(4.0 * RND) * size)
+        tol = R(0.0)                                         # none in OpenCourant either; single precision needs it
+        if F32: tol = wp.max(R(TOLX), R(4.0 * RND) * size)
         q = R(1e-4)
         if Vo <= tol * wp.length(No):
             a = wp.clamp(V / wp.max(V - Vo, R(1e-30)), R(0.0), R(1.0))
@@ -300,7 +303,7 @@ def make(real):
         Kc = Kf
         if p0 > z:
             dp = wp.max(-wp.dot(vr, nf) * dt, z); Kc = K0                      # along the face's own normal, not the turned one (NM1 in i24for3)
-            if p > p0 and p - p0 - dp > R(16.0 * RND) * (wp.length(G.u[i]) + R(1.0)): Kc = K0 * p0 / p + Kf * dp / p
+            if p > p0 and p - p0 - dp > R(16.0 * RND if F32 else 0.0) * (wp.length(G.u[i]) + R(1.0)): Kc = K0 * p0 / p + Kf * dp / p
         Kh = R(0.5) * Kc; ms = mass1(G, i); mm = mass(G, a[0]) * w[0] + mass(G, a[1]) * w[1] + mass(G, a[2]) * w[2]
         C = vi * wp.sqrt(R(2.0) * Kh * ms * (mm / wp.max(ms + mm, R(1e-30))))
         N = Kh * p - C * vn; q = q0 - vr * (Kf * dt2); q = q - n * wp.dot(q, n)
@@ -318,12 +321,49 @@ def make(real):
         return o
 
     @wp.func
+    def touches(G: Geo, t: wp.int32, i: wp.int32, gs: real):
+        """First step (TT = 0 in i24dst3): distance from face t when the node touches it, 1e-15 when it lies exactly on it but past an edge, 0 when not, -1 when it lies deeper."""
+        z = R(0.0); g = G.vg[t]; P = corners(G, t, i, gs, G.M[t]); gap = gs + wp.max(g[0], wp.max(g[1], g[2]))
+        N = wp.cross(P[1] - P[0], P[2] - P[0]); d = wp.dot(N, P[0]) / wp.max(wp.length(N), R(1e-30)); w = bary(P, N); m = wp.min(w[0], wp.min(w[1], w[2]))
+        if d != z and wp.abs(d) < R(1e-8):
+            if m >= R(-5e-9): return wp.abs(d)                                # S_IN_M4
+            return z
+        if d < z or gap > R(1e-8): return z
+        for k in range(3):                                                    # i24optcd: in the face's own box
+            if wp.min(P[0, k], wp.min(P[1, k], P[2, k])) > R(1e-8) or wp.max(P[0, k], wp.max(P[1, k], P[2, k])) < R(-1e-8): return z
+        if d > z:
+            if m >= R(-1e-4): return R(-1.0)                                  # INTERSECV0
+            return z
+        if m < R(-EPS): return z                                              # INTERSECV, then IKEEP: only a node past an edge counts
+        r = G.tri[t]; e = at(G, r[1], r[0]); q = at(G, r[0], r[2]); N = wp.cross(q, e); L = wp.dot(N, N)                                     # same operations as there: the last bit decides
+        x = wp.dot(N, wp.cross(P[1], P[2])) / L; y = wp.dot(N, wp.cross(P[2], P[0])) / L
+        if wp.min(x, wp.min(y, R(1.0) - x - y)) < z: return R(1e-15)
+        return z
+
+    @wp.func
     def larger(a: vec3, b: vec3):
         """Per direction the one of larger size, as i24for3 keeps the friction of several faces."""
         r = a
         for k in range(3):
             if wp.abs(b[k]) > wp.abs(a[k]): r[k] = b[k]
         return r
+
+    @wp.kernel(module="unique")
+    def touching(G: Geo, act: wp.array(dtype=wp.int32), sn: wp.array(dtype=wp.int32), sk: wp.array(dtype=wp.int32), sg: wp.array(dtype=real), first: wp.array(dtype=wp.int32),
+                 ncand: wp.array(dtype=wp.int32), cand: wp.array(dtype=wp.int32), fmu: wp.array(dtype=real), fst: wp.array(dtype=real), fvi: wp.array(dtype=real), face: wp.array(dtype=wp.int32),
+                 pen: wp.array(dtype=real), f: wp.array(dtype=vec3), kn: wp.array(dtype=real), fnear: wp.array(dtype=real), want_k: wp.int32):
+        """Before the first step: force and nodal stiffness (it decides the mass added) of all faces that touch from the start. The face kept comes first; single precision cannot tell the others."""
+        s = act[wp.tid()]; i = sn[s]; gs = sg[s]; k = sk[s]; z = R(0.0); old = face[s]
+        if old < 0: return
+        for c in range(first[s] - 1, first[s] + ncand[s]):
+            b = old; p = pen[s]
+            if c >= first[s]:
+                if F32 or cand[c] == old: continue
+                b = cand[c]; p = touches(G, b, i, gs)
+                if p <= z: continue
+            P = corners(G, b, i, gs, G.M[b]); N = wp.cross(P[1] - P[0], P[2] - P[0]); n = wp.normalize(N); w = clamp(bary(P, N))
+            if p > R(1e-15): b, p, w, n, nf = follow(G, b, i, gs, fnear[k], p)
+            push(G, i, b, G.K[b] * fst[k], w, n, n, p, z, z, vec3(), fmu[k], fvi[k], z, z, want_k, f, kn)
 
     @wp.kernel(module="unique")
     def narrow(G: Geo, act: wp.array(dtype=wp.int32), sn: wp.array(dtype=wp.int32), sk: wp.array(dtype=wp.int32), sg: wp.array(dtype=real),
@@ -333,11 +373,6 @@ def make(real):
                jn: wp.array(dtype=vec3), jt: wp.array(dtype=vec3), en: wp.array(dtype=vec3),
                f: wp.array(dtype=vec3), kn: wp.array(dtype=real), dt: real, dt2: real, fnear: wp.array(dtype=real), want_k: wp.int32):
         s = act[wp.tid()]; i = sn[s]; gs = sg[s]; k = sk[s]; z = R(0.0); old = face[s]; near = fnear[k]
-        if dt == z:                                                           # before the first step: only the stiffness of what touches from the start
-            if old >= 0:
-                P = corners(G, old, i, gs, G.M[old]); N = wp.cross(P[1] - P[0], P[2] - P[0]); n = wp.normalize(N)
-                push(G, i, old, G.K[old] * fst[k], clamp(bary(P, N)), n, n, pen[s], z, z, vec3(), fmu[k], fvi[k], dt, dt2, want_k, f, kn)
-            return
         if old < 0:                                                           # new contact: in this one step every face the node went through pushes
             fresh = wp.int32(1); t = wp.int32(-1); p = z; K = z; N = vec3(); q = vec3()
             if old == -2: fresh = 0
@@ -353,7 +388,7 @@ def make(real):
                 en[s] = en[s] + o.e; jn[s] = jn[s] + o.n * dt2; jt[s] = jt[s] + o.q * dt2
             if t >= 0: face[s] = t; pen[s] = p; Kl[s] = K; fr[s] = q; fn[s] = N
             return
-        t, p, w, n, nf = follow(G, old, i, gs, near)
+        t, p, w, n, nf = follow(G, old, i, gs, near, z)
         if t < 0:
             a = G.tri[old]; w = clamp(w); vr = G.v[i] - vel(G, a[0]) * w[0] - vel(G, a[1]) * w[1] - vel(G, a[2]) * w[2]
             en[s] = en[s] - vec3(R(0.5) * wp.dot(fn[s], vr) * dt, z, z)
@@ -407,22 +442,11 @@ def make(real):
         with the largest stiffness of all faces touched. Deeper, with no gap and in the face's own box (INTERSECV0): marked -2 as well."""
         s = act[wp.tid()]; i = sn[s]; b = wp.int32(-1); p = R(0.0); mark = wp.bool(False); gs = sg[s]; ks = R(0.0)
         for c in range(first[s], first[s] + ncand[s]):
-            t = cand[c]; g = G.vg[t]; P = corners(G, t, i, gs, G.M[t]); gap = gs + wp.max(g[0], wp.max(g[1], g[2]))
-            N = wp.cross(P[1] - P[0], P[2] - P[0]); L = wp.length(N); d = wp.dot(N, P[0]) / wp.max(L, R(1e-30)); w = bary(P, N); m = wp.min(w[0], wp.min(w[1], w[2])); near = wp.bool(True)
-            for k in range(3):
-                if wp.min(P[0, k], wp.min(P[1, k], P[2, k])) > R(1e-8) or wp.max(P[0, k], wp.max(P[1, k], P[2, k])) < R(-1e-8): near = wp.bool(False)
-            if d == R(0.0):                                                   # exactly on it: only a node past an edge counts (INTERSECV, then IKEEP)
-                if near and m >= R(-EPS) and gap <= R(1e-8):
-                    r = G.tri[t]; e = at(G, r[1], r[0]); q = at(G, r[0], r[2]); N = wp.cross(q, e); L = wp.dot(N, N)                   # same operations as there: the last bit decides
-                    x = wp.dot(N, wp.cross(P[1], P[2])) / L; y = wp.dot(N, wp.cross(P[2], P[0])) / L; p1 = R(1e-15)
-                    if wp.min(x, wp.min(y, R(1.0) - x - y)) < R(0.0):
-                        ks = wp.max(ks, K[t])
-                        if b < 0 or p1 > p or (p1 == p and G.rank[t] > G.rank[b]): b = t; p = p1
-            elif wp.abs(d) < R(1e-8):
-                if m >= R(-5e-9):                                             # S_IN_M4
-                    ks = wp.max(ks, K[t])
-                    if b < 0 or wp.abs(d) > p or (wp.abs(d) == p and G.rank[t] > G.rank[b]): b = t; p = wp.abs(d)
-            elif near and d > R(0.0) and m >= R(-1e-4) and gap <= R(1e-8): mark = wp.bool(True)
+            t = cand[c]; d = touches(G, t, i, gs)
+            if d < R(0.0): mark = wp.bool(True)
+            if d <= R(0.0): continue
+            ks = wp.max(ks, K[t])
+            if b < 0 or d > p or (d == p and G.rank[t] > G.rank[b]): b = t; p = d
         if b >= 0: face[s] = b; pen[s] = p; Kl[s] = ks
         elif mark: face[s] = -2
 
@@ -530,7 +554,7 @@ def make(real):
                 m = wp.min(m, wp.sqrt(dist2(corners(G, t, i, sg[s], G.M[t]))))
         if m < r: wp.atomic_min(best, 0, m)
 
-    _k[real] = NS(Geo=Geo, narrow=narrow, starter=inside_starter, engine=inside_engine, centres=centres, areas=areas, normals=normals, boxes=boxes, search=search, tally=tally, flag=flag, compact=compact, keep=keep, common=common,
+    _k[real] = NS(Geo=Geo, narrow=narrow, touching=touching, starter=inside_starter, engine=inside_engine, centres=centres, areas=areas, normals=normals, boxes=boxes, search=search, tally=tally, flag=flag, compact=compact, keep=keep, common=common,
                   motion=motion, total=total, nearest=nearest)
     return _k[real]
 
@@ -825,7 +849,9 @@ class Contact(core.Part):
         dt2 = 0.5 * (dt + s.last); s.last = dt
         if dt > 0 and (s.wait <= 0 or s.left < dt): s.look(st, dt)
         s.wait -= 1; s.left -= dt; R = st.real
-        if s.nact:
+        if s.nact and dt <= 0:
+            s.prepare(st); wp.launch(s.k.touching, s.nact, [s.G, s.act, s.sn, s.sk, s.sg, s.first, s.ncand, s.cand, s.fmu, s.fst, s.fvi, s.face, s.pen, st.f, st.k, s.near, int(st.want_k)], device=st.device)
+        elif s.nact:
             s.prepare(st)
             wp.launch(s.k.narrow, s.nact, [s.G, s.act, s.sn, s.sk, s.sg, s.first, s.ncand, s.cand, s.fmu, s.fst, s.fvi, s.face, s.pen, s.Kl, s.fr, s.fn,
                                            s.jn, s.jt, s.en, st.f, st.k, R(dt), R(dt2), s.near, int(st.want_k)], device=st.device)
