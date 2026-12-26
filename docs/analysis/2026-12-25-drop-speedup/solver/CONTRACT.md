@@ -51,6 +51,7 @@ A slave node ends up with mass 0, so the core never moves it by itself; its velo
 | `erosion.py` | removed elements: faces that vanish, ties that let go |
 | `tests/fuzz_contact.py`, `tests/fuzz_shell.py` | random small decks; `replay` gives our contact OpenCourant's motion and compares every force |
 | `tests/test_fast.py` | the speed-ups of `core.FAST` change no bit |
+| `tests/test_nodal.py` | TETRA4 with averaged volume (Itetra4 = 3), alone and mixed with TETRA10, against OpenCourant |
 | `tests/test_apart.py` | a blade crushing a plate edge: no element may gain energy and throw its nodes away (OpenCourant does) |
 | `tests/test_<file>.py` | plain scripts that print numbers and `PASS`/`FAIL` |
 

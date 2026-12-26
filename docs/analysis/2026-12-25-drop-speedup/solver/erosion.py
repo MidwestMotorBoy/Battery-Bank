@@ -66,6 +66,12 @@ def make(real, el=None):
         for k in range(4): dn[conn[e][k]] += R(V[e])
 
     @wp.kernel(module="unique")
+    def volume4(conn: A(dtype=wp.vec4i), V: A(dtype=el), of: A(dtype=I), dn: A(dtype=real)):
+        e = wp.tid()
+        if of[e] < 0: return
+        for k in range(4): dn[conn[e][k]] += R(V[e])
+
+    @wp.kernel(module="unique")
     def inverse(node: A(dtype=I), dn: A(dtype=real), vi: A(dtype=real)):
         i = wp.tid(); v = dn[node[i]]
         if v > R(0.0): vi[i] = R(1.0) / v
@@ -146,7 +152,7 @@ def make(real, el=None):
         k = wp.tid()
         if K[k] == R(0.0) or own[k][0] == -3 or torn(seg[k], own[k], ex, lv, dd) == 0: return
         K[k] = R(0.0); C[k] = R(0.0); wp.atomic_add(n, 0, 1)
-    _k[real, el] = core.NS(mark10=mark10, mark4=mark4, volume=volume, inverse=inverse, loose=loose, faces=faces, edges=edges, slots=slots, other=other, swap=swap, ties=ties, springs=springs)
+    _k[real, el] = core.NS(mark10=mark10, mark4=mark4, volume=volume, volume4=volume4, inverse=inverse, loose=loose, faces=faces, edges=edges, slots=slots, other=other, swap=swap, ties=ties, springs=springs)
     return _k[real, el]
 
 
@@ -217,10 +223,10 @@ class Erosion(core.Part):
         L = lambda k, n, a: wp.launch(k, n, a, device=st.device); k, sol = s.k, s.sol; s.looks += 1
         wp.copy(s.lv, s.always); s.dd.zero_()
         for g, i in zip(sol.groups, s.ids): L(k.mark10 if g.ten else k.mark4, g.n, [i, g.conn, g.of, g.fs, g.fail, wp.float64(t), s.ex, s.tg, s.lv, s.dd])
-        two = [g for g in sol.groups if g.ten and g.law == 2]
+        two = [g for g in sol.groups if g.law == 2 and (g.ten or g.cond)]
         if two:
             sol.dn.zero_()
-            for g in two: L(k.volume, g.n, [g.conn, g.V, g.of, sol.dn])
+            for g in two: L(k.volume if g.ten else k.volume4, g.n, [g.conn, g.V, g.of, sol.dn])
             L(k.inverse, len(sol.avg[0]), [sol.avg[0], sol.dn, sol.avg[1]])
         L(k.loose, st.nn, [s.lv, s.free])
         if s.con:

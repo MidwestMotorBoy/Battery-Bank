@@ -78,3 +78,5 @@ yielding TETRA10 elements (Icpre 2): one Gauss point can shrink to nothing witho
 small model of a blade crushing a plate edge (`tests/test_apart.py`). Here a point whose volume is more than 2.7 times off the average goes over to its own volume, which
 resists (`APART0`, `APART1` in `solids.py`). 9 of 48 small models ran away before, 0 of 48 do now. In 13 dented models without a runaway the blade leaves with
 the speed of OpenCourant to 0 to 21 mm/s (0 to 13 mm/s without this rule) out of a change of about 3,000 to 6,000 mm/s.
+The same rule holds for TETRA4 with averaged volume (Itetra4 = 3), see `tests/test_nodal.py`: eight bars of TETRA4 alone and of both types mixed, with damping, rate and breaking,
+follow OpenCourant to 0.15 % or better and lose the same number of elements (25 and 37).

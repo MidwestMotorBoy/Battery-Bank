@@ -11,6 +11,9 @@ Copied from OpenCourant
               strain, constant volume and constant length for the step (s10derit3, s4derit3).
   Icpre 2     LAW2 TETRA10: as soon as an element yields, its volume change is taken from the average around its corner nodes
               (s4lagsfem, s10_icp, s10sigp3) so that plastic flow does not lock.
+  Itetra4 3   LAW2 TETRA4: volume, pressure and rate of volume change always come from the average around the four corners (s4voln_m.F, s4lagsfem.F),
+              TETRA10 of Icpre 2 at the same nodes count in it. In a mesh of both types single light nodes can ring at up to about 150 m/s for some
+              10 us next to a crushed spot; OpenCourant has the same. A mesh of TETRA4 alone does not.
   LAW2        m2law.F: A + B ep^n with the hardening slope of the last step (no iteration), pressure K (rho/rho0 - 1),
               1 + C ln(rate/rate0) on the unfiltered total strain rate, sigmax, and no shear stress beyond epsmax.
   LAW70       sigeps70.F with Iflag 4: total strain -> stress along C:eps with the size read from the
@@ -39,8 +42,10 @@ Different from OpenCourant
   pressure x average volume x gradient, and the gradient goes to infinity as the point's own volume goes to zero. Such an element gains energy from nothing
   and throws its nodes away; OpenCourant does so too (tests/test_apart.py). So a point whose volume is less than 1/2.7 or more than 2.7 times the average
   goes over to its own volume (all of it from a factor 4.5), which resists. Points closer to the average are computed as before, bit by bit.
+  The same rule holds for a TETRA4 with Itetra4 = 3.
+  Nodes where two materials meet get no average, as OpenCourant intends. Its starter looks at only two of the four corners there (sfem_exclude.F90) and misses some.
 Simplified
-  Edges must be straight at the start (checked). /FAIL: only JOHNSON, only on LAW2, no D5; anything else raises. `failure=False` leaves the cards out
+  Edges must be straight at the start (checked). /FAIL: only JOHNSON, only on LAW2, no D5; anything else raises. Itetra4 = 1 (converted to TETRA10) raises, 3 with LAW70 too. `failure=False` leaves the cards out
   (`ignored_failure` tells if there were any).
   LAW70: one loading curve, no unloading curve, Iflag 4, no tension curve; anything else raises. LAW2: no VP 1 or 3 with C.
 
@@ -168,6 +173,12 @@ def _make(node, real):
             if x > R(0.0) and x <= best: best = x; j = g
         s = s8[k + j]; q = norm6(vec6(s[0], s[1], s[2], s[3], s[4], s[5])) * R(1.224744871391589)
         return wp.min(R(0.995), wp.pow(ep / (q / m[YOUNG] + ep), R(1.0 / 15.0)))
+
+    @wp.func
+    def pull(own: real, mean: real, w: real):
+        # J - 1 of a Gauss point drawn towards the average with weight w, less so if the two are far apart: see APART0
+        x = wp.abs(wp.log(wp.max(R(1.0) + own, R(1e-6)) / wp.max(R(1.0) + mean, R(1e-6))))
+        return own + w * wp.clamp((R(APART1) - x) / R(APART1 - APART0), R(0.0), R(1.0)) * (mean - own)
 
     @wp.func
     def law2(s8: vec8, d: vec6, w: vec3, dJ: real, dt: real, m: par_t):
@@ -441,9 +452,7 @@ def _make(node, real):
                     else:
                         if SHORT: X = X0 + spread(bu, U, g); B = inv(X); dJ = wp.determinant(X) * g0 - R(1.0)
                         else: H = grad(bu, U, g, G); B = G @ inv(I + H); dJ = detm1(H)
-                        if fac > R(0.0):                       # see APART0
-                            xr = wp.abs(wp.log(wp.max(R(1.0) + dJ, R(1e-6)) / wp.max(R(1.0) + dm, R(1e-6))))
-                            dJ = dJ + fac * wp.clamp((R(APART1) - xr) / R(APART1 - APART0), R(0.0), R(1.0)) * (dm - dJ)
+                        if fac > R(0.0): dJ = pull(dJ, dm, fac)
                 else: E = spread(bu, U, g) @ B - qi; et = vec6(E[0, 0], E[1, 1], E[2, 2], E[0, 1] + E[1, 0], E[1, 2] + E[2, 1], E[2, 0] + E[0, 2])
                 d, w = rates(spread(bv, W, g) @ B, dt, 0); wm += w * R(0.25)
                 if LAW == 2 and o_ > 0:
@@ -485,7 +494,7 @@ def _make(node, real):
                s8: wp.array(dtype=vec8), e6: wp.array(dtype=vec6), h3: wp.array(dtype=wp.vec3d), c5: wp.array(dtype=vec5d), vh: wp.array(dtype=mat36), fs: wp.array(dtype=vec5), en: wp.array(dtype=vec4), f: wp.array(dtype=nvec3),
                kn: wp.array(dtype=N), Qe: wp.array(dtype=mat33),
                of: wp.array(dtype=wp.int32), fc: wp.array(dtype=wp.int32), fF: wp.array(dtype=mat33), fR: wp.array(dtype=vec8d), del2: real,
-               dt: real, wantk: int, safe: int):
+               dt: real, wantk: int, safe: int, nod: int, dn: wp.array(dtype=N), avg: wp.array(dtype=wp.int32), mu: wp.array(dtype=real)):
             e = wp.tid(); o_ = of[e]
             if o_ < 0: return
             n = conn[e]; G = Gi[e]; r = row[e]; m = par[r]; ti = tab[r]; uo = u[n[0]]; vo = v[n[0]]; I = wp.identity(n=3, dtype=real)
@@ -504,6 +513,11 @@ def _make(node, real):
             if LAW == 70: Qe[e] = turn(q, w)
             if LAW == 2 and o_ > 0:
                 z = fR[o_ - 1]; z[4] = wp.max(z[4] * (F64(1.0) - F64(dt * (d[0] + d[1] + d[2]))), F64(1e-6)); fR[o_ - 1] = z; dJ = R(F64(1.0) / z[4] - F64(1.0)); V1 = Ve[e] * R(z[0] * z[4]); fF[5 * o_ - 5] = (I + wp.skew(w)) @ A
+            if nod == 1 and o_ == 0:                           # Itetra4 = 3, s4voln_m.F: volume and volume rate from the average around the corners
+                if avg[e] == 1: dJ = pull(dJ, R(N(0.25) * (dn[n[0]] + dn[n[1]] + dn[n[2]] + dn[n[3]])), R(1.0))
+                x = -dJ / (R(1.0) + dJ)
+                if dt > R(0.0): y = (x - mu[e] + (d[0] + d[1] + d[2]) * dt) / (R(3.0) * dt); d = d - vec6(y, y, y, R(0.0), R(0.0), R(0.0))
+                mu[e] = x
             s, de, sk = point(e, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, fs, e, 0, d, w, et, dJ, V1, dt)
             sk = sk * (Ve[e] / V1); en[e] += de; gr = G @ Fi
             P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(gr)) * (V1 * (R(1.0) + dJ))
@@ -535,6 +549,13 @@ def _make(node, real):
             h0 = bu[0] + U[NODE[0, g]] * R(CG)
             x += detm1(wp.matrix_from_cols(bu[1] + U[NODE[1, g]] * R(CG) - h0, bu[2] + U[NODE[2, g]] * R(CG) - h0, bu[3] + U[NODE[3, g]] * R(CG) - h0) @ Gi[e])
         for i in range(4): dn[n[i]] += N(x * R(0.25) * Ve[e])
+
+    @wp.kernel(module="unique", enable_backward=False)
+    def dilate4(of: wp.array(dtype=wp.int32), conn: wp.array(dtype=wp.vec4i), Gi: wp.array(dtype=mat33), Ve: wp.array(dtype=real), u: wp.array(dtype=nvec3), dn: wp.array(dtype=N)):
+        e = wp.tid()
+        if of[e] != 0: return
+        n = conn[e]; uo = u[n[0]]; x = detm1(wp.matrix_from_cols(near(u[n[1]] - uo), near(u[n[2]] - uo), near(u[n[3]] - uo)) @ Gi[e])
+        for i in range(4): dn[n[i]] += N(x * Ve[e])
 
     @wp.kernel(module="unique", enable_backward=False)
     def decay(par: wp.array(dtype=par_t), dt: real):
@@ -589,7 +610,7 @@ def _make(node, real):
             if row[e] != r: wp.atomic_add(out, r, q); q = wp.vec4d(); r = row[e]
             x = en[e]; q += wp.vec4d(wp.float64(x[0]), wp.float64(x[1]), wp.float64(x[2]), wp.float64(x[3]))
         wp.atomic_add(out, r, q)
-    _cache[node, real] = core.NS(T=T, vec6=vec6, vec8=vec8, vec8d=vec8d, vec5d=vec5d, vec5=vec5, vec4=vec4, par_t=par_t, mat36=mat36, idx10=idx10, build=build, built={}, dilate=dilate, ratio=ratio, decay=decay, pass_on=pass_on, follow=follow,
+    _cache[node, real] = core.NS(T=T, vec6=vec6, vec8=vec8, vec8d=vec8d, vec5d=vec5d, vec5=vec5, vec4=vec4, par_t=par_t, mat36=mat36, idx10=idx10, build=build, built={}, dilate=dilate, dilate4=dilate4, ratio=ratio, decay=decay, pass_on=pass_on, follow=follow,
                            momentum=momentum, yielded=yielded, by_part=by_part)
     return _cache[node, real]
 
@@ -656,14 +677,14 @@ class Solids(core.Part):
         s.ignored_failure = False; s.ignored_damping = False
         if s.empty: return
         s.pids = np.unique(np.r_[d.t10_part, d.t4_part]); s.r10 = np.searchsorted(s.pids, d.t10_part).astype(np.int32); s.r4 = np.searchsorted(s.pids, d.t4_part).astype(np.int32)
-        P = np.zeros((len(s.pids), NPAR)); s.law = np.zeros(len(s.pids), int); s.cond = np.zeros(len(s.pids), bool); s.damped = np.zeros(len(s.pids), bool); s.fail = np.zeros(len(s.pids), bool)
+        P = np.zeros((len(s.pids), NPAR)); s.law = np.zeros(len(s.pids), int); s.cond = np.zeros(len(s.pids), bool); s.damped = np.zeros(len(s.pids), bool); s.fail = np.zeros(len(s.pids), bool); s.nod = np.zeros(len(s.pids), bool)
         tab = np.zeros((len(s.pids), 2), np.int32); tx, ty, seen = [np.zeros(1)], [np.zeros(1)], {}; nt = 1
         for r, pid in enumerate(s.pids):
             pt = d.parts[int(pid)]; m, p = d.mats[pt.mat], d.props[pt.prop]
             if p.kind != "SOLID": raise ValueError(f"part {pid}: solid elements with property {p.kind}")
             if (s.r10 == r).any() and p.itetra10 not in (0, 2, 1000): raise ValueError(f"part {pid}: Itetra10 = {p.itetra10}")
-            if (s.r4 == r).any() and p.itetra4 not in (0, 1000): raise ValueError(f"part {pid}: Itetra4 = {p.itetra4}")
-            s.cond[r] = mode == "condensed" or (mode == "deck" and p.itetra10 == 2)
+            if (s.r4 == r).any() and p.itetra4 not in (0, 1000) and (p.itetra4 != 3 or m.law != "LAW2"): raise ValueError(f"part {pid}: Itetra4 = {p.itetra4}")
+            s.nod[r] = p.itetra4 == 3 and (s.r4 == r).any(); s.cond[r] = mode == "condensed" or (mode == "deck" and p.itetra10 == 2)
             G, K = m.E / 2 / (1 + m.nu), m.E / 3 / (1 - 2 * m.nu)
             qa, qb = p.qa or 1.1, p.qb or 0.05
             if m.law == "LAW70" and p.qa == 0 and p.qb == 0: qa = qb = 0.0
@@ -753,17 +774,19 @@ class Solids(core.Part):
         s.par = f(s.P, K.par_t); s.tabw = A(s.tab, wp.vec2i); s.txw, s.tyw = A(s.tx, wp.float64), A(s.ty, wp.float64); s.c5 = A(s.P[:, [E0, AA, ESM, EMX, YEM]], K.vec5d)
         s.pmw = (A(s.pm[0].astype(np.int32), wp.int32), A(s.pm[1].astype(np.int32), wp.int32), big(s.pm[2]))
         s.km = st.zeros(st.nn if s.ncond else 1, st.real); s.groups = []
-        k = s.law[s.r10] == 2; s.dn = st.zeros(st.nn if k.any() else 1, st.real); s.hot = st.zeros(st.nn if k.any() else 1, wp.uint8); s.dtd = None; av = np.zeros(len(s.t10), np.int32)
-        s.fc = st.zeros(2 * 16, wp.int32)         # per group: elements at small strain, elements removed
-        if k.any():                                            # averaged volume change: not where two materials meet
-            c = s.t10[k][:, :4]; mat = np.array([s.d.parts[int(p)].mat for p in s.pids])[s.r10[k]]; lo, hi = np.full(st.nn, np.inf), np.full(st.nn, -np.inf)
+        k, k4 = s.law[s.r10] == 2, s.nod[s.r4]; two = k.any() or k4.any(); s.dn = st.zeros(st.nn if two else 1, st.real); s.dtd = None; av, av4 = np.zeros(len(s.t10), np.int32), np.zeros(len(s.t4), np.int32)
+        hot = np.zeros(st.nn if two else 1, np.uint8); hot[s.t4[k4]] = 1; s.hot = A(hot, wp.uint8)              # a TETRA4 with Itetra4 = 3 needs its nodes from the start
+        s.fc = st.zeros(2 * 32, wp.int32)         # per group: elements at small strain, elements removed
+        if two:                                                # averaged volume change: not where two materials meet
+            c = np.r_[s.t10[k][:, :4], s.t4[k4]]; mat = np.array([s.d.parts[int(p)].mat for p in s.pids])[np.r_[s.r10[k], s.r4[k4]]]; lo, hi = np.full(st.nn, np.inf), np.full(st.nn, -np.inf)
             for i in range(4): np.minimum.at(lo, c[:, i], mat); np.maximum.at(hi, c[:, i], mat)
-            av[k] = (lo == hi)[c].all(1); v = np.bincount(c.ravel(), np.repeat(s.V10[k], 4), st.nn); n = np.flatnonzero(v); s.avg = (A(n.astype(np.int32), wp.int32), big(1 / v[n]))
+            one = (lo == hi)[c].all(1); av[k], av4[k4] = one[:k.sum()], one[k.sum():]
+            v = np.bincount(c.ravel(), np.repeat(np.r_[s.V10[k], s.V4[k4]], 4), st.nn); n = np.flatnonzero(v); s.avg = (A(n.astype(np.int32), wp.int32), big(1 / v[n]))
         for ten, c, r, G, V in ((1, s.t10, s.r10, s.G10, s.V10), (0, s.t4, s.r4, s.G4, s.V4)):
             for law in (2, 70):
                 for dm in (0, 1):
-                    for cond, fl in ((c_, f_) for c_ in ((0, 1) if ten else (0,)) for f_ in ((0, 1) if law == 2 else (0,))):
-                        k = np.flatnonzero((s.law[r] == law) & (s.fail[r] == bool(fl)) & (s.damped[r] == bool(dm)) & ((s.cond[r] == bool(cond)) | (ten == 0)))
+                    for cond, fl in ((c_, f_) for c_ in (0, 1) for f_ in ((0, 1) if law == 2 else (0,))):
+                        k = np.flatnonzero((s.law[r] == law) & (s.fail[r] == bool(fl)) & (s.damped[r] == bool(dm)) & ((s.cond if ten else s.nod)[r] == bool(cond)))      # TETRA4: cond is Itetra4 = 3
                         if not len(k): continue
                         k = k[np.argsort(c[k].min(1), kind="stable")]                          # neighbours close in memory
                         npt = 4 if ten else 1; ng = npt * len(k); s8 = np.zeros((ng, 8), np_); q = np.repeat(r[k], npt)
@@ -772,7 +795,7 @@ class Solids(core.Part):
                         kn = K.built[law, dm, fl]; ig = len(s.groups); fs = np.zeros((len(k) if fl else 1, 5)); fs[:, 0] = 1; h3 = np.zeros((ng if law == 70 else 1, 3)); h3[:, 1] = s.P[q, E0] if law == 70 else 0
                         s.groups.append(core.NS(ten=ten, law=law, cond=cond, fail=fl, fs=f(fs, K.vec5), ids=k, n=len(k), npt=npt, kernel=kn.t10 if ten else kn.t4,
                             conn=A(c[k], K.idx10 if ten else wp.vec4i), G=f(G[k], T.mat33), V=f(V[k], s.el), row=A(r[k], wp.int32), s8=A(s8, K.vec8),
-                            e6=st.zeros(ng if law == 70 else 1, K.vec6), h3=A(h3, wp.vec3d), Q=st.zeros(len(k) if law == 70 else 1, T.mat33), av=A(av[k] if ten else [0], wp.int32), vh=st.zeros(ng if dm else 1, K.mat36), en=st.zeros(len(k), K.vec4),
+                            e6=st.zeros(ng if law == 70 else 1, K.vec6), h3=A(h3, wp.vec3d), Q=st.zeros(len(k) if law == 70 else 1, T.mat33), av=A((av if ten else av4)[k], wp.int32), mu=st.zeros(len(k) if cond and not ten else 1, s.el), vh=st.zeros(ng if dm else 1, K.mat36), en=st.zeros(len(k), K.vec4),
                             of=st.zeros(len(k), wp.int32), fc=s.fc[2 * ig:2 * ig + 2], fF=st.zeros(5 * CAP if law == 2 else 1, T.mat33), fR=st.zeros(CAP if law == 2 else 1, K.vec8d), seen=np.zeros(len(k), np.int32), told=(0, 0)))
         if s.ncond:
             s.straight = s._straight(st); mr = np.where(s.straight, 0, s.mrel)
@@ -787,14 +810,14 @@ class Solids(core.Part):
         R = s.el; wk = int(st.want_k)
         if wk and s.ncond: s.km.zero_()
         if s.damped.any() and dt != s.dtd: s.dtd = dt; core.launch(s.K.decay, len(s.pids), [s.par, s.el(dt)], st.device)
-        two = [g for g in s.groups if g.ten and g.law == 2]
+        two = [g for g in s.groups if g.law == 2 and (g.ten or g.cond)]
         if two:
             s.dn.zero_()
-            for g in two: wp.launch(s.K.dilate, g.n, [g.of, g.conn, g.G, g.V, st.u, s.dn, s.hot], device=st.device)
+            for g in two: wp.launch(s.K.dilate if g.ten else s.K.dilate4, g.n, [g.of, g.conn, g.G, g.V, st.u, s.dn] + ([s.hot] if g.ten else []), device=st.device)
             wp.launch(s.K.ratio, len(s.avg[0]), [*s.avg, s.dn], device=st.device)
         for g in s.groups:
             a = [g.conn, g.G, g.V, g.row, s.par, s.tabw, s.txw, s.tyw, st.u, st.v, g.s8, g.e6, g.h3, s.c5, g.vh, g.fs, g.en, st.f, st.k, g.Q]; b = [g.of, g.fc, g.fF, g.fR, R(s.del2), R(dt), wk]
-            wp.launch(g.kernel, g.n, a + ([s.dn, s.hot, g.av, s.km, *b, g.cond, R(s.squeeze)] if g.ten else [*b, s.safe4]), device=st.device)
+            wp.launch(g.kernel, g.n, a + ([s.dn, s.hot, g.av, s.km, *b, g.cond, R(s.squeeze)] if g.ten else [*b, s.safe4, g.cond, s.dn, g.av, g.mu]), device=st.device)
 
     def _split(s, st):
         """Mid nodes that a constraint reads or loads take their turn before and after the constraints; all others once: force before, velocity after."""
