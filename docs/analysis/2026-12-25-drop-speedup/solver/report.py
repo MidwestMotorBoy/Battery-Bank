@@ -127,14 +127,17 @@ def read_anim(path, solids=False):
     r = NS(t=t, x=x, nid=nid, scal=scal_n, vect=vect, shell=NS(conn=conn, id=eid, part=part, on=off > 0, scal=scal, tens=tens))
     if solids and flag[2]:
         if flag[4]: ints(3 * npt)
-        ne, np3, nef3, nt3 = ints(4); c = ints(8 * ne).reshape(-1, 8); get("u1", ne); dp = ints(np3); pt = texts(np3, 50); nm = texts(nef3, 81)
+        ne, np3, nef3, nt3 = ints(4); c = ints(8 * ne).reshape(-1, 8); on = get("u1", ne) > 0; dp = ints(np3); pt = texts(np3, 50); nm = texts(nef3, 81)
         s = {k: flo(ne) for k in nm}; tn = {k: None for k in texts(nt3, 81)}
         for k in tn: tn[k] = flo(ne, 6)
         if flag[0]: flo(ne)
         e3 = ints(ne) if flag[1] else np.arange(1, ne + 1); part = np.zeros(ne, int); a = 0
         for q, e in zip([int(re.match(r"\s*(\d+)", z).group(1)) for z in pt], dp): part[a:e] = q; a = e
-        r.solid = NS(conn=c, id=e3, part=part, scal=s, tens=tn)
+        r.solid = NS(conn=c, id=e3, part=part, on=on, scal=s, tens=tn)
     return r
+
+
+def read_time(path): return struct.unpack(">f", open(path, "rb").read(8)[4:])[0]
 
 
 def principal(e):

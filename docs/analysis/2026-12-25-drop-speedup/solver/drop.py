@@ -9,6 +9,7 @@ does with the smallest nudge, for instance when an edge catches another one or j
 OUTDIR then holds
   <root>A001..., <root>T01, <root>_0001.out     run 1 as OpenCourant writes it (frames.py), for the present post-processing and the replay page. --no-frames leaves them out
   <root>_0000.rad, <root>_0001.rad              the deck, if it was not there yet
+  replay_<root>.npz                             the data for the replay page, made by replay.py from run 1 (needs pip install fast-simplification)
   runs/run1.npz, run1.log ...                   the log of every run, for report.py and trace.py
   figures.json, figures.md                      what is printed at the end
 
@@ -136,10 +137,11 @@ def main():
     a("deck"); a("out"); a("--runs", type=int, default=3); a("--noise", type=float, default=1e-9, help="mm"); a("--no-frames", dest="frames", action="store_false"); a("--every", type=float, help="seconds between frames, default /ANIM/DT of the deck")
     a("--early-stop", type=float, nargs="?", const=0.6e-3, metavar="HOLD", help="see stop.py; off by default"); a("--seal", help="json with the seal line's nodes; then its opening is judged in place of the rim's"); a("--lid", type=float, default=LID, help="mm the lid may open")
     a("--device"); a("--real", type=int, default=64); a("--tend", type=float); a("--cfl", type=float); a("--margin", type=float, default=0.12); a("--wall", type=float, help="longest time for one run, s")
-    o = p.parse_args(); os.makedirs(os.path.join(o.out, "runs"), exist_ok=True); o.deck = os.path.abspath(o.deck); o.out = os.path.abspath(o.out); ky = key(o)
+    o = p.parse_args(); os.makedirs(o.out, exist_ok=True); o.deck = os.path.abspath(o.deck); o.out = os.path.abspath(o.out); ky = key(o)
     old = [json.load(open(f)) for f in glob.glob(os.path.join(o.out, "runs", "run*.json"))]
     if any(r["key"] != ky and r["ended"] in FINISHED for r in old): sys.exit(f"{o.out} holds runs of another deck, solver version or setting. Take a new folder.")
     if results(o.out) and not any(r["run"] == 1 for r in old): sys.exit(f"{o.out} already holds results that are not from this program. Take a new folder.")
+    os.makedirs(os.path.join(o.out, "runs"), exist_ok=True)
     for f in (o.deck, o.deck.replace("_0000.rad", "_0001.rad")):
         if os.path.exists(f) and not os.path.exists(os.path.join(o.out, os.path.basename(f))): shutil.copy(f, o.out)
     R = []
@@ -148,6 +150,11 @@ def main():
         F, J, C = collect(o, good) if good else ({}, [], {}); md = text(o, R, good, F, J, C)               # after every run, so there is something to read early
         json.dump(dict(deck=os.path.basename(o.deck), key=ky, settings={k: getattr(o, k) for k in ("noise", "real", "tend", "early_stop", "margin", "cfl", "lid")}, runs=R, limits=J, figures=F, ceramics_ue=C), open(os.path.join(o.out, "figures.json"), "w"), indent=1)
         open(os.path.join(o.out, "figures.md"), "w", encoding="utf-8").write(md)
+    if o.frames and R[0]["ended"] in FINISHED:
+        try:
+            import replay
+            root = re.sub(r"T01$", "", next(f for f in os.listdir(o.out) if f.endswith("T01"))); print(replay.export(o.deck, o.out, os.path.join(o.out, f"replay_{root}.npz")))
+        except Exception as e: print(f"no replay file: {type(e).__name__}: {e}. The frames are there; try again with replay.py")
     print("\n" + md); return 0 if len(good) == len(R) else 1 if good else 2
 
 

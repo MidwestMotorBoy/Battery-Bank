@@ -4,6 +4,7 @@ Runs the same drop decks as OpenCourant on a graphics card, in Python with NVIDI
 
     python run.py DECK_0000.rad OUT.npz --ref OPENCOURANT_FOLDER_or_ref.npz      whole drop plus comparison table
     python run.py DECK_0000.rad OUT.npz --profile 200                            where the time of a step goes
+    python drop.py DECK_0000.rad OUTDIR [--runs 3]                               in place of an OpenCourant run, see below
 
 Double precision is the default: on the real flat pack it costs 10 min instead of 6.7 on an RTX 4090 (OpenCourant: 122 min) and keeps every limit;
 `--real 32` had the board's peak g 3.9 % high in one run (moving the nodes by 1e-6 mm alone changes it by about 2 %). `--seal FILE.json` also prints the opening along the seal line.
@@ -14,9 +15,26 @@ Needs `pip install warp-lang numpy scipy`. The first start compiles the kernels 
 |---|---|
 | `CONTRACT.md` | how the parts fit together, order of a step |
 | `deck.py`, `core.py`, `run.py` | deck reader, state and time loop, the program |
+| `drop.py`, `frames.py`, `stop.py`, `replay.py` | several runs with scatter; OpenCourant's result files; when a drop is over; data for the replay page |
 | `solids.py`, `shells.py`, `links.py`, `loads.py`, `contact.py` | the physics; each docstring lists what is copied from OpenCourant and what is simplified |
 | `report.py` | same figures from both solvers, and the comparison table |
 | `tests/` | one test per file; `tests/mini/` is a small drop with every feature and OpenCourant's results for it |
+
+## In place of an OpenCourant run
+    python drop.py DECK_0000.rad OUTDIR --runs 3 [--seal SEAL.json] [--early-stop] [--no-frames]
+
+OUTDIR becomes a normal results folder: `<root>A001`..., `<root>T01`, `<root>_0001.out` (ends with NORMAL TERMINATION) and the deck, all from run 1. `th_to_csv`, `anim_to_vtk` and scripts that go by
+node and element ids read them as they are. Next to them: `replay_<root>.npz` for the replay page, `figures.md` and `figures.json` with every figure (mean, smallest, largest) and
+which limits can be judged, and `runs/` with the log of each run. Runs 2, 3, ... have the nodes moved by 1e-9 mm. A run that fails is named and left out of the means.
+The rule for `UNSAFE` stands at the top of `drop.py`. Calling it again with more `--runs` keeps the finished ones.
+
+For one run only: `run.py DECK OUT.npz --frames FOLDER [--every 1e-5]`.
+- A real pack writes about 146 MB per frame, like OpenCourant: 36 GB for 250 frames. `--every 5e-5` is enough for the replay and takes a fifth of it. Cell gap, lid opening and board strain in our own log keep their 10 us either way.
+- Time history values we do not have stand as `inf` in the csv: impulses of ties (/INTER/TYPE2) and rotations of screws.
+- Rigid-body lines and the tree of subsets are left out of the animation files, and nodes stand in deck order.
+
+`--early-stop` ends a run once the pack has turned round, 0.6 ms have passed since, no watched peak has grown for 0.6 ms and no two cells are closing in. On the 24 published
+drops of 2.5 ms or more it loses no peak, but saves only 11 % (`tests/test_stop.py`). Leave it off when a figure is close to a limit.
 
 ## Known difference to watch
 LAW70 foam: OpenCourant's internal stiffness E starts to grow from rounding errors, and /DAMP/FREQUENCY_RANGE scales with 1/E. So the 7 % damping

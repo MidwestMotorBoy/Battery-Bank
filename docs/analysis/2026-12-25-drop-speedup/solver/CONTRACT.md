@@ -45,6 +45,8 @@ A slave node ends up with mass 0, so the core never moves it by itself; its velo
 | `loads.py` | `AddedMass`, `InitialVelocity`, `Held` (BCS), `PointLoads`, `Springs` (SPR_GENE), `Floor` (RWALL), `Damping` (FREQUENCY_RANGE) |
 | `contact.py` | `Contact`: all TYPE24 interfaces |
 | `report.py` | reads OpenCourant results and compares the two solvers |
+| `frames.py` | `Frames`: OpenCourant's animation files, time history and listing. Takes a solid as removed when its group's `of` is below 0 and `fc[1]` has counted it |
+| `stop.py`, `drop.py`, `replay.py` | early stop, several runs with scatter, data for the replay page |
 | `tests/test_<file>.py` | plain scripts that print numbers and `PASS`/`FAIL` |
 
 ## Machine
