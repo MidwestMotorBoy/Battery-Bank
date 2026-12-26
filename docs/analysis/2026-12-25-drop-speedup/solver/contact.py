@@ -9,20 +9,22 @@ Copied from OpenCourant (starter i24sti3, i24surfi, i24inisu_nei, i7remnode; eng
     face crossed pushes the node; after it the deepest face is kept, with the largest stiffness and friction of them all.
     Nodes that lie inside at the start (Inacti 0) are not taken by that last rule until they have come out. Which nodes those are depends
     on the order of the faces, and is copied from the starter (inside.py compares the numbers with its listing).
+    Of the four triangles of a shell quad only the one crossed first counts (INTERSECV).
   * In contact the node slides from face to face through the face neighbours (bisector test; 2.5 % overlap and a turned normal at a convex edge).
+    Between the triangles of one shell quad the weights alone decide (I24NEXTTRIA); the face behind an outer edge is built from the old one for one step.
     The history (friction force, last depth, last stiffness) belongs to the node and interface, so it survives sliding and every new search.
   * Face stiffness: solids A^2 K / (1.5 V) with the area of the whole corner face, bulk modulus and volume of its tetrahedron; shells E t.
     With Istf 0 the node's own stiffness is not used. Normal force = 0.5 Stfac K depth. If the depth grows faster than the normal velocity
     explains (a change of face), K is lowered to keep the force continuous. That velocity is taken along the face's own normal even when
     the force uses the turned one: with the turned normal K drifts down at every edge and rounded parts become too soft in contact.
   * Corners and faces are kept in OpenCourant's order: its rules at a corner and between equally deep faces depend on it.
-  * Damping 0.05 sqrt(2 (0.5 K) m_red); friction: spring K, limited to mu |Fn| including the damping.
-  * Shell gap: half thickness of the main face plus half thickness of a shell node (0 at a free shell edge, Igap0 1); solids have none.
+  * Damping 0.05 sqrt(2 (0.5 K) m_red); friction: spring K, limited to mu |Fn| including the damping. Friction and impulse use the mean of the old and the new step.
+  * Shell gap: half thickness of the main face plus half thickness of a shell node (0 at a free shell edge, Igap0 1); solids have none. The corners of a
+    shell move out along normals made of the lines to the neighbour quads (NXX in i24dst3), the centre by the mean of the four.
   * Nodal stiffness for the time step: K + C/dt, only while touching.
   * A node tied by TYPE2 ignores the faces that carry a node of its tied segment, and the other way round (Irem_i2 default);
     not so tied mid nodes that only follow their corners.
-Simplified: friction and impulse use the last step dt, not the mean of old and new; the gap shift of shells uses vertex normals built from
-quad areas, not from diagonals across quads; no thermal, wear, edge to edge (Iedge), Istf > 0, gap limits, Inacti > 0 or
+Simplified: no thermal, wear, edge to edge (Iedge), Istf > 0, gap limits, Inacti > 0 or
 Ifiltr > 0. Faces of removed elements (Idel) are taken out by erosion.py, without which they stay. The deck reader does not know Irem_i2 and sensors; their defaults are assumed. Other options raise an error.
 
 Search: one bounding volume tree over all faces, refitted. It runs again only when a node may have moved more than half the margin against the

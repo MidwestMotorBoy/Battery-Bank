@@ -107,7 +107,7 @@ class Sim:
     def __init__(s, st, parts, cfl=0.9, dtmin=0.0, dtmax=None, kevery=1, ahead=0):
         """ahead: while added mass holds the step within 0.2 % of dtmin, take exactly dtmin and read the smallest step back only every `ahead` steps.
         The host can then queue steps while the card works, so a busy PC no longer leaves the card idle. 0: read it every step."""
-        s.st, s.parts, s.cfl, s.dtmin, s.dtmax, s.kevery, s.ahead, s.blind, s.fresh = st, parts, cfl, dtmin, dtmax, kevery, ahead, 0, True
+        s.st, s.parts, s.cfl, s.dtmin, s.dtmax, s.kevery, s.ahead, s.blind, s.fresh = st, parts, cfl, dtmin * 1.00001 ** 0.5, dtmax, kevery, ahead, 0, True      # dtnoda.F adds 1.00001 times the mass that dtmin needs
         s.K = _kernels(st.real); s._lim = st.zeros(2, wp.float64); s.log = []       # smallest nodal step / cfl, mass added so far
         for p in parts: p.mass(st)
         for p in parts: p.link(st)

@@ -1,9 +1,10 @@
 """Random small decks with a shell plate in contact, on OpenCourant and here.
 
     python tests/fuzz_shell.py 0 40          cases 0 to 39: one line each, and how many agree
-    python tests/fuzz_shell.py 17            one case, with the first moment and place where the two part
+    python tests/fuzz_shell.py 17            one case, with the moments and places where the two part, and both nudged alike
     python tests/fuzz_shell.py 0 40 --plain  without contact: the plate and the body alone
-A case is drawn from its number: a block (TETRA4 or TETRA10, hard or soft) on a plate (skewed, warped, bent, thick or thin), see KINDS.
+A case is drawn from its number: a block (TETRA4 or TETRA10, hard or soft) on a plate (skewed, warped, bent, thick or thin), see KINDS;
+band, bandhit: with a thin shell tube round the edge like the board's.
 OpenCourant also runs with all nodes moved by up to 1e-7 mm; what that changes is its own scatter. The figures are rms differences over the run in
 per cent of OpenCourant's rms: impulse of the block (J), displacement (u) and speed (v) of all plate nodes. A case agrees when each of them is
 below 0.5 % or below 3 times the scatter."""
@@ -15,8 +16,9 @@ import numpy as np, warp as wp
 import test_contact as T, core
 from shells import Shells
 from solids import Solids
+from links import Rbe2
 
-KINDS = ("face", "edge", "corner", "beside", "edgehit", "rest")
+KINDS = ("face", "edge", "corner", "beside", "edgehit", "rest", "band", "bandhit")
 LIMIT, TIMES = 0.5, 3.0
 
 
@@ -26,7 +28,7 @@ def draw(seed, kind=None):
     return NS(seed=seed, kind=k, thick=pick(1.6, 1.6, 1.6, 0.02), n=(int(r.integers(6, 11)), int(r.integers(6, 11))), skew=pick(0.0, 0.1, 0.3), warp=pick(0.0, 0.0, 0.02, 0.08), bend=pick(0.0, 0.2, -0.2),
               quad=bool(r.integers(2)), E=pick(1700.0, 1700.0, 40.0), size=r.uniform(2, 4, 3).round(2), m=r.integers(3, 6, 3), tilt=r.uniform(-8, 8, 2).round(2) * pick(0.2, 1.0), at=r.uniform(-1, 1, 2), gap=pick(0.003, 0.02),
               v=np.r_[r.uniform(-2500, 2500, 2), -r.uniform(500, 3000)].round(0), mu=pick(0.0, 0.2, 0.5), back=bool(r.integers(2)), swap=bool(r.integers(2)), fixed=bool(r.integers(3)), noise=pick(0.0, 1e-9, 1e-5, 1e-3),
-              deep=pick(0.0, 0.0, 1e-3, 5e-3), tend=6e-5, contact=True)
+              deep=pick(0.0, 0.0, 1e-3, 5e-3), low=bool(r.integers(2)), tend=6e-5, contact=True)
 
 
 def height(X, x, y):
@@ -35,30 +37,41 @@ def height(X, x, y):
     return (X[i, 2] * w).sum(1) / w.sum(1)
 
 
-def make(c, name="case", nudge=0.0, every=2e-7):
+def make(c, name="case", nudge=0.0, every=1e-10):          # every step is written: thin shells swing within two steps
     r = np.random.default_rng(c.seed + 10 ** 6); L = 8.0; h = 0.5 * c.thick
     X, Q = T.plate((L, L), c.n, (0, 0, 0)); a = L / np.array(c.n); q = r.uniform(-1, 1, X.shape); on = lambda k: (X[:, k] < 1e-9) | (X[:, k] > L - 1e-9)
     held = np.flatnonzero((X[:, 0] < 1e-9) | ((X[:, 0] > L - 1e-9) & (c.kind != "corner"))); P = X.copy()
     for k in (0, 1): P[~on(k), k] += c.skew * a[k] * q[~on(k), k]
     P[:, 2] += c.warp * q[:, 2] + c.bend * np.sin(np.pi * X[:, 0] / L) * np.cos(np.pi * (X[:, 1] / L - 0.3))
-    s = c.size; quad = c.quad; B, C = T.box(s, c.m, (-s[0] / 2, -s[1] / 2, 0), quad); v = c.v.copy(); tl = np.zeros(2) if c.kind == "rest" else c.tilt
-    B = T.tilt(*tl, np.array([0, 0, s[2] / 2]))(B); mid = np.array([4.0, 4.0]) + c.at
-    if c.kind in ("edge", "beside"): mid[1] = L + 0.4 * s[1] * c.at[1]
+    s = c.size; quad = c.quad; B, C = T.box(s, c.m, (-s[0] / 2, -s[1] / 2, 0), quad); v = c.v.copy(); tl = np.zeros(2) if c.kind == "rest" else c.tilt * [c.kind != "beside" or c.low, 1]
+    wall = B[:, 1] < 1e-9 - s[1] / 2; B = T.tilt(*tl, np.array([0, 0, s[2] / 2]))(B); mid = np.array([4.0, 4.0]) + c.at
+    if c.kind in ("edge", "beside", "band"): mid[1] = L + 0.4 * s[1] * c.at[1]
     if c.kind == "corner": mid = L + 0.4 * s[:2] * c.at
-    B[:, :2] += mid; under = lambda: (B[:, 0] > -0.1) & (B[:, 0] < L + 0.1) & (B[:, 1] > -0.1) & (B[:, 1] < L + 0.1)
-    if c.kind == "beside": B[:, 1] += L + c.gap - B[:, 1].min(); B[:, 2] += h - r.uniform(0.02, 0.3) * min(h, 0.5) - B[:, 2].min(); v[1] = -abs(v[1]) - 500; v[2] *= 0.2
-    elif c.kind == "edgehit": B[:, 1] += L + c.gap - B[:, 1].min(); B[:, 2] += c.at[0] - s[2] / 2; v[1] = -abs(v[1]) - 500; v[2] *= 0.3
+    B[:, :2] += mid; side = B[wall]; under = lambda: (B[:, 0] > -0.1) & (B[:, 0] < L + 0.1) & (B[:, 1] > -0.1) & (B[:, 1] < L + 0.1)
+    if c.kind == "beside":                                    # from beside the edge: half of them just too low (nothing may catch them), the others come down onto the plate once they are over it
+        B[:, 1] += L + c.gap - B[:, 1].min(); v[1] = -abs(v[1]) - 500; i = B[:, 2].argmin(); v[2] *= 0.2 if c.low else 1
+        B[:, 2] += h + height(P, B[[i], 0], np.array([L]))[0] - B[i, 2] + (-r.uniform(0.02, 0.3) * min(h, 0.5) if c.low else 0.002 + v[2] / v[1] * (c.gap + 0.02))
+    elif c.kind in ("edgehit", "bandhit"):                    # the gap is measured where the block's side passes the plate's edge
+        a = side - side.mean(0); B[:, 2] += c.at[0] - s[2] / 2; z = -c.at[0] + s[2] / 2 - side[:, 2].mean() + P[P[:, 1] > L - 1e-9, 2].mean(); k = np.linalg.lstsq(a[:, [0, 2]], a[:, 1], rcond=None)[0]
+        B[:, 1] += L + c.gap - side[:, 1].mean() + (abs(k[0]) * s[0] / 2 - k[1] * z) + 0.03 * (c.kind == "bandhit"); v[1] = -abs(v[1]) - 500; v[2] *= 0.3
     elif c.kind == "rest":
         low = B[:, 2] < 1e-9; B[:, 2] += h; B[low, 2] = h + height(P, B[low, 0], B[low, 1]) * (c.warp + abs(c.bend) > 0) + c.noise * r.uniform(-1, 1, low.sum()) - c.deep; v *= 0.3
         if quad:
             for m, (i, j) in enumerate(((0, 1), (1, 2), (2, 0), (0, 3), (1, 3), (2, 3))): B[C[:, 4 + m]] = 0.5 * (B[C[:, i]] + B[C[:, j]])
     else: k = under(); B[:, 2] += h + c.gap - (B[k, 2] - height(P, B[k, 0], B[k, 1])).min()
+    bands = []
+    if c.kind in ("band", "bandhit"):                        # thin shell tube round the plate's edge at y = L, four nodes on every edge node, held to it by /RBE2
+        e = np.flatnonzero(P[:, 1] > L - 1e-9); m = len(e); k = np.arange(m - 1)[:, None] * 4; i = np.arange(4); j = (i + 1) % 4
+        R_ = (P[e][:, None] + np.array([[0, 0, -h + 0.005], [0, 0, h - 0.005], [0, -0.4, h - 0.005], [0, -0.4, -h + 0.005]])).reshape(-1, 3); bands = [(R_, np.stack([k + i, k + j, k + 4 + j, k + 4 + i], 2).reshape(-1, 4), e)]
     if c.back:
-        P = P * [1, 1, -1]; B = B * [1, 1, -1]; v[2] *= -1; C = C[:, [0, 2, 1, 3, 6, 5, 4, 7, 9, 8] if quad else [0, 2, 1, 3]]
+        bands = [(R_ * [1, 1, -1], q[:, ::-1], e) for R_, q, e in bands]; P = P * [1, 1, -1]; B = B * [1, 1, -1]; v[2] *= -1; C = C[:, [0, 2, 1, 3, 6, 5, 4, 7, 9, 8] if quad else [0, 2, 1, 3]]
     if nudge: z = np.random.default_rng(99); P = P + z.uniform(-nudge, nudge, P.shape); B = B + z.uniform(-nudge, nudge, B.shape)
-    pair = [((2, 1) if c.swap else (1, 2)) + (c.mu,)]
-    p = T.write(name, [dict(X=P, T=Q, E=20000.0, nu=0.2, rho=2e-9, thick=c.thick, held=held), dict(X=B, T=C, E=c.E, nu=0.45 if c.E < 100 else 0.39, rho=1.2e-9, v=v)], pair, c.tend, every, dtmin=3e-7 if c.fixed else 1e-9)
-    t = open(p).read(); n = len(P); t = t.replace("/END\n", "/TH/NODE/3\nplate\nDX        DY        DZ        VX        VY        VZ\n" + "".join(f"{i:10d}{0:10d}n{i}\n" for i in range(1, n + 1)) + "/END\n")
+    k = 2 + len(bands); pair = [((k, i) if c.swap else (i, k)) + (c.mu,) for i in range(1, k)]
+    p = T.write(name, [dict(X=P, T=Q, E=20000.0, nu=0.2, rho=2e-9, thick=c.thick, held=held), *(dict(X=X, T=q, E=2000.0, nu=0.3, rho=1e-10, thick=0.02) for X, q, _ in bands), dict(X=B, T=C, E=c.E, nu=0.45 if c.E < 100 else 0.39, rho=1.2e-9, v=v)], pair, c.tend, every, dtmin=3e-7 if c.fixed else 1e-9)
+    t = open(p).read(); n = len(P) + sum(len(b[0]) for b in bands)
+    for q, a in enumerate(bands[0][2] if bands else ()):
+        ids = "".join(f"{len(P) + 4 * q + i:10d}" for i in range(1, 5)); t = t.replace("/END\n", f"/GRNOD/NODE/{1000 + q}\ne\n{ids}\n/RBE2/{q + 1}\ne\n{a + 1:10d}   111 111{0:10d}{1000 + q:10d}\n/END\n")
+    t = t.replace("/END\n", "/TH/NODE/3\nplate\nDX        DY        DZ        VX        VY        VZ\n" + "".join(f"{i:10d}{0:10d}n{i}\n" for i in range(1, n + 1)) + "/END\n")
     if not c.contact: i = t.index("/INTER/"); j = t.index("/TH/INTER"); k = t.index("/TH/PART"); t = t[:i] + t[k:]
     open(p, "w").write(t); return p, n
 
@@ -67,22 +80,27 @@ def make(c, name="case", nudge=0.0, every=2e-7):
 def stop(free: wp.array(dtype=wp.float64), v: wp.array(dtype=wp.vec3d)): v[wp.tid()] *= free[wp.tid()]
 
 
-class Probe(core.Part):
-    """Displacement and speed of the plate's nodes, momentum of the block, in every record. Held nodes limit the step here too, as in OpenCourant
-    (the solver leaves them out, which is right but gives another step): they get their mass back and are stopped after each velocity update."""
-    def __init__(s, d, st, n): s.n = n
+class Stop(core.Part):
+    """Held nodes limit the step here too, as in OpenCourant (the solver leaves them out, which is right but gives another step): they get their mass back
+    and are stopped after each velocity update, before the links look at them."""
     def start(s, st):
-        s.m = st.m_np[s.n:, None].copy(); held = st.fixed_np; s.free = st.arr(~held, st.real)
+        s.free = st.arr(~st.fixed_np, st.real)
         for a, b in ((st.mi, st.m), (st.ji, st.j)): a.assign(np.where(b.numpy() > 0, 1 / np.maximum(b.numpy(), 1e-30), 0).astype(a.numpy().dtype))
     def scatter(s, st, t, dt): wp.launch(stop, st.nn, [s.free, st.v]); wp.launch(stop, st.nn, [s.free, st.w])
+
+
+class Probe(core.Part):
+    """Displacement and speed of the nodes of the plate and its band, momentum of the block, in every record."""
+    def __init__(s, d, st, n): s.n = n
+    def start(s, st): s.m = st.m_np[s.n:, None].copy()
     def record(s, st, t): v = st.v.numpy().astype(float); return {"u": st.u.numpy()[:s.n].astype(float), "v": v[:s.n], "P": (s.m * v[s.n:]).sum(0), "steps": st.n}
 
 
 def oc(p, n):
-    o = T.opencourant(p); j = [i for i, h in enumerate(o.head) if h.split() == ["b2", "XMOM"]][0]; k = o.D.shape[1] - 6 * n; D = o.D[:, k:].reshape(-1, n, 6); return NS(t=o.t, P=o.D[:, j:j + 3], u=D[..., :3], v=D[..., 3:], D=o.D, head=o.head)
+    o = T.opencourant(p); j = [i for i, h in enumerate(o.head) if h.split()[1:] == ["XMOM"]][-1]; k = o.D.shape[1] - 6 * n; D = o.D[:, k:].reshape(-1, n, 6); return NS(t=o.t, P=o.D[:, j:j + 3], u=D[..., :3], v=D[..., 3:], D=o.D, head=o.head)
 
 
-def here(p, n, **opt): r = T.run(p, solid=Solids, extra=(T.Start, Shells, lambda d, st: Probe(d, st, n)), **opt); r.P, r.u, r.v = r.g("P"), r.g("u"), r.g("v"); return r
+def here(p, n, **opt): r = T.run(p, solid=Solids, extra=(T.Start, Shells, lambda d, st: Stop(), Rbe2, lambda d, st: Probe(d, st, n)), **opt); r.P, r.u, r.v = r.g("P"), r.g("u"), r.g("v"); return r
 
 
 def at(r, k, t): a = getattr(r, k); a = a - a[0] if k == "P" else a; q = a.reshape(len(a), -1); return np.stack([np.interp(t, r.t, x) for x in q.T], 1)
@@ -121,5 +139,7 @@ if __name__ == "__main__":
         try: r = one(c, name=f"c{os.getpid()}")
         except Exception as e: print(f"{s:4d} FAILED {type(e).__name__}: {str(e)[-600:]}", flush=True); good.append(False); sys.exit(1)
         good.append(r.ok); print(line(r), flush=True)
-        if len(seeds) == 1: where(r)
+        if len(seeds) == 1:
+            where(r); print("both nudged alike: difference in % of J, u, v (small here but not above: a tie that rounding decides, such as a node on the diagonal between two equally deep faces)")
+            for e in (1e-8, 1e-7, 1e-6): p, n = make(c, f"c{os.getpid()}", e); print(f"  {e:g} mm:", " ".join(f"{x:.3g}" for x in differ(here(p, n), oc(p, n))))
     print(f"{sum(good)} of {len(good)} cases agree within {TIMES:g} x OpenCourant's own scatter or {LIMIT:g} % ({time.time() - t:.0f} s)")
