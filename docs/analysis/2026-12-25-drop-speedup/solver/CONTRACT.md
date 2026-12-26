@@ -48,6 +48,9 @@ A slave node ends up with mass 0, so the core never moves it by itself; its velo
 | `report.py` | reads OpenCourant results and compares the two solvers |
 | `frames.py` | `Frames`: OpenCourant's animation files, time history and listing. Takes a solid as removed when its group's `of` is below 0 and `fc[1]` has counted it |
 | `stop.py`, `drop.py`, `replay.py` | early stop, several runs with scatter, data for the replay page |
+| `erosion.py` | removed elements: faces that vanish, ties that let go |
+| `tests/fuzz_contact.py`, `tests/fuzz_shell.py` | random small decks; `replay` gives our contact OpenCourant's motion and compares every force |
+| `tests/test_fast.py` | the speed-ups of `core.FAST` change no bit |
 | `tests/test_<file>.py` | plain scripts that print numbers and `PASS`/`FAIL` |
 
 ## Machine

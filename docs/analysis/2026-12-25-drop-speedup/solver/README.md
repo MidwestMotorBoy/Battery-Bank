@@ -58,3 +58,16 @@ drops of 2.5 ms or more it loses no peak, but saves only 11 % (`tests/test_stop.
 LAW70 foam: OpenCourant's internal stiffness E starts to grow from rounding errors, and /DAMP/FREQUENCY_RANGE scales with 1/E. So the 7 % damping
 of the foam mostly switches itself off after the first tens of microseconds. Copied here (`solids.py`, `law70`), because results must match; the E history is kept
 in double precision for that reason.
+
+When it starts to grow, and by how much each bumper point is ahead of the next, is decided by the last digits of the numbers. That is the largest difference left between
+the two solvers. With OpenCourant's E fed in and its positions given at every step, one step of ours agrees with its step to 0.005 mm/s in all solid parts (first 0.25 ms of the
+mini drop). OpenCourant moves in the same way when only its rounding changes. Lid opening of the mini drop, mm:
+
+| Runs | Opening |
+|---|---|
+| OpenCourant, as it is and nodes moved by up to 1e-6 mm (9 runs) | 0.397 to 0.414 |
+| OpenCourant, whole deck moved sideways by 5 to 116 mm, which is the same drop (4 runs) | 0.378 to 0.400 |
+| Ours, as it is and nodes moved by 1e-9 or 1e-6 mm (7 runs) | 0.360 to 0.398 |
+| Ours with OpenCourant's E for the first 0.06 ms (3 runs) | 0.390 to 0.401 |
+
+So no single run of either solver is better than about 0.03 mm there. Compare designs with several runs (`drop.py --runs 3` or more).
