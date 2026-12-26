@@ -357,6 +357,17 @@ def t_rough():
         check(f"off by {d:g} mm: normal impulse", abs(P[-1]), J, 0.02, "N s"); check(f"off by {d:g} mm: peak force", np.abs(f).max(), F, 0.02, "N")
 
 
+def t_flush():
+    """Faces that touch exactly, in a tilted plane, coordinates with 10 digits as in the decks: the nodes are about 1e-9 mm off and push from the first step. Reference: OpenCourant."""
+    from solids import Solids
+    m = dict(E=E1, nu=NU, rho=RHO); q = tilt(12, 33, np.zeros(3)); f = lambda X: np.array([[float(f"{x:.10g}") for x in r] for r in q(X) + [31.0, 42.0, 53.0]])
+    X1, T1 = box((8, 8, 4), (7, 7, 4), quad=True); X2, T2 = box((6, 6, 4), (6, 5, 4), (1.03, .97, 4.0), True); v = tuple(-300.0 * q(np.eye(3))[2])
+    p = write("flush", [dict(X=f(X1), T=T1, held=np.flatnonzero(X1[:, 2] < 1e-9), **m), dict(X=f(X2), T=T2, v=v, **m)], [(1, 2, 0.2)], 3e-5, 1e-7)
+    for lab, real in (("double", wp.float64), ("single", wp.float32)):
+        r = run(p, real, solid=Solids, extra=(Start,)); P = r.g("PN1")[:, 2]; t = np.linspace(0, r.t[-1], 400); h = r.t[-1] / 50; F = (np.interp(t + h / 2, r.t, P) - np.interp(t - h / 2, r.t, P)) / h
+        check(f"{lab}: normal impulse", abs(P[-1]), 7.2467e-5, 0.03, "N s"); check(f"{lab}: peak force", np.abs(F).max(), 10.404, 0.03, "N")
+
+
 def t_glued():
     """Two touching blocks, part of the upper one's nodes also tied to the lower (TYPE2, Spotflag 27), moving apart: the tied mid nodes keep their contact. Reference: OpenCourant."""
     from solids import Solids
@@ -386,7 +397,7 @@ def t_oc():
     compare("plate", write("oc_plate", [dict(X=X1, T=T1, E=20000.0, nu=0.2, rho=2e-9, thick=1.6, held=rim), dict(X=X2, T=T2, v=(500.0, 0, -3000.0), **steel)], [(1, 2, 0.2)], 8e-5, 1e-7), body=2, extra=(Shells,))
 
 
-CHECKS = dict(block=t_block, slide=t_slide, hertz=t_hertz, plate=t_plate, wall=t_wall, precision=t_precision, rough=t_rough, glued=t_glued, speed=t_speed, oc=t_oc)
+CHECKS = dict(block=t_block, slide=t_slide, hertz=t_hertz, plate=t_plate, wall=t_wall, precision=t_precision, rough=t_rough, flush=t_flush, glued=t_glued, speed=t_speed, oc=t_oc)
 
 if __name__ == "__main__":
     for n in sys.argv[1:] or [k for k in CHECKS if k != "oc"]:

@@ -295,7 +295,8 @@ def make(real):
         f[i] += F
         for j in range(3): spread(G, a[j], -F * w[j], f)
         if want_k == 1:
-            kk = Kf + C / dt
+            kk = Kf
+            if dt > z: kk = kk + C / dt
             kn[i] += kk
             for j in range(3): spread1(G, a[j], kk * w[j], kn)
         o.n = n * N; o.q = q; o.K = Kc; o.e = vec3(-(R(0.25) * K0 * p0 + R(0.5) * Kh * p) * vn, -wp.dot(q, vr), C * vn * vn) * dt
@@ -317,6 +318,11 @@ def make(real):
                jn: wp.array(dtype=vec3), jt: wp.array(dtype=vec3), en: wp.array(dtype=vec3),
                f: wp.array(dtype=vec3), kn: wp.array(dtype=real), dt: real, near: real, want_k: wp.int32):
         s = act[wp.tid()]; i = sn[s]; gs = sg[s]; k = sk[s]; z = R(0.0); old = face[s]
+        if dt == z:                                                           # before the first step: only the stiffness of what touches from the start
+            if old >= 0:
+                P = corners(G, old, i, gs); N = wp.cross(P[1] - P[0], P[2] - P[0]); n = wp.normalize(N)
+                push(G, i, old, clamp(bary(P, N)), n, n, pen[s], z, z, vec3(), fmu[k], fst[k], fvi[k], dt, want_k, f, kn)
+            return
         if old < 0:                                                           # new contact: in this one step every face the node went through pushes
             fresh = wp.int32(1); t = wp.int32(-1); p = z; K = z; N = vec3(); q = vec3()
             if old == -2: fresh = 0
@@ -345,19 +351,18 @@ def make(real):
 
     @wp.kernel(module="unique")
     def inside_at_start(G: Geo, act: wp.array(dtype=wp.int32), sn: wp.array(dtype=wp.int32), sg: wp.array(dtype=real), first: wp.array(dtype=wp.int32),
-                        ncand: wp.array(dtype=wp.int32), cand: wp.array(dtype=wp.int32), deep: wp.array(dtype=real), face: wp.array(dtype=wp.int32)):
-        """Marks (-2) the nodes that start inside a face; they are ignored until they have come out. Two rules: i24pen3 of the starter and the first step of the engine."""
-        s = act[wp.tid()]; i = sn[s]
+                        ncand: wp.array(dtype=wp.int32), cand: wp.array(dtype=wp.int32), deep: wp.array(dtype=real), face: wp.array(dtype=wp.int32), pen: wp.array(dtype=real)):
+        """Nodes on or in a face at the start. Less than 1e-8 mm off it, on either side but not exactly on it: touching from the start (TT = 0 in
+        i24dst3). Deeper: marked -2 and ignored until it has come out (i24pen3 of the starter, INTERSECV0 at TT = 0 of the engine)."""
+        s = act[wp.tid()]; i = sn[s]; b = wp.int32(-1); p = R(0.0); mark = wp.bool(False)
         for c in range(first[s], first[s] + ncand[s]):
-            t = cand[c]; g = G.vg[t]
-            if sg[s] + g[0] + g[1] + g[2] > R(1e-8): continue
-            P = corners(G, t, i, sg[s]); out = wp.bool(False)
-            for k in range(3):                               # the engine looks only at nodes in the face's own box (i24optcd); the starter at all, but not at less than 1e-8 mm
-                if wp.min(P[0, k], wp.min(P[1, k], P[2, k])) > R(BOX) or wp.max(P[0, k], wp.max(P[1, k], P[2, k])) < R(-BOX): out = wp.bool(True)
-            N = wp.cross(P[1] - P[0], P[2] - P[0]); L = wp.length(N); d = wp.dot(N, P[0]) / wp.max(L, R(1e-30))
-            if d >= deep[t] or d <= R(1e-13) or (out and d <= R(1e-8)): continue
-            w = bary(P, N)
-            if w[0] >= R(-1e-4) and w[1] >= R(-1e-4) and w[2] >= R(-1e-4): face[s] = -2
+            t = cand[c]; g = G.vg[t]; P = corners(G, t, i, sg[s])
+            N = wp.cross(P[1] - P[0], P[2] - P[0]); L = wp.length(N); d = wp.dot(N, P[0]) / wp.max(L, R(1e-30)); w = bary(P, N); m = wp.min(w[0], wp.min(w[1], w[2]))
+            if wp.abs(d) < R(1e-8):
+                if d != R(0.0) and m >= R(-1e-8) and (b < 0 or wp.abs(d) > p or (wp.abs(d) == p and G.rank[t] > G.rank[b])): b = t; p = wp.abs(d)
+            elif d > R(0.0) and d < deep[t] and m >= R(-1e-4) and sg[s] + g[0] + g[1] + g[2] <= R(1e-8): mark = wp.bool(True)
+        if b >= 0: face[s] = b; pen[s] = p
+        elif mark: face[s] = -2
 
     @wp.func
     def dist2(P: mat33):
@@ -661,7 +666,7 @@ class Contact(core.Part):
         s.fr, s.fn, s.jn, s.jt, s.en = (z(s.ns, T.vec3) for _ in range(5))
         s.first, s.ncand, s.flg, s.pos, s.act = (z(s.ns, I) for _ in range(5)); s.cand = z(1, I); s.ul = z(s.nu, T.vec3)
         s._c = z(2, wp.vec3d); s._m = z(3, wp.float64); s._o = wp.zeros((len(s.ids), 7), dtype=wp.vec3d, device=st.device)
-        s.sum = np.zeros((len(s.ids), 7, 3)); s.nact = 0; s.wait = 0; s.left = 0.0; s.ran = False; s.searches = s.checks = s.late = 0; s.bvh = None; s.most = 0; s.lists = {}
+        s.sum = np.zeros((len(s.ids), 7, 3)); s.nact = 0; s.wait = 0; s.left = 0.0; s.ran = s.touch = False; s.searches = s.checks = s.late = 0; s.bvh = None; s.most = 0; s.lists = {}
 
     def tied(s, st):
         """Nodes whose faces a node must ignore because TYPE2 ties them together: both directions, as a compressed list per surface node.
@@ -749,9 +754,10 @@ class Contact(core.Part):
             s.search(st); s.ran = True
             if s.nact:
                 k = make(wp.float64); r = wp.float64; same = st.real is r; g = s.G if same else s.geo(st, k, r); s.prepare(st, g, k)
-                wp.launch(k.inside, s.nact, [g, s.act, s.sn, s.sg if same else st.arr(s.np_.sg, r), s.first, s.ncand, s.cand, st.arr(s.np_.deep, r), s.face], device=st.device)
-        if dt <= 0: return
-        if s.wait <= 0 or s.left < dt: s.look(st, dt)
+                p = st.zeros(s.ns, r); wp.launch(k.inside, s.nact, [g, s.act, s.sn, s.sg if same else st.arr(s.np_.sg, r), s.first, s.ncand, s.cand, st.arr(s.np_.deep, r), s.face, p], device=st.device)
+                f = s.face.numpy(); on = f >= 0; K = np.where(on, s.np_.K[f] * s.fst.numpy()[s.np_.sk], 0); s.touch = bool(on.any()); s.pen.assign(p.numpy().astype(st.T.np)); s.Kl.assign(K.astype(st.T.np))
+        if dt <= 0 and not s.touch: return
+        if dt > 0 and (s.wait <= 0 or s.left < dt): s.look(st, dt)
         s.wait -= 1; s.left -= dt; R = st.real
         if s.nact:
             s.prepare(st)
