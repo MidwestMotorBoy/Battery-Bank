@@ -1,6 +1,6 @@
 # GPU drop solver (work in progress)
 
-Runs the same drop decks as OpenCourant on a graphics card, in Python with NVIDIA Warp. No breaking of parts yet.
+Runs the same drop decks as OpenCourant on a graphics card, in Python with NVIDIA Warp. Solids with /FAIL/JOHNSON can break (small test decks only so far, no real drop yet; `--no-failure` leaves it out).
 
     python run.py DECK_0000.rad OUT.npz --ref OPENCOURANT_FOLDER_or_ref.npz      whole drop plus comparison table
     python run.py DECK_0000.rad OUT.npz --profile 200                            where the time of a step goes
@@ -20,6 +20,7 @@ Needs `pip install warp-lang numpy scipy`. The first start compiles the kernels 
 | `CONTRACT.md` | how the parts fit together, order of a step |
 | `deck.py`, `core.py`, `run.py` | deck reader, state and time loop, the program |
 | `solids.py`, `shells.py`, `links.py`, `loads.py`, `contact.py` | the physics; each docstring lists what is copied from OpenCourant and what is simplified |
+| `erosion.py` | what happens around removed elements: contact faces that vanish (Idel), ties that let go (Idel2), list of what is gone |
 | `report.py` | same figures from both solvers, and the comparison table |
 | `bench.py` | speed test of `solids.py` for each law and precision, with the counted operations beside it |
 | `tests/` | one test per file; `tests/mini/` is a small drop with every feature and OpenCourant's results for it |

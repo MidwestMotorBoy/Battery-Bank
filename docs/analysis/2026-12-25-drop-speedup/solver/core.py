@@ -72,7 +72,7 @@ class State:
         s.w, s.mo = z(T.vec3), z(T.vec3)                                      # spin rate and moment, in global axes
         s.m, s.mi, s.j, s.ji = z(real), z(real), z(real), z(real)             # mass, 1/mass (0 = held), inertia, 1/inertia
         s.k, s.kr = z(real), z(real)                                          # nodal stiffness sums, only filled on want_k steps
-        s.t, s.n, s.dt, s.dtv, s.want_k = 0.0, 0, 0.0, 0.0, True   # dt: last position step; dtv: velocity step (mean of old and new dt)
+        s.t, s.n, s.dt, s.dtv, s.want_k, s.blind = 0.0, 0, 0.0, 0.0, True, False   # dt: last position step; dtv: velocity step (mean of old and new dt)
         s.added = 0.0
 
     def arr(s, a, dtype, **kw):
@@ -119,7 +119,7 @@ class Sim:
 
     def step(s):
         st, K, R = s.st, s.K, s.st.real; L = lambda k, a: wp.launch(k, st.nn, a, device=st.device)
-        st.want_k = st.n % s.kevery == 0
+        st.want_k = st.n % s.kevery == 0; st.blind = s.blind > 0         # blind: the host reads nothing back in this step
         st.f.zero_(); st.mo.zero_()
         if st.want_k: st.k.zero_(); st.kr.zero_()
         for p in s.parts: p.forces(st, st.t, st.dt)

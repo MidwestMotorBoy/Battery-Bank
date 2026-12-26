@@ -22,8 +22,8 @@ Copied from OpenCourant (starter i24sti3, i24surfi, i24inisu_nei, i7remnode; eng
   * A node tied by TYPE2 ignores the faces that carry a node of its tied segment, and the other way round (Irem_i2 default);
     not so tied mid nodes that only follow their corners.
 Simplified: friction and impulse use the last step dt, not the mean of old and new; the gap shift of shells uses vertex normals built from
-quad areas, not from diagonals across quads; no thermal, wear, erosion (Idel is ignored: nothing is deleted), edge to edge (Iedge), Istf > 0, gap limits, Inacti > 0 or
-Ifiltr > 0. The deck reader does not know Irem_i2 and sensors; their defaults are assumed. Other options raise an error.
+quad areas, not from diagonals across quads; no thermal, wear, edge to edge (Iedge), Istf > 0, gap limits, Inacti > 0 or
+Ifiltr > 0. Faces of removed elements (Idel) are taken out by erosion.py, without which they stay. The deck reader does not know Irem_i2 and sensors; their defaults are assumed. Other options raise an error.
 
 Search: one bounding volume tree over all faces, refitted. It runs again only when a node may have moved more than half the margin against the
 common motion. The candidate list is counted first and then filled, so it cannot overflow. Positions x0+u in single precision are used only there."""
@@ -773,7 +773,7 @@ class Contact(core.Part):
         if m[0] > half:
             s.late += 1
             if s.late <= 5:
-                n = s.np_.un; x = st.u.numpy()[n].astype(float) - s.ul.numpy(); x -= x.mean(0); j = int(np.linalg.norm(x, axis=1).argmax()); n = n[j]; v = st.v.numpy()[n].astype(float)
+                n = s.un.numpy(); x = st.u.numpy()[n].astype(float) - s.ul.numpy(); x -= x.mean(0); j = int(np.linalg.norm(x, axis=1).argmax()); n = n[j]; v = st.v.numpy()[n].astype(float)
                 warnings.warn(f"contact: at {st.t * 1e3:.4f} ms node {s.d.nid[n]} (part {s.part_of(n)}, at {np.round(st.X[n], 2)}, mass {float(st.m.numpy()[n]):.2e} t, speed {np.linalg.norm(v):.0f} mm/s) moved {m[0]:.3f} mm between two looks, "
                               f"more than the search allows ({half} mm); a contact may have started late")
         fast = max(2 * m[1], m[2]) + 1e-30                                  # twice the largest relative speed now, at least the largest speed itself
