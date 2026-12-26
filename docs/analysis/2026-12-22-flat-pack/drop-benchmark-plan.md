@@ -637,3 +637,14 @@ Full 2.5 ms, ran clean. In brackets aa37c39.
 - Wall between the openings: 1.26 mm3 past 5 %, all squeezed (1.55). Corners of the openings: nothing past 5 % (0.21).
 - Clips: 168 N on the holder, leg 2.9 %, tongue 11.4 %. Screws pull 84 N at most.
 - Cells 631 to 664 g, never closer than 0.95 mm. Board 580 g, worst 1 % 1,815, ceramics 5 / 0, worst 1,128. Floor 2.05 kN.
+
+## Flat pack 4280d04 (rounded corner under the rim), 1 m onto the port-end corner (12-26): no answer on the split yet
+Stopped at 2.40 of 3.5 ms: a chip off a front screw's mount left loose points that flew into the rim, a model fault. aa37c39 split at 2.7 to 3.2 ms. In brackets aa37c39.
+
+- Strain in the old sharp corner 4 % (10), in the lower part of the rounding 14 % (9). Volume past 5 % 2.8 mm3 (4.1), still pulled past 5 % 0.55 mm3 (1.59). So the weak spot is smaller and sits 0.7 mm lower, where the rounding meets the 1.3 mm wall.
+- Small pits there during the squeeze, 0.3 mm deep at most, at least 1.1 mm of wall left. The finer mesh may explain part of that.
+- Lid opens 0.55 mm at the ports (0.51), 0.34 at the back. Ports slide 0.36 mm (0.42) and stay clear of the lid (0.08 mm left) and the cover (0.26).
+- Clips carry 197 N (36). Tongues and lid walls beside them are strained; 81d8d13 thickens both.
+- To check: the top holder's port-end edge near (15, 44, 78), 0.69 mm3 pulled past 15 % on a coarse mesh (0.07).
+
+Next: 81d8d13 narrow side (about 10:40 AM CT), then 81d8d13 on this corner, full 3.5 ms (about 2 PM), which has the same rounding.
