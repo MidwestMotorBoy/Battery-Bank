@@ -7,10 +7,11 @@
 A case is drawn from its number: a block (TETRA4 or TETRA10, hard or soft) on a plate (skewed, warped, bent, thick or thin), see KINDS;
 band, bandhit: with a thin shell tube round the edge like the board's. By name only: ribbon, lip: a thin strip that shares the nodes of the plate's edge
 (python tests/fuzz_shell.py 0 40 ribbon --replay).
+--cap: with Gap_max_s and Gap_max_m drawn from 0, 0.01, 0.1 and 0.4 mm, as the corrected edge strip of the board has them.
 OpenCourant also runs with all nodes moved by up to 1e-7 mm; what that changes is its own scatter. The figures are rms differences over the run in
 per cent of OpenCourant's rms: impulse of the block (J), displacement (u) and speed (v) of all plate nodes. A case agrees when each of them is
 below 0.5 % or below 3 times the scatter."""
-import os, sys, time
+import os, re, sys, time
 from types import SimpleNamespace as NS
 os.environ.setdefault("CONTACT_TMP", "/tmp/fuzz_shell")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,7 +31,7 @@ def draw(seed, kind=None):
     return NS(seed=seed, kind=k, thick=pick(1.6, 1.6, 1.6, 0.02), n=(int(r.integers(6, 11)), int(r.integers(6, 11))), skew=pick(0.0, 0.1, 0.3), warp=pick(0.0, 0.0, 0.02, 0.08), bend=pick(0.0, 0.2, -0.2),
               quad=bool(r.integers(2)), E=pick(1700.0, 1700.0, 40.0), size=r.uniform(2, 4, 3).round(2), m=r.integers(3, 6, 3), tilt=r.uniform(-8, 8, 2).round(2) * pick(0.2, 1.0), at=r.uniform(-1, 1, 2), gap=pick(0.003, 0.02),
               v=np.r_[r.uniform(-2500, 2500, 2), -r.uniform(500, 3000)].round(0), mu=pick(0.0, 0.2, 0.5), back=bool(r.integers(2)), swap=bool(r.integers(2)), fixed=bool(r.integers(3)), noise=pick(0.0, 1e-9, 1e-5, 1e-3),
-              deep=pick(0.0, 0.0, 1e-3, 5e-3), low=bool(r.integers(2)), tend=6e-5, contact=True)
+              deep=pick(0.0, 0.0, 1e-3, 5e-3), low=bool(r.integers(2)), tend=6e-5, contact=True, cap=(0.0, 0.0))
 
 
 def height(X, x, y):
@@ -78,6 +79,7 @@ def make(c, name="case", nudge=0.0, every=1e-10):          # every step is writt
     for q, a in enumerate(bands[0][2] if rbe else ()):
         ids = "".join(f"{len(P) + 4 * q + i:10d}" for i in range(1, 5)); t = t.replace("/END\n", f"/GRNOD/NODE/{1000 + q}\ne\n{ids}\n/RBE2/{q + 1}\ne\n{a + 1:10d}   111 111{0:10d}{1000 + q:10d}\n/END\n")
     t = t.replace("/END\n", "/TH/NODE/3\nplate\nDX        DY        DZ        VX        VY        VZ\n" + "".join(f"{i:10d}{0:10d}n{i}\n" for i in range(1, n + 1)) + "/END\n")
+    if any(c.cap): t = re.sub(r"(?m)^(/INTER/TYPE24/.*\n.*\n.*\n).*$", lambda m: m[1] + f"{0:10d}{0:30d}{0:20d}{c.cap[0]:20g}{c.cap[1]:20g}", t)
     if not c.contact: i = t.index("/INTER/"); j = t.index("/TH/INTER"); k = t.index("/TH/PART"); t = t[:i] + t[k:]
     open(p, "w").write(t); return p, n
 
@@ -142,6 +144,7 @@ if __name__ == "__main__":
     if "--replay" not in sys.argv: print("     difference in % of   J        u        v")
     for s in seeds:
         c = draw(s, a[2] if len(a) > 2 else None); c.contact = "--plain" not in sys.argv
+        if "--cap" in sys.argv: c.cap = tuple(np.random.default_rng(s + 5000).choice([0.0, 0.01, 0.1, 0.4], 2))
         if "--replay" in sys.argv:
             import fuzz_contact; k, bad = fuzz_contact.replay(make(c, f"c{os.getpid()}")[0]); good.append(not bad)
             print(f"{s:4d} {c.kind}: {k} contacts compared, {len(bad)} differ, at {len({b[1:3] for b in bad})} nodes", flush=True); continue

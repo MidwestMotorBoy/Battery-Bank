@@ -26,7 +26,7 @@ Copied from OpenCourant (starter i24sti3, i24surfi, i24inisu_nei, i7remnode; eng
   * Shell gap: half thickness of the main face plus half thickness of a shell node (0 at a free shell edge, Igap0 1); solids have none. The corners of a
     shell move out along normals made of the lines to the neighbour quads (NXX in i24dst3), the centre by the mean of the four.
     At a corner the thickest shell of the WHOLE deck counts, also one of another surface: a 0.02 mm strip on the edge of a 1.6 mm board stands off 0.8 mm there
-    (tests/fuzz_shell.py, ribbon and lip). Only the starter's look for nodes that begin inside takes the face's own thickness.
+    (tests/fuzz_shell.py, ribbon and lip) unless Gap_max_s (nodes) and Gap_max_m (faces) of the interface limit it. Only the starter's look for nodes that begin inside takes the face's own thickness.
   * Nodal stiffness for the time step: K + C/dt, only while touching.
   * A node tied by TYPE2 ignores the faces that carry a node of its tied segment, and the other way round (Irem_i2 default);
     not so tied mid nodes that only follow their corners.
@@ -86,7 +86,7 @@ def make(real):
         M: wp.array(dtype=mat33)            # rows: normal at each corner, see normals
         ring: wp.array2d(dtype=wp.int32)    # one row per shell quad and side: its 4 corners, then OpenCourant's nodes 6 to 13 round it
         at4: wp.array(dtype=wp.int32)       # 4 x row in ring + number of the triangle in the quad, -1 for other faces
-        hn: wp.array(dtype=real)            # half thickness of the thickest shell at each node
+        rh: wp.array2d(dtype=real)          # per row of ring: half thickness at the 4 corners
         rn: wp.array2d(dtype=vec3)          # per row of ring: normals at the 4 corners, their mean, mean of the unit normals, mean of unit normal x half thickness
 
     @wp.func
@@ -128,7 +128,7 @@ def make(real):
         """Normal at each corner of a shell quad (NXX in i24dst3): cross product of the two lines through the corner, each from the node of the next quad to the node of this one."""
         j = wp.tid(); s = vec3(); e = vec3(); h = vec3()
         for k in range(4):
-            n = wp.cross(at(G, G.ring[j, (k + 1) % 4], G.ring[j, 4 + (2 * k + 7) % 8]), at(G, G.ring[j, (k + 3) % 4], G.ring[j, 4 + 2 * k])); rn[j, k] = n; s += n; n = wp.normalize(n); e += n; h += n * G.hn[G.ring[j, k]]
+            n = wp.cross(at(G, G.ring[j, (k + 1) % 4], G.ring[j, 4 + (2 * k + 7) % 8]), at(G, G.ring[j, (k + 3) % 4], G.ring[j, 4 + 2 * k])); rn[j, k] = n; s += n; n = wp.normalize(n); e += n; h += n * G.rh[j, k]
         rn[j, 4] = s * R(0.25); rn[j, 5] = e * R(0.25); rn[j, 6] = h * R(0.25)
 
     @wp.kernel(module="unique")
@@ -749,7 +749,7 @@ def neighbours(X, tri, side, ctr):
     return out.reshape(-1, 3)
 
 
-def surface(d, parts, half):
+def surface(d, parts, half, cap=np.inf):
     """Triangles of one contact surface: tri, side, prim (corner face or quad they belong to), nbr, vg, K, key (OpenCourant's
     order of the faces), and its nodes with their own gap."""
     s = outer_faces(d, parts); nn = len(d.X); T, S, PR, K, G, C, O, D, H = ([] for _ in range(9))
@@ -781,7 +781,7 @@ def surface(d, parts, half):
     if len(s.quad):
         q = s.quad.astype(np.int64); qi = s.qelem; th = {p: 0.5 * d.props[d.parts[int(p)].prop].thick for p in np.unique(s.qpart)}; th = np.array([th[p] for p in s.qpart])
         f = np_ + np.arange(len(q)); deg = (q[:, 2] == q[:, 3])
-        e = {p: shell_stiffness(d, d.parts[int(p)]) for p in np.unique(s.qpart)}; k = np.array([e[p] for p in s.qpart]); h = half[q]; hc = h.mean(1)
+        e = {p: shell_stiffness(d, d.parts[int(p)]) for p in np.unique(s.qpart)}; k = np.array([e[p] for p in s.qpart]); h = np.minimum(half[q], cap); th = np.minimum(th, cap); hc = h.mean(1)
         u, i = np.unique(s.qpart, return_inverse=True); ky = order(0, u, 0)[i] + 2 * len(pos) * size * 16 + qi * 16
         for back in (0, 1):
             for m, (a, b) in enumerate(((0, 1), (1, 2), (2, 3), (3, 0))):
@@ -811,11 +811,11 @@ def _morton(X):
     return r
 
 
-def shell_rings(tri, side, nbr, pt):
+def shell_rings(tri, side, nbr, pt, vg):
     """For every shell quad and side in the list of faces: row of 12 nodes (4 corners in the order of this side, then the two nodes of the next quad across each edge, the one at the first end of
-    the edge first; the corner itself where there is no next quad, twice the third node of a triangle) and, per triangle, 4 x row + its number in the quad or -1."""
+    the edge first; the corner itself where there is no next quad, twice the third node of a triangle); per triangle, 4 x row + its number in the quad or -1; and the half thickness at the 4 corners of every row."""
     at4 = np.full(len(tri), -1); g = pt[pt[:, 1] == 8, 0]; g = g[tri[g, 0] < 0]
-    if not len(g): return np.zeros((1, 12), int), at4
+    if not len(g): return np.zeros((1, 12), int), at4, np.zeros((1, 4))
     t = (g[:, None, None] + 4 * np.arange(2)[:, None] + np.array([[0, 1, 2, 3], [0, 3, 2, 1]])).reshape(-1, 4)          # triangles 5-1-2, 5-2-3, 5-3-4, 5-4-1 of each side
     c = tri[t, 1]; out = np.zeros((len(t), 12), int); out[:, :4] = c
     for k in range(4):
@@ -823,7 +823,7 @@ def shell_rings(tri, side, nbr, pt):
         q = (n >= 0) & (tri[n, 0] < 0); m = n[q]; x[q] = tri[nbr[m, 2], 2]; y[q] = tri[nbr[m, 0], 1]                        # next quad: triangle (centre, b, a) and those beside it
         q = (n >= 0) & (tri[n, 0] >= 0); x[q] = y[q] = tri[n[q]].sum(1) - a[q] - b[q]
         out[:, 4 + 2 * k], out[:, 5 + 2 * k] = x, y
-    at4[t.ravel()] = np.arange(4 * len(t)); return out, at4
+    at4[t.ravel()] = np.arange(4 * len(t)); return out, at4, vg[t, 1]
 
 
 class Contact(core.Part):
@@ -835,19 +835,19 @@ class Contact(core.Part):
         s.d, s.on, s.margin, s.want, s.rows = deck, len(deck.type24) > 0, margin, tuple(closest), rows; s.trust = 10       # OpenCourant looks every step (i24buce_crit)
         if not s.on: return
         for q in deck.type24:
-            bad = [n for n in "istf grnd iedge gapmax_s gapmax_m stmin stmax ipen0 ipenmax inacti ifric ifiltr".split() if getattr(q, n)]
+            bad = [n for n in "istf grnd iedge stmin stmax ipen0 ipenmax inacti ifric ifiltr".split() if getattr(q, n)]
             if bad or not q.surf2 or q.stfac < 0: raise ValueError(f"TYPE24 {q.id}: option not supported: {bad or 'one surface or Stfac < 0'}")
         s.ids = [q.id for q in deck.type24]; s.k = make(st.real); s.T = st.T
         s.build(deck, st)
 
     # ---- set-up
     def build(s, d, st):
-        half = shell_half(d); names = {}; S = []; idx = {}
+        half = shell_half(d); shells = set(np.unique(d.sh4_part).tolist()); names = {}; S = []; idx = {}
         for q in d.type24:
             for i in (q.surf1, q.surf2):
-                key = tuple(sorted(set(d.surf[i].parts)))
-                if key not in names: names[key] = len(S); S.append(surface(d, list(key), half))
-                idx[i] = names[key]
+                pts = tuple(sorted(set(d.surf[i].parts))); cap = q.gapmax_m if q.gapmax_m > 0 and any(p in shells for p in pts) else np.inf; key = pts, cap
+                if key not in names: names[key] = len(S); S.append(surface(d, list(pts), half, cap))
+                idx[q.id, i] = names[key]
         if len(S) > 64: raise ValueError("contact: more than 64 different surfaces")
         # The same patch of faces often sits in several surfaces (one cell, all cells). Patches with the same faces and the same neighbours are stored once.
         from scipy.sparse import coo_matrix
@@ -857,7 +857,7 @@ class Contact(core.Part):
             n = len(a.tri); r = np.repeat(np.arange(n), 3); c = a.nbr.ravel(); ok = c >= 0
             first = np.zeros(a.prim.max() + 1, np.int64); first[a.prim[::-1]] = np.arange(n)[::-1]          # all triangles of one element face stay together
             nc, lab = connected_components(coo_matrix((np.ones(ok.sum() + n, bool), (np.r_[r[ok], np.arange(n)], np.r_[c[ok], first[a.prim]])), (n, n)), directed=False)
-            h = _hash([a.tri[:, 0], a.tri[:, 1], a.tri[:, 2], a.side]); hn = np.where(a.nbr >= 0, h[a.nbr], np.uint64(1))
+            h = _hash([a.tri[:, 0], a.tri[:, 1], a.tri[:, 2], a.side, *np.rint(a.vg.T * 1e9)]); hn = np.where(a.nbr >= 0, h[a.nbr], np.uint64(1))
             g = _hash([h, hn[:, 0], hn[:, 1], hn[:, 2]]); o = np.argsort(lab, kind="stable"); cut = np.searchsorted(lab[o], np.arange(nc))
             with np.errstate(over="ignore"): sig = np.add.reduceat(g[o], cut)
             bit = np.uint64(1) << np.uint64(b); old = {int(x): j for j, x in enumerate(seen)}; new = np.array([int(x) not in old for x in sig])
@@ -877,24 +877,24 @@ class Contact(core.Part):
         rank = np.empty(len(tri), np.int64); rank[np.argsort(key[perm], kind="stable")] = np.arange(len(tri)); s.rank = st.arr(rank.astype(np.int32), wp.int32)
         tri, side, K, vg, nbr, comp = tri[perm], side[perm], K[perm], vg[perm], np.where(nbr[perm] >= 0, inv[nbr[perm]], -1), comp[perm]
         pt = np.stack([new0, cnt[o]], 1); pm = mask[comp[new0]]
-        s.far = np.array([0.2 * (S[idx[q.surf1]].edge[0] + S[idx[q.surf2]].edge[0]) / (S[idx[q.surf1]].edge[1] + S[idx[q.surf2]].edge[1]) for q in d.type24])   # MARGE_ST in i24buc1: the starter looks this far
+        s.far = np.array([0.2 * (S[idx[q.id, q.surf1]].edge[0] + S[idx[q.id, q.surf2]].edge[0]) / (S[idx[q.id, q.surf1]].edge[1] + S[idx[q.id, q.surf2]].edge[1]) for q in d.type24])   # MARGE_ST in i24buc1: the starter looks this far
         s.near = st.arr((0.25 * s.far * (1.0 if len(d.X) <= 1.5e6 else 1.5 if len(d.X) <= 2.5e6 else 2.0)).astype(st.T.np), st.real)             # MARGE025 in i24dst3, BUMULT in hm_read_inter_type24
         # slots: one per (node, interface) for nodes on one side only
         N_, I_, M_, G_, D_ = [], [], [], [], []
         for k, q in enumerate(d.type24):
-            for own, other, sgn in ((idx[q.surf1], idx[q.surf2], 1.0), (idx[q.surf2], idx[q.surf1], -1.0)):
+            for own, other, sgn in ((idx[q.id, q.surf1], idx[q.id, q.surf2], 1.0), (idx[q.id, q.surf2], idx[q.id, q.surf1], -1.0)):
                 n = S[own].nodes; n = n[~np.isin(n, S[other].nodes, assume_unique=True)]; g = np.zeros(len(d.X))
                 if S[own].gs:
-                    g[S[own].gs["shell"]] = half[S[own].gs["shell"]]
+                    g[S[own].gs["shell"]] = np.minimum(half[S[own].gs["shell"]], q.gapmax_s or np.inf)
                     if q.igap0: g[S[own].gs["rim"]] = 0
                 N_.append(n); I_.append(np.full(len(n), k)); M_.append(np.full(len(n), np.uint64(1) << np.uint64(other))); G_.append(g[n]); D_.append(np.full(len(n), sgn))
         sn, sk, sm, sg, sd = (np.concatenate(x) for x in (N_, I_, M_, G_, D_))
         un = np.unique(sn); un = un[np.argsort(_morton(d.X[un]), kind="stable")]; rank = np.full(len(d.X), -1); rank[un] = np.arange(len(un))
         o = np.argsort(rank[sn], kind="stable"); sn, sk, sm, sg, sd = sn[o], sk[o], sm[o], sg[o], sd[o]
         us = np.searchsorted(rank[sn], np.arange(len(un) + 1)); uh = np.maximum.reduceat(sg, us[:-1])
-        ring, at4 = shell_rings(tri, side, nbr, pt)
+        ring, at4, rh = shell_rings(tri, side, nbr, pt, vg)
         T, r = st.T, st.T.np; s.ns, s.nu, s.nt, s.npr = len(sn), len(un), len(tri), len(pt); A = st.arr; I = wp.int32
-        s.np_ = NS(tri=tri, deep=deep[perm], own=thin[perm], side=side, nbr=nbr, K=K, vg=vg, pt=pt, pm=pm, sn=sn, sk=sk, sg=sg, sd=sd, un=un, hn=half)
+        s.np_ = NS(tri=tri, deep=deep[perm], own=thin[perm], side=side, nbr=nbr, K=K, vg=vg, pt=pt, pm=pm, sn=sn, sk=sk, sg=sg, sd=sd, un=un, rh=rh)
         s.tri, s.nbr, s.side = A(tri.astype(np.int32), wp.vec3i), A(nbr.astype(np.int32), wp.vec3i), A(side.astype(np.int32), I)
         s.vg, s.K = A(vg.astype(r), T.vec3), A(K.astype(r), st.real); s.quad = A(d.sh4.astype(np.int32) if len(d.sh4) else np.zeros((1, 4), np.int32), wp.vec4i)
         s.pt, s.pm = A(pt.astype(np.int32), wp.vec2i), A(pm, wp.uint64); s.lo, s.hi = st.zeros(s.npr, wp.vec3), st.zeros(s.npr, wp.vec3)
@@ -930,7 +930,7 @@ class Contact(core.Part):
         """Struct of arrays for the kernels; with another precision: a copy of the start state, only for the first classification."""
         g = (k or s.k).Geo(); g.tri, g.nbr, g.side, g.quad, g.rank, g.ring, g.at4 = s.tri, s.nbr, s.side, s.quad, s.rank, s.ring, s.at4
         T = core.types(real or st.real); nq = len(s.quad)
-        g.qx, g.qu, g.qv, g.qm = st.zeros(nq, T.vec3), st.zeros(nq, T.vec3), st.zeros(nq, T.vec3), st.zeros(nq, T.real); g.A, g.M = st.zeros(s.nt, T.vec3), st.zeros(s.nt, T.mat33); g.rn = st.zeros((len(s.ring), 7), T.vec3); g.hn = st.arr(s.np_.hn.astype(T.np), T.real)
+        g.qx, g.qu, g.qv, g.qm = st.zeros(nq, T.vec3), st.zeros(nq, T.vec3), st.zeros(nq, T.vec3), st.zeros(nq, T.real); g.A, g.M = st.zeros(s.nt, T.vec3), st.zeros(s.nt, T.mat33); g.rn = st.zeros((len(s.ring), 7), T.vec3); g.rh = st.arr(s.np_.rh.astype(T.np), T.real)
         if real is None: g.x0, g.u, g.v, g.m, g.ml, g.vg, g.K = st.x0, st.u, st.v, st.m, s.ml, s.vg, s.K; return g
         z = lambda t: st.zeros(st.nn, t)
         g.x0, g.u = st.arr(st.X, T.vec3), st.arr(st.u.numpy().astype(float), T.vec3); g.v = z(T.vec3); g.m = g.ml = z(real); g.K = st.zeros(1, real)

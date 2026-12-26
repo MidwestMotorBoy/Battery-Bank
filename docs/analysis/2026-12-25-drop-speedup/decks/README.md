@@ -27,3 +27,27 @@ Each folder has both decks (`*_0000.rad.gz` starter, `*_0001.rad.gz` engine) and
 
 Wall time histories (`floor`) hold the cumulative impulse in N s, not force. Screw geometry is from flat pack e490808, an older mount.
 The 330 N mount push of the current mount is not here: its starter deck is 11.1 MB zipped.
+
+## Edge of the board: use Gap_max on the edge strip
+
+The decks with the board's real 1.6 mm edge stand a 0.02 mm shell strip on it, which shares its middle nodes with the board. TYPE24 gives a shared node the half thickness of the
+thickest shell there, the board's 0.8 mm. So the strip touches other parts up to 0.8 mm too early and can push them sideways, in OpenCourant as well as in our solver.
+
+**Correction:** on every `/INTER/TYPE24` that holds the edge strip, and only there, set `Gap_max_s` and `Gap_max_m` to 0.01:
+
+    # grnd_IDs                         Iedge          Edge_angle           Gap_max_s           Gap_max_m
+             0                             0                   0                0.01                0.01
+
+Nothing else changes: same strip, same nodes, same contacts of the board's faces (they keep 0, their 0.8 mm is right).
+
+A solid block flying at such an edge, OpenCourant (`python solver/tests/test_edge.py --oc`; our solver gives the same to 0.001 mm):
+
+| Real gap, mm | Motion | Force starts after, without Gap_max | with Gap_max 0.01 |
+|---|---|---|---|
+| 1.3 | straight at the edge | 0.50 mm | 1.29 mm |
+| 0.6 | sliding along it at 800 mm/s while closing at 500 mm/s, no friction | 0.48 mm, with a false sideways impulse as large as the pressing one | 0.59 mm, sideways 2 % |
+
+Three more rules for the edge:
+* Leave at least 0.02 mm between the board's edge and any part that would start level with it (the lid's underside at z 78.75): two edges at exactly the same height push each other sideways.
+* Check a finished deck by its forces: the board's edge must not touch the cup before it has used up the real air (flat pack: 0.58 mm to the ribs at rest, about 1.3 mm towards the back).
+* Decks without the strip do not have this error, because nodes on a free shell edge have no thickness of their own (Igap0 = 1). They miss the board's real corners instead.
