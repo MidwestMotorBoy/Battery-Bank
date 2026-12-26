@@ -720,3 +720,23 @@ In the corner, narrow side and port-end decks of both packs the board's 1.6 mm e
 - **In doubt, being run again:** board strain, board g and capacitor counts on the narrow side, corner and port end (both packs) and on the flat pack's back since 66e5a15; the chips on the ribs beside the board; everything written above about what bends the board on its back.
 - **Stand, as far as checked:** the board-side drops, today's pack on its back. Lid opening, cells and cup cracks probably stand; one corner and one side drop are repeated to check that.
 - **Fix:** Gap_max_s and Gap_max_m = 0.01 on the edge contacts (recipe: branch claude/project-thread-jxgje2, c59d251, docs/analysis/2026-12-25-drop-speedup/decks/README.md). In a small OpenCourant test the force then starts at 1.29 of 1.3 mm of air. Nothing may start level with the board's edge.
+
+## Results with the corrected board edge (12-26, GPU)
+**Back drop, 1 m.** Worst 1 % / highest board strain in microstrain:
+
+| Version | Worst 1 % | Highest | Middle ahead of the ends at 0.72 ms |
+|---|---|---|---|
+| 8132086 (1 run) | 1,243 | 1,699 | 0.34 mm |
+| 81d8d13 (1 run) | 1,760 | 2,815 | 0.56 mm |
+| 81d8d13 + lid recess (1 run) | 1,746 | 2,819 | 0.56 mm |
+| **5c4ebb7 (3 runs)** | **1,566** (1,548 to 1,576) | about 2,360 | 0.50 mm |
+
+5c4ebb7 otherwise: 49 to 52 ceramics over 1,000, none over 2,000 (worst 1,780); seal opens 0.14 mm; cells 627 to 708 g; back of the cup whole; under 0.5 mm3 broken. Today's pack: 2,493 and 12 ceramics over 2,000 (OpenCourant, to be repeated with the corrected edge only where its deck has the strip).
+
+- The lid recess does not lower the back figure; it keeps the lid off the board until after the peak and stays for that.
+- The holder seats by the top buttons are **not** the cause (81d8d13 with valleys and posts free and arms at the cells: 1,641 with seats, 1,688 without). This replaces what is written above.
+- One run each on 5c4ebb7: rear lugs and side posts free of the cup 1,500; also both rib tips at 0.03 mm 1,449, but then the narrow top tip itself presses the board with about 115 N. Not taken: about 4 % gain, a looser holder, and nobody has checked it on the side and corner. A wider tip has no room between C456 and C521 (4.8 mm).
+
+**18f3fad, narrow side (1 run, old edge strip):** the thicker valley wall holds, at least 1.28 mm left, no way through. Lid 0.52 mm (0.16 at the end), ports slide 0.60 mm and end 0.30 mm off. Cells 1,270 to 2,308 g. The ports move with the board, which ends 0.14 to 0.18 mm deeper in the holder; to be looked at again with the corrected edge.
+
+**Chosen for release if its side and corner hold: 5c4ebb7.**
