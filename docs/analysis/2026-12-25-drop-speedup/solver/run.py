@@ -52,9 +52,9 @@ def _kernels(real):
 class Drop:
     """All parts of one deck, ready to step."""
 
-    def __init__(s, d, device="cpu", real=wp.float32, cfl=None, kevery=1, probes=(), board=71, margin=0.12, mode="condensed", dtmin=None):
+    def __init__(s, d, device="cpu", real=wp.float32, cfl=None, kevery=1, probes=(), board=71, margin=0.12, mode="condensed", dtmin=None, elements=None):
         s.d, s.board = d, board; s.st = st = core.State(d.X, real, device)
-        s.loads = PointLoads(d, st); s.floor = Floor(d, st); s.held = Held(d, st); s.solids = Solids(d, st, mode=mode); s.shells = Shells(d, st)
+        s.loads = PointLoads(d, st); s.floor = Floor(d, st); s.held = Held(d, st); s.solids = Solids(d, st, mode=mode, elements=elements); s.shells = Shells(d, st)
         s.springs = Springs(d, st); s.contact = Contact(d, st, margin=margin)
         s.links = [Rbe2(d, st), Rbody(d, st), Rbe3(d, st), Tied(d, st)]
         parts = [AddedMass(d, st), InitialVelocity(d, st), s.loads, s.floor, s.held, s.solids, s.shells, s.springs, s.contact, *s.links, s.solids.late]
@@ -149,14 +149,14 @@ class Drop:
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); a = p.add_argument
-    a("deck"); a("out"); a("--device", default="cuda:0" if wp.is_cuda_available() else "cpu"); a("--real", type=int, default=64); a("--tend", type=float); a("--cfl", type=float); a("--kevery", type=int, default=1)
+    a("deck"); a("out"); a("--device", default="cuda:0" if wp.is_cuda_available() else "cpu"); a("--real", type=int, default=64); a("--elements", type=int, choices=(32, 64), help="precision inside the solid elements, default: --real"); a("--tend", type=float); a("--cfl", type=float); a("--kevery", type=int, default=1)
     a("--margin", type=float, default=0.12); a("--mode", default="condensed"); a("--dtmin", type=float); a("--ref"); a("--seal"); a("--noise", type=float, default=0.0); a("--seed", type=int, default=1); a("--profile", type=int, default=0); a("--warm", type=int, default=200); a("--wall", type=float); a("--say", type=float, default=2e-5)
     o = p.parse_args(); o.out += "" if o.out.endswith(".npz") else ".npz"; t = time.time(); d = deckmod.read(o.deck); X0 = d.X; pi = list(report.watch_nodes(d)); d.X = X0 + (np.random.default_rng(o.seed).uniform(-o.noise, o.noise, X0.shape) if o.noise else 0); print(f"read {len(d.X)} nodes, {len(d.t10)} TETRA10, {len(d.t4)} TETRA4, {len(d.sh4)} shells in {time.time() - t:.1f} s", flush=True)
     ref = report.history(d, o.ref) if o.ref else None; pr = ref.get("th_node_ids", np.zeros(0, int)) if ref else np.zeros(0, int); ix = {int(n): i for i, n in enumerate(d.nid)} if len(pr) else {}
     pi += [ix[int(n)] for n in pr]                                       # the pairs of the unmoved deck, so both histories are compared at the same places
     if o.seal:
         import json; q = json.load(open(o.seal)); ia = {int(n): i for i, n in enumerate(d.nid)}; pi += [ia[int(n)] for k in ("lid", "cup") for r in q[k] for n in r]
-    t = time.time(); s = Drop(d, o.device, wp.float32 if o.real == 32 else wp.float64, o.cfl, o.kevery, probes=pi, margin=o.margin, mode=o.mode, dtmin=o.dtmin); print(f"set up in {time.time() - t:.1f} s, {o.device}, float{o.real}", flush=True)
+    t = time.time(); s = Drop(d, o.device, wp.float32 if o.real == 32 else wp.float64, o.cfl, o.kevery, probes=pi, margin=o.margin, mode=o.mode, dtmin=o.dtmin, elements={32: wp.float32, 64: wp.float64, None: None}[o.elements]); print(f"set up in {time.time() - t:.1f} s, {o.device}, float{o.real}, elements float{o.elements or o.real}", flush=True)
     if o.profile:
         for _ in range(o.warm): s.sim.step()
         s.profile(o.profile); sys.exit()
