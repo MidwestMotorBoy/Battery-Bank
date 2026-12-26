@@ -414,7 +414,7 @@ def bump2_(top):
         slab=pz(so,zt,zt+SLAB)-stiff(None,.05,zt-1)-seats(None,None,.05,zt-1)-keyboss(.05)-pz(csU(wide(.4),rect(GX0-3.2,GX0+1,-10.8,10.8),rect(PX,60,-33,33)),zt-1,zt+20)-fpil(zt-1,zt+20,HP+.1); slab=max(slab.decompose(),key=lambda b:b.volume())
         band=pz(bex(o),ZL-BZ,zt)-cupo(.05)-pz(lo,ZR-.1,zt+1)-pz(lidplan(cav).offset(.05,R_),ZL-.05,zt+1)-pz(wide(.2)^csU(gplan(.2),lo),ZC-.1,zt+1)-clamp(.15); return slab,band
     o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))      # same outline as the port end, so the pack lands flat on its back or its narrow side; both bands are honeycomb
-    so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW)); return U(pz(so,FL0-3,FL0)-pz(circ(*VENT,VPR),FL0-4,FL0+1),vgrille()),U(pz(bex(o)-fsh,FL0,FL0+5),pz((bex(o)-fsh)^rect(-20,22,-99,99),FL0,FL0+BB))
+    so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW)); return U(pz(so,FL0-3,FL0)-pz(circ(*VENT,VPR),FL0-4,FL0+1),vgrille()),U(pz(bex(o)-fsh,FL0,FL0+5),pz((bex(o)-fsh)^rect(-20,22,-99,99),FL0,FL0+BB))-valfill(.05)
 def gpad(cv=None):          # soft pad printed on the guard's frame; carries the slab's face across it, with windows for the plugs. It covers the whole cover, so both print upside down in one job
     return pz(csU(wide(cv=cv),rect(GX1-3,XR+JG+JT,-JY,JY)),ZC+GH,ZL+LIDT+SLAB)-guard(cv)-box(30.5,40,30.6,40,70,99)-box(30.5,40,-40,-30.6,70,99)-pz(rrect(PX-4.1,PX+4.1,-13.5,13.5,1.2),ZC,99)-U(*[pz(circ(x,y,HP+.1),ZC,99) for x,y in FSCR[3:]])
 FACE=7.8; XO=XIN+WFR; HC=.22; SLAB=7.0      # board-face cushions: TPU honeycomb bands, 7.1 mm on the wall and 4.6 mm on the rim (walls stand along x), sized in bump1d.py
