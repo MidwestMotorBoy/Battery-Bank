@@ -529,7 +529,7 @@ def seal_line(h, d, file=None):
         if file is not None: raise KeyError("the history does not hold the seal line's nodes")
         try: q = _seal(d, h["watch"])
         except ValueError as e: raise KeyError(f"the history does not hold the seal line's nodes ({e})")
-        old = f" (from the nodes this run has recorded; {q.lost} points have too few)"
+        old = f" (from the nodes this run has recorded; {q.lost} points have too few; up to 0.06 mm off beside a chip)"
     z = lambda k: np.einsum("tpn,pkn->tpk", h["watch_u"][:, at[getattr(q, k)], 2], getattr(q, "w" + k), optimize=True)
     o = z("lid"); c = z("cup"); K = o.shape[2]; o = o - (np.minimum(c[:, :, :K], c[:, :, K:]) if c.shape[2] > K else c); dt = np.median(np.diff(T)) if len(T) > 1 else 0.0; L = []
     for k, name in enumerate(q.names):
