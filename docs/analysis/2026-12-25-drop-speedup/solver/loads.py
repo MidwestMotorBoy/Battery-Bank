@@ -150,8 +150,18 @@ def make(real):
             else: O[j] = q[0] * x + q[1] * s
         return O
 
+    @wp.func
+    def slip(e: int, j: int, K: F, dx: F, fn: wp.vec2i, px: wp.array(dtype=F), py: wp.array(dtype=F), ep: wp.array2d(dtype=F), dp: wp.array2d(dtype=F)):
+        # H = 1 as in redef3: elastic with K until the function's force is reached, then it slides; the function's abscissa is slip + force / K
+        q = ep[e, j] + K * dx; s = F(1.0)
+        if q < F(0.0): s = F(-1.0)
+        y = table(s * dp[e, j] + q / K, fn[0], fn[1], px, py)
+        if (q - y) * s > F(0.0): dp[e, j] = dp[e, j] + (q - y) * s / K; q = y
+        ep[e, j] = q; return q
+
     @wp.kernel(module="unique")
     def spring(n: wp.array(dtype=wp.vec2i), prop: wp.array(dtype=int), kc: wp.array2d(dtype=wp.vec4d), fn: wp.array2d(dtype=wp.vec2i),
+               hard: wp.array2d(dtype=int), ep: wp.array2d(dtype=F), dp: wp.array2d(dtype=F),
                lim: wp.array2d(dtype=F), t0: wp.array(dtype=F), reset: wp.array(dtype=int), px: wp.array(dtype=F), py: wp.array(dtype=F),
                u: wp.array(dtype=vec3), uc: wp.array(dtype=vec3), v: wp.array(dtype=vec3), w: wp.array(dtype=vec3),
                m: wp.array(dtype=real), jn: wp.array(dtype=real), t: F, dt: F, wantk: int, on: wp.array(dtype=int), ref: wp.array(dtype=d3),
@@ -168,6 +178,11 @@ def make(real):
         if live:
             if dt <= F(0.0): dv = d3(); dw = d3()
             Q = six(d, r, dv, dw, p, kc, fn, px, py); P = old[e]; W = F(0.0)
+            for j in range(6):
+                if hard[p, j] == 1:
+                    q = dv[j % 3]
+                    if j > 2: q = dw[j % 3]
+                    Q[j] = slip(e, j, kc[p, j][0], q * dt, fn[p, j], px, py, ep, dp) + kc[p, j][1] * q
             for j in range(3): W = W + F(0.5) * dt * ((Q[j] + P[j]) * dv[j] + (Q[j + 3] + P[j + 3]) * dw[j])
             en[e] = en[e] + W; old[e] = Q
             A = vec3(R(Q[0]), R(Q[1]), R(Q[2])); B = vec3(R(Q[3]), R(Q[4]), R(Q[5]))
@@ -342,10 +357,12 @@ class Springs(core.Part):
     turn = time sum of (w2 - w1). Node 1 gets +F and +M, node 2 -F and -M. There is no lever arm: with a finite length the pair F, -F
     has a moment that nobody balances (Iequil 0, OpenCourant too), so keep the ends together or the load along the spring.
     Force: K d + C d', or A f(d / Ascale) + C d' with a function (extended past its ends with the end slopes).
+    With a function and H = 1 the direction slides: elastic with K up to the function's force, then along it (redef3, isotropic). A function that is -F below
+    -F / K and +F above F / K is dry friction. It is looked up at negative abscissas too, so one that is positive there pushes the wrong way: refused.
     Sensor, Isflag 0: no force before tdelay, but stretch is still counted from t = 0, so the force can jump at tdelay.
     Isflag 2: stretch and turn restart from 0 at tdelay.
     Mass and inertia: half to each node. Nodal stiffness: OpenCourant's K and C formula with the node's own mass; only once active.
-    All arithmetic is float64. Refused: H with a function, B, D, E, F, functions 2-4, failure limits, Isflag 1, skew, Iequil, sensor stop.
+    All arithmetic is float64. Refused: H other than 1 with a function, B, D, E, F, functions 2-4, failure limits, Isflag 1, skew, Iequil, sensor stop.
     record: spring_f, spring_m (n x 3, flattened, force on node 1 = tension positive), spring_d. energy: springs (stored + damper loss)."""
     name = "springs"
 
@@ -355,6 +372,7 @@ class Springs(core.Part):
         pid = [deck.parts[q.prop].prop for q in deck.springs]; s.props = sorted(set(pid)); P = [deck.props[p] for p in s.props]
         for p in P: s._check(p)
         at, px, py = _tables(deck, [q.fct1 for p in P for q in p.dof if q.fct1], st)
+        hard = np.array([[int(q.H == 1 and q.fct1 > 0) for q in p.dof] for p in P], np.int32)
         kc, fn, lim, t0 = np.zeros((len(P), 6, 4)), np.zeros((len(P), 6, 2), np.int32), np.zeros((len(P), 6)), np.full(len(P), -1.0)
         for i, p in enumerate(P):
             kt = np.zeros(6)
@@ -362,6 +380,7 @@ class Springs(core.Part):
                 A, L = (q.A or 1.0) if q.fct1 else 1.0, q.ascale or 1.0; kc[i, j] = q.K, q.C, A, 1 / L; kt[j] = q.K
                 if q.fct1:
                     fn[i, j] = at[q.fct1]; a = deck.funcs[q.fct1]
+                    if hard[i, j] and (len(a) < 2 or a[0, 0] >= 0 or a[0, 1] > 0): raise ValueError(f"spring property {p.id}: with hardening flag 1 the function has to run through negative values too")
                     if len(a) > 1: kt[j] = max(kt[j], A / L * (np.diff(a[:, 1]) / np.diff(a[:, 0])).max())
             c = kc[i, :, 1]; lim[i] = kt[:3].max(), c[:3].max(), kt[3:].max(), c[3:].max(), p.mass, p.inertia
             if p.sensor:
@@ -370,7 +389,7 @@ class Springs(core.Part):
         s.ip = np.array([s.props.index(p) for p in pid], np.int32); s.nodes = np.array([q.n for q in deck.springs], np.int32)
         s.ids = np.array([q.id for q in deck.springs]); s.pm = np.array([(p.mass, p.inertia) for p in P])[s.ip]
         f8 = wp.float64
-        s.a = [st.arr(s.nodes, wp.vec2i), st.arr(s.ip, wp.int32), st.arr(kc, wp.vec4d), st.arr(fn, wp.vec2i), st.arr(lim, f8), st.arr(t0, f8),
+        s.a = [st.arr(s.nodes, wp.vec2i), st.arr(s.ip, wp.int32), st.arr(kc, wp.vec4d), st.arr(fn, wp.vec2i), st.arr(hard, wp.int32), st.zeros((s.n, 6), f8), st.zeros((s.n, 6), f8), st.arr(lim, f8), st.arr(t0, f8),
                st.arr([int(p.isflag == 2) for p in P], wp.int32), px, py]
         s.at = st.arr(s.nodes.ravel(), wp.int32)
         s.on, s.ref, s.rot = st.zeros(s.n, wp.int32), st.zeros(s.n, d3), st.zeros(s.n, d3)
@@ -388,7 +407,10 @@ class Springs(core.Part):
         for q in p.dof:
             if q.fct2 or q.fct3 or q.fct4: no("functions 2 to 4")
             if q.B or q.D or q.E or q.F: no("B, D, E or F")
-            if q.H and (q.fct1 or q.H > 11): no("hardening flag")
+            if q.fct1 and q.H == 1:
+                if not q.K: no("hardening flag 1 without a stiffness")
+                if q.A not in (0, 1) or q.ascale not in (0, 1) or p.isflag: no("hardening flag 1 with A, Ascale or Isflag")
+            elif q.H and (q.fct1 or q.H > 11): no("hardening flag")
             if abs(q.dmin) not in (0, 1e30) or abs(q.dmax) not in (0, 1e30): no("failure limit")
 
     def mass(s, st):

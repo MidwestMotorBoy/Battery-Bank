@@ -1,4 +1,4 @@
-"""Checks of loads.py. python tests/test_loads.py [group ...] with groups: held refuse springs floor damp model f32 (all: 2 min). Prints numbers and PASS/FAIL.
+"""Checks of loads.py. python tests/test_loads.py [group ...] with groups: held refuse springs slip floor damp model f32 (all: 2 min). Prints numbers and PASS/FAIL.
 
 The decks are written here, run with OpenCourant (if it is installed; results are cached in SCRATCH) and with our solver.
 Elements are tiny local kernels: a 4-node tet (small strain, total Lagrangian) and a one-point layered shell."""
@@ -46,11 +46,11 @@ class Deck:
         t = sum(l[0] for l in lay); s.add(f"/PROP/SH_SANDW/{i}\np\n" + i10(24, 0, 0, 0) + g20(0, 0, 0, 0, 0) + i10(len(lay), 1)[:-1] + g20(t, 0) + g20(1, 0, 0)[:-1] + i10(0, 0, 1, 0)
                                           + "".join(g20(0, a, z)[:-1] + i10(m, 0) for a, z, m in lay))
     def spring(s, i, dof, mass=0., inertia=0., sens=0, isflag=0):
-        """dof: {0..5: (K, C, function, A, Ascale)}"""
+        """dof: {0..5: (K, C, function, A, Ascale, H)}"""
         t = f"/PROP/SPR_GENE/{i}\np\n" + g20(mass, inertia)[:-1] + i10(0, sens, isflag, 0, 0, 0)
         for j in range(6):
-            K, C, f, A, q = (tuple(dof.get(j, ())) + (0, 0, 0, 0, 0)[len(dof.get(j, ())):])
-            t += g20(K, C, A, 0, 0) + i10(f, 0, 0, 0, 0)[:-1] + g20(0, 0) + g20(0, 0, q, 0)
+            K, C, f, A, q, H = (tuple(dof.get(j, ())) + (0, 0, 0, 0, 0, 0)[len(dof.get(j, ())):])
+            t += g20(K, C, A, 0, 0) + i10(f, H, 0, 0, 0)[:-1] + g20(0, 0) + g20(0, 0, q, 0)
         s.add(t + "%10d%20.12g\n" % (0, 0)); s.part(i, i, 0)
     def el(s, kind, part, rows):
         t = f"/{kind}/{part}\n"
@@ -258,6 +258,25 @@ def springs():
             y = np.interp(o["time"], t, [q[a] for q in S.E]); check(f"energy '{a}' over time, worst difference / peak", abs(y - o[b_]).max() / abs(o[b_]).max(), 0, 1e-4, False)
 
 
+def slip():
+    print("a screw that slides: friction (H = 1) beside a spring with play (float64)")
+    D = Deck(); N = []; tend = 3e-3; m = 2e-5; K = 7300.; mu, play = 30., .1
+    odd = lambda *q: D.func([(-x, -y) for x, y in q[::-1]] + list(q)); fr = odd((mu / K, mu), (1, mu)); gap = D.func([(-1 - play, -K), (-play, 0), (play, 0), (1 + play, K)]); hd = odd((20 / K, 20.), (.05, 35.), (1, 60.))      # the last one: grows with the slip
+    w1 = D.func([(k * 5e-5, np.sin(2 * np.pi * k * 5e-5 / 1e-3) * (.6 + 400 * k * 5e-5)) for k in range(61)]); J = 1e-5; rot = odd((8 / 12000, 8.), (1, 8.))
+    D.spring(9, {0: (2 * m * (.9 / 5e-7) ** 2,)}, 0, 1e-9); a, b = D.node(0, -9, 0), D.node(0, -9, 0); D.bcs([a], "111", "111"); D.admas(0, m, [a, b]); D.el("SPRING", 9, [(a, b)])     # only sets the time step
+    for k, dof in enumerate(({0: (K, 0, fr, 1, 1, 1), 1: (K, .01, fr, 1, 1, 1)}, {0: (K, .02, hd, 1, 1, 1), 1: (K, 0, hd, 1, 1, 1)}, {4: (12000., 0, rot, 1, 1, 1)})):
+        a, b = D.node(0, 10 * k, 0), D.node(0, 10 * k, 0); D.bcs([a], "111", "111"); D.admas(0, m, [a, b]); N.append(b); D.spring(k + 1, dof, 1e-9, 2 * J); D.el("SPRING", k + 1, [(a, b)])
+        if k == 0: D.spring(20, {0: (0, 0, gap), 1: (0, 0, gap)}, 1e-9, 1e-9); D.el("SPRING", 20, [(a, b)])
+        if k < 2: D.cload(w1, "X", [b], 60.); D.cload(w1, "Y", [b], -35.)
+        else: D.cload(w1, "YY", [b], 14.)
+    D.write("slip", tend, 1e-5, th=N); t, v, w, S = ours(D, [L.AddedMass, L.InitialVelocity, L.Springs, L.PointLoads, L.Held], tend, 1, N); st = S.st
+    sp = S.parts[2]; ep, dp = sp.a[5].numpy(), sp.a[6].numpy(); print("   slip in mm or rad:", np.round(dp[1:, [0, 1, 4]].max(0), 4)); check("friction force never above its limit", abs(ep[1, :2]).max() <= mu * (1 + 1e-12), 1, 0)
+    check("every direction has slid", (dp[1:, [0, 1, 4]].max(0) > 1e-3).all(), 1, 0)
+    o = oc_run(D)
+    if o:
+        compare(o, t, v, w, N, 1e-3); check("time step", st.dt, o["TIME STEP"][-1], 1e-5); y = np.interp(o["time"], t, [q["springs"] for q in S.E]); check("energy 'springs' over time, worst difference / peak", abs(y - o["SPRING ENERGY"]).max() / abs(o["SPRING ENERGY"]).max(), 0, 1e-3, False)
+
+
 def floor():
     print("falling blocks on /RWALL/PLANE (float64)"); V0 = 10.                                      # slow, so the strain (1e-5) hides nothing about formulations
     case = [("slides", 2, .3, 15.), ("sticks", 2, .3, .6), ("no friction, nu 0", 0, 0., 4.)]; D = Deck(); D.law2(1, 1e-9, 1000, .3); D.law2(2, 1e-9, 1000, 0.); D.solid(1); tops, blocks = [], []
@@ -392,7 +411,7 @@ def refuse():
     fl = lambda **k: L.Floor(NS(rwall=[NS(**{**wall, **k})], X=np.zeros((1, 3)), grnod={1: z}, t10=[]), st); fl()
     dm = lambda **k: L.Damping(NS(damp=[NS(**{**dict(id=1, cdamp=.02, grpart=0, tstart=0., tstop=1e30, flo=500., fhi=3000.), **k})], parts={1: 0}, grpart={}), st); dm()
     for nm, f in (("spring Isflag 1", lambda: spr(isflag=1)), ("spring skew", lambda: spr(skew=3)), ("spring Iequil", lambda: spr(iequil=1)), ("spring B", lambda: spr(B=1.)), ("spring function 2", lambda: spr(fct2=1)),
-                  ("spring failure", lambda: spr(dmax=1.)), ("spring hardening 12", lambda: spr(H=12)), ("moving wall", lambda: fl(node=1)), ("wall friction filter", lambda: fl(ifq=1)), ("damping start time", lambda: dm(tstart=1e-3)),
+                  ("spring failure", lambda: spr(dmax=1.)), ("spring hardening 12", lambda: spr(H=12)), ("spring slides without stiffness", lambda: spr(H=1, fct1=1, K=0)), ("spring slides, positive function only", lambda: spr(H=1, fct1=1)), ("spring slides, Ascale", lambda: spr(H=1, fct1=1, ascale=2.)), ("moving wall", lambda: fl(node=1)), ("wall friction filter", lambda: fl(ifq=1)), ("damping start time", lambda: dm(tstart=1e-3)),
                   ("skew BCS", lambda: L.Held(NS(bcs=[NS(tr="111", rot="000", skew=1, gr=1)], grnod={1: z}), st)), ("ADMAS type 5", lambda: L.AddedMass(NS(admas=[NS(type=5, mass=1., gr=1)], grnod={1: z}), st))):
         try: f(); r = 0
         except ValueError: r = 1
@@ -455,7 +474,7 @@ def compare(o, t, v, w, N, tol, names=None):
 
 
 if __name__ == "__main__":
-    G = {k: v for k, v in globals().items() if k in ("held", "refuse", "springs", "floor", "damp", "model", "f32")}
-    for k in sys.argv[1:] or ("held", "refuse", "springs", "floor", "damp", "model", "f32"):
+    G = {k: v for k, v in globals().items() if k in ("held", "refuse", "springs", "slip", "floor", "damp", "model", "f32")}
+    for k in sys.argv[1:] or ("held", "refuse", "springs", "slip", "floor", "damp", "model", "f32"):
         t0 = time.time(); G[k](); print(f"  ({time.time() - t0:.0f} s)")
     print("ALL PASS" if not bad else f"{len(bad)} FAIL: {bad}")

@@ -24,7 +24,7 @@ Use three or more runs per drop. In corner drops the worst single capacitor read
     python drop.py DECK_0000.rad OUTDIR [--runs 3]                               in place of an OpenCourant run, see below
 
 Double precision is the default: on the real flat pack it costs 10 min instead of 6.7 on an RTX 4090 (OpenCourant: 122 min) and keeps every limit;
-`--real 32` had the board's peak g 3.9 % high in one run (moving the nodes by 1e-6 mm alone changes it by about 2 %). `--seal FILE.json` also prints the opening along the seal line.
+`--real 32` had the board's peak g 3.9 % high in one run (moving the nodes by 1e-6 mm alone changes it by about 2 %).
 
 Two options for speed, both **off until they are checked on the real card and pack**:
 * `--elements 32` works in single precision inside the solid elements; positions, forces, sums between nodes and the foam's E history stay double.
@@ -48,6 +48,7 @@ Needs `pip install warp-lang numpy scipy`. The first start compiles the kernels 
 | `CONTRACT.md` | how the parts fit together, order of a step |
 | `deck.py`, `core.py`, `run.py` | deck reader, state and time loop, the program |
 | `drop.py`, `frames.py`, `stop.py`, `replay.py` | several runs with scatter; OpenCourant's result files; when a drop is over; data for the replay page |
+| `sealline.py`, `screws.py` | the seal line of any lid; lid screws with preload that can slide |
 | `solids.py`, `shells.py`, `links.py`, `loads.py`, `contact.py` | the physics; each docstring lists what is copied from OpenCourant and what is simplified |
 | `erosion.py` | what happens around removed elements: contact faces that vanish (Idel), ties that let go (Idel2), list of what is gone |
 | `report.py` | same figures from both solvers, and the comparison table |
@@ -55,7 +56,7 @@ Needs `pip install warp-lang numpy scipy`. The first start compiles the kernels 
 | `tests/` | one test per file; `tests/mini/` is a small drop with every feature and OpenCourant's results for it |
 
 ## In place of an OpenCourant run
-    python drop.py DECK_0000.rad OUTDIR --runs 3 [--seal SEAL.json] [--early-stop] [--no-frames]
+    python drop.py DECK_0000.rad OUTDIR --runs 3 [--early-stop] [--no-frames]
 
 OUTDIR becomes a normal results folder: `<root>A001`..., `<root>T01`, `<root>_0001.out` (ends with NORMAL TERMINATION) and the deck, all from run 1. `th_to_csv`, `anim_to_vtk` and scripts that go by
 node and element ids read them as they are. Next to them: `replay_<root>.npz` for the replay page, `figures.md` and `figures.json` with every figure (mean, smallest, largest) and
@@ -69,6 +70,23 @@ For one run only: `run.py DECK OUT.npz --frames FOLDER [--every 1e-5]`.
 
 `--early-stop` ends a run once the pack has turned round, 0.6 ms have passed since, no watched peak has grown for 0.6 ms and no two cells are closing in. On the 24 published
 drops of 2.5 ms or more it loses no peak, but saves only 11 % (`tests/test_stop.py`). Leave it off when a figure is close to a limit.
+
+## The lid's opening: found in the deck itself
+Every run, table and comparison finds the seal line in the deck (`sealline.py`): the middle of the groove for the soft lips, which runs once round the cup's opening under the lid. No file and no
+folder name is needed, so another lid can't get the wrong line. On the drawing of 5c4ebb7 the line lies 0.06 mm from the middle of the two lips (median, 95 % within 0.21 mm).
+A deck without such a groove or rim says why there is no line. `python sealline.py DECK_0000.rad OUT.json --check OLD.json` shows the line and compares it with an older file; `--seal FILE.json` still takes one.
+Every run also records how far the USB-C ports slide against the lid.
+
+## Comparing with OpenCourant
+    python report.py DECK_0000.rad OPENCOURANT_FOLDER run1.npz run2.npz run3.npz [--end 3.1] [--save REF.npz]
+
+All runs are cut at the same time, the shortest one's end or `--end` in ms. One table per run, then the range of ours beside OpenCourant.
+
+## Lid screws that can slide
+    python screws.py DECK_0000.rad NEW_FOLDER [--preload 100] [--mu 0.2] [--play 0.45]
+
+The decks hold the lid with stiff bars that have no preload and can't slide. This writes a second deck, for both programs, in which the screws press the lid down first and let it slide under the washer until
+the screw meets the wall of its hole. What it simplifies stands at the top of the file.
 
 ## Known difference to watch
 LAW70 foam: OpenCourant's internal stiffness E starts to grow from rounding errors, and /DAMP/FREQUENCY_RANGE scales with 1/E. So the 7 % damping
