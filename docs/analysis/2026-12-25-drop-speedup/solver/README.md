@@ -108,9 +108,12 @@ Broken elements that share a node count as one crack. Through each of them goes 
 The decks hold the lid with stiff bars that have no preload and can't slide. This writes a second deck, for both programs, in which the screws press the lid down first and let it slide under the washer until
 the screw meets the wall of its hole. What it simplifies stands at the top of the file.
 
+On 5c4ebb7 (corner and narrow side, 100 N and 30 N, one run each) the lid opens up to 0.04 mm less when its screws slide, never more. The rear screws slide 0.2 to 0.56 mm, some reach the wall of their hole with up to 116 N, and the lid stays shifted by up to 0.45 mm.
+
 ## Two courses in one drop: the board in the corner drop
 
-With the faces fixed, cells and lid of 5c4ebb7 agree with OpenCourant in the corner within 1.3 % and 0.01 mm. The board's peak has two values: in OpenCourant's run and in 1 of 7 of ours the board's edge catches on the bottom holder at the lower button's hole (0.03 mm of air) at 1.8 ms and it reads 835 to 865 g; in the others it slips by and reads 780 to 795 g. Quote the higher one.
+With the faces fixed, cells and lid of 5c4ebb7 agree with OpenCourant in the corner within 1.3 % and 0.02 mm. The board's peak has two values. In some runs its edge catches on the bottom holder at the lower button's hole (0.03 mm of air) at 1.8 ms: about 865 g and 935 microstrain. In the others it slips by: 785 g and 855 microstrain.
+It is chance: moving every node by 1e-9 mm was enough to turn OpenCourant's own second run to the other course, where it agrees with ours within 1 % on the board (to 1.88 ms). Caught in 1 of 2 OpenCourant runs and 1 of 9 of ours. Quote the higher figures.
 
 ## Known difference to watch
 LAW70 foam: OpenCourant's internal stiffness E starts to grow from rounding errors, and /DAMP/FREQUENCY_RANGE scales with 1/E. So the 7 % damping
