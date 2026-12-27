@@ -1,4 +1,6 @@
-# Full-size trial box (2026-12-23)
+# Full-size trial box (2026-12-23, new cup, lid and holders 2026-12-26)
+
+**Files from before December 26, 8 PM Chicago time are out of date.** The new cup has a thicker back wall near the floor and thicker end walls at the rim. In the drop simulation the old one cracked through near the floor when it fell on a narrow side. The seal test box hasn't changed.
 
 The real flat pack box at full size, to build once with dummy cells before any real cell goes in. Print the seal test box first: it's quicker, and it tells you which port opening fits.
 
@@ -21,12 +23,13 @@ The bumpers aren't in here. Their size can still change with the drop runs.
 
 ## Build it
 1. Follow the build steps on the [3D page](https://claude.ai/artifact/Rx1D29BBRCYbDvk4nPZB47), with dummy cells and a spare, unpowered board.
-2. Put the soft pad in the cup, columns up, then slide the core in with the lid on. It should go in by hand. If it sticks, look for rub marks on the blocks beside the board and sand those.
+2. Put the soft pad in the cup, columns up, then slide the core in with the lid on. It should go in by hand. If it sticks, look for rub marks on the blocks beside the board and on the back corners near the floor, and sand those.
 3. Drop a lightly greased silicone O-ring (8 x 1.5 mm) into the funnel round each port. Press the lid down by the ports. Put the port cover's lip under the front edge of the cup, then roll the back of the cover down until it sits flat. Fit the five M2 x 12 screws with a 6 mm washer under each head.
 
 ## What to write down
 - Whether the port cover rolls in by hand, and whether it then holds the lid down without a gap. The lip has 0.15 mm of play.
 - Where it stuck, and what you had to sand.
+- How hard the two middle cells push into the holders. They go in tighter than the outer two on purpose: small ridges on the rib behind the board press on them (my estimate is about 35 N per ridge, five ridges per cell).
 - Whether the board's top edge touches the lid once the box is closed.
 - How hard the soft buttons go in, and whether they hold the board while you solder.
 - Whether the board rattles when you shake the closed box.
