@@ -295,11 +295,13 @@ def cone(z0,g0,z1,g1):               # one convex loft per port
     return U(*o)
 def ohole(OW=None):
     OW=OW or globals()['OW']; zb=ZC-(OW-OGB); return U(cone(zb,OGB,ZC+.5,OW+.5),cone(ZL-.3,OGB+zb-ZL+.3,zb+.002,OGB),*[pz(rrect(PX-2.79,PX+2.79,y-5.87,y+5.87,.5),ZL-.3,zb+.001) for y in(-6.5,6.5)])   # under the narrowest point: square, 0.85 mm round the port's square metal body
-def oring():                         # as squeezed, roughly: it fills the corner between port, funnel and cover
-    zb=ZC-(OW-OGB); o=[]; Z=np.arange(zb-.2,ZC-.02,.06)
-    for a in Z:
-        m=a+.03; g=OW-(ZC-m)-.04 if m>zb else OGB-.02; g-=max(0,.25-(ZC-.02-m))*.8 if m>ZC-.27 else 0; h0=max(0,zb-.02-m)*.8
-        q=csU(*[(port_holes(g-h0)-port_holes(h0))^rect(PX-9,PX+9,*sorted((t*.01,t*30))) for t in(-1,1)]); o.append(pz(q,a,min(a+.061,ZC-.01)))
+# 12-27 (Logan's idea): the port's own silicone ring comes off and a 7 x 2 mm O-ring goes into the groove that was under it (~1.1 mm wide, ~0.35 mm deep, measured from his photos; not on the maker's drawing).
+NOSE,PGR=.355,(ZL+.45,ZL+1.5,.35)      # bare nose, this far inside the own ring's outline; groove: from, to, depth
+def oring():                         # as squeezed, roughly: it fills the corner between the bare port with its groove, funnel and cover
+    zb=ZC-(OW-OGB); o=[]
+    for a in np.arange(zb-.35,ZC-.02,.06):
+        m=a+.03; g=OW-(ZC-m)-.04 if m>zb else OGB-.02; g-=max(0,.25-(ZC-.02-m))*.8 if m>ZC-.27 else 0; h0=-NOSE-(PGR[2]-.01 if PGR[0]<m<PGR[1] else 0)+max(0,zb-.02-m)*1.2
+        q=csU(*[(port_holes(g)-port_holes(h0))^rect(PX-9,PX+9,*sorted((t*.01,t*30))) for t in(-1,1)]); o.append(pz(q,a,min(a+.061,ZC-.01)))
     return U(*o)
 LFREE,LOV,LDOWN=1.1,.45,.25
 lipo=lambda:rrect(PX-(S.USB_RING_H/2+LFREE),PX+(S.USB_RING_H/2+LFREE),-6.5-S.USB_RING_W/2-LFREE,6.5+S.USB_RING_W/2+LFREE,S.USB_RING_R+LFREE)
@@ -337,9 +339,20 @@ def clamp(g=0.):
     t=MF.batch_hull([box(XR+JG-.01,XR+JG+.3,-JY-g,JY+g,ZLG-JC-2.6-g,ZLG-JC+g),box(XR-JD-g,XR-JD+.01,-JY-g,JY+g,ZLG-JC-.75-g,ZLG-JC-.15+g)]); return U(b,s,t)
 def notch(): return box(XR-JD-.12,XR+5,-JY-.4,JY+.4,ZLG-4.2,ZLG)     # flat ledge under the rim for the lip; the rest of the rim keeps its 45 deg flare
 shellp=lambda g:csU(*[rrect(PX-3.869/2-g,PX+3.869/2+g,q*6.5-9.655/2-g,q*6.5+9.655/2+g,3.869/2+g-.01) for q in(-1,1)])
+# 12-27: the rings push the cover up and the lid down with about 30 N per port. The cover of 5c4ebb7 had nothing at its back edge and lifted 0.7 mm on average (1.4 at worst), and the lid's front
+# strip sank as far: more than the ring can follow (coverfe2.py). So the cover got a deep frame on three sides of the ports, one short screw at the back into a boss on the lid (blind hole, the skin under it stays
+# closed), and the lid's front edge got a thin tongue that lies in a slot in the cover's front wall, so the cover holds the lid up as well.
+CX,CY2,CTOP=15.5,16.6,TOPZ; SBK=(18.4,0.); BSR,BST,SBZ,SFL=2.6,ZL+LIDT+1.,79.2,1.4      # back screw M2 x 5 with the same 6 mm washer: boss radius and top, bottom of the hole, thickness of the cover over the boss
+TG,TY,TS=.6,JY-.6,.08      # tongue: how far it stands out, half width, play under it
+back2=lambda g=0.:rect(CX-g,GX1-2.,-CY2-g,CY2+g)
+def frame2():
+    pk=rrect(PX-4.0,PX+4.0,-13.4,13.4,1.2); zt=ZL+LIDT; m=U(pz(back2()-pk,zt+.1,CTOP),pz(back2()^gplan()-pk,ZC,CTOP),box(PX-4.2,PX+4.2,-.25,.25,ZC,CTOP),MF.batch_hull([pz(circ(*SBK,4.2),CTOP-.5,BST+.1+SFL),pz(circ(*SBK,4.8),CTOP-.5,CTOP-.4)])^box(CX,99,-9,9,0,99))
+    return m-pz(circ(*SBK,BSR+.2),0,BST+.1)-pz(circ(*SBK,1.2),0,99)
+tongue=lambda g=0.:box(XR-1.,XR+TG+g,-TY-g,TY+g,ZL-(TS if g else 0.),ZC+(.01 if g else 0.))      # g: the slot for it
 def guard(cv=None,seal=None):
     e=(cav if cv is None else cv); e=(e.offset(LAND,R_)-e.offset(LAND-3.2,R_))^rect(GX1-3.,60,-WY,WY)
     m=U(pz(wide(cv=cv),ZC,ZC+GH),pz(e,ZC,TOPZ),clamp())-pz(rrect(PX-4.0,PX+4.0,-13.4,13.4,1.2),ZC+GW,ZC+9)-pz(shellp(GA),ZC-1,ZC+9)
+    if (seal or PSEAL)!='lip': m=U(m-tongue(.2),frame2())
     m=U(m,lipweb()) if (seal or PSEAL)=='lip' else U(m,box(PX-4.2,PX+4.2,-.25,.25,ZC,ZC+GH))      # rib between the ports: two rings push on that strip
     return m-U(*[U(pz(circ(x,y,LFLOAT),ZC-1,ZC+9),pz(circ(x,y,HP),ZC+GH,ZC+9)) for x,y in FSCR[3:]])
 import os
@@ -371,7 +384,8 @@ def edgegap(): return box(XB-.6,XF+.6,-22.2,22.2,ZL-1,ZL+EDR)-U(*[box(XB-2,XF+2,
 def lid2(cv=None,scr=None,wires=True,seal=None):
     zt=ZL+LIDT; cv=cav if cv is None else cv; m=pz(lidplan(cv,scr),ZL,zt)
     m=U(m,stiff(cv),seats(cv,scr),keyboss())      # stiff edge, so the lid presses both lips between the screws
-    m=U(m,box(GX0-3.0,GX0-.2,-10.5,10.5,zt-.1,ZC+HK+1.2))
+    lp=(seal or PSEAL)=='lip'; m=U(m,box(GX0-3.0,GX0-.2,-10.5,10.5,zt-.1,ZC+HK+1.2)) if lp else U(m-pz(back2(.2),zt,99),pz(circ(*SBK,BSR),zt-.1,BST))-pz(circ(*SBK,.85),SBZ,99)
+    if not lp: m=U(m,tongue())
     m=m-pz(wide(.15,cv),ZC,zt+9)-box(GX0-.2,GX0+1,-10.6,10.6,zt,zt+9)
     if wires: m=m-edgegap()-U(*[box(XB-1.2,XF+1.6,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+1.0) for q in(-1,1)],*[box(16.,XB,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+.5) for q in(-1,1)])
     m=m-ohole() if (seal or PSEAL)=='oring' else m-lipcut() if (seal or PSEAL)=='lip' else m-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-groove()-keyring(1.2)
@@ -414,12 +428,12 @@ def cupo(g): o=U(pz(fsh,FL0-1,ZR),valfill(g),rim(ZL,g),ears(ZL,g)); o.num_tri();
 def bump2_(top):
     if top:
         zt=ZL+LIDT; lo=csU(mouth,ears2()).offset(.05,R_); o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))); so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW))
-        slab=pz(so,zt,zt+SLAB)-stiff(None,.05,zt-1)-seats(None,None,.05,zt-1)-keyboss(.05)-pz(csU(wide(.4),rect(GX0-3.2,GX0+1,-10.8,10.8),rect(PX,60,-33,33)),zt-1,zt+20)-fpil(zt-1,zt+20,HP+.1); slab=max(slab.decompose(),key=lambda b:b.volume())
+        slab=pz(so,zt,zt+SLAB)-stiff(None,.05,zt-1)-seats(None,None,.05,zt-1)-keyboss(.05)-pz(csU(wide(.4),back2(.4),rect(PX,60,-33,33)),zt-1,zt+20)-fpil(zt-1,zt+20,HP+.1)-pz(circ(*SBK,4.9),zt-1,zt+20); slab=max(slab.decompose(),key=lambda b:b.volume())
         band=pz(bex(o),ZL-BZ,zt)-cupo(.05)-pz(lo,ZR-.1,zt+1)-pz(lidplan(cav).offset(.05,R_),ZL-.05,zt+1)-pz(wide(.2)^csU(gplan(.2),lo),ZC-.1,zt+1)-clamp(.15); return slab,band
     o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))      # same outline as the port end, so the pack lands flat on its back or its narrow side; both bands are honeycomb
     so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW)); return U(pz(so,FL0-3,FL0)-pz(circ(*VENT,VPR),FL0-4,FL0+1),vgrille()),U(pz(bex(o)-fsh,FL0,FL0+5),pz((bex(o)-fsh)^rect(-20,22,-99,99),FL0,FL0+BB))-valfill(.05)
 def gpad(cv=None):          # soft pad printed on the guard's frame; carries the slab's face across it, with windows for the plugs. It covers the whole cover, so both print upside down in one job
-    return pz(csU(wide(cv=cv),rect(GX1-3,XR+JG+JT,-JY,JY)),ZC+GH,ZL+LIDT+SLAB)-guard(cv)-box(30.5,40,30.6,40,70,99)-box(30.5,40,-40,-30.6,70,99)-pz(rrect(PX-4.1,PX+4.1,-13.5,13.5,1.2),ZC,99)-U(*[pz(circ(x,y,HP+.1),ZC,99) for x,y in FSCR[3:]])
+    return pz(csU(wide(cv=cv),back2(),rect(GX1-3,XR+JG+JT,-JY,JY)),ZC+GH,ZL+LIDT+SLAB)-guard(cv)-box(30.5,40,30.6,40,70,99)-box(30.5,40,-40,-30.6,70,99)-pz(rrect(PX-4.1,PX+4.1,-13.5,13.5,1.2),ZC,99)-U(*[pz(circ(x,y,HP+.1),ZC,99) for x,y in[*FSCR[3:],SBK]])
 FACE=7.8; XO=XIN+WFR; HC=.22; SLAB=7.0      # board-face cushions: TPU honeycomb bands, 7.1 mm on the wall and 4.6 mm on the rim (walls stand along x), sized in bump1d.py
 FC_=lambda top:pz(rrect(XO-4,XO+FACE,-26.5,26.5,2.5),*((ZL-BZ,ZL+LIDT) if top else (FL0,FL0+7)))
 def face(top):

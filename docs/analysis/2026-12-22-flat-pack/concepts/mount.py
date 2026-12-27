@@ -5,7 +5,7 @@ from flat2 import *
 UF,LF=.4,.7                  # travel of the upper / lower buttons along z, for cells and holders that come out longer or shorter
 SHK=.85                      # half size of the shank, in the board's 2.6 x 2.2 mm slot. The shoulders and guides meet the board first
 BRB,BRZ=1.5,.8               # half size of the barb behind the plate: .35 mm wider than the hole on each side
-HY,HZ=1.15,1.05              # half size of the hole in the holder's 0.8 mm plate (z: plus the travel)
+BEV=.35; HY,HZ=1.15,1.05              # half size of the hole in the holder's 0.8 mm plate (z: plus the travel)
 FY,FZ=1.9,1.2                # half size of the room for the barb behind it
 CAPR=2.2; CRUSH=.15          # head radius, how far its tapered end rubs on the cup wall (no rattle)
 PT=7.8; GN=.22; SHELF=3.65   # top of the lower posts; play of the guides at the notches; last-stop shelf, high enough to keep the board off the PACK wires
@@ -76,6 +76,7 @@ def mholder(top):
         f=UF if top else LF
         h=U(h,px_(rect(y-2.5,y+2.5,z-3.2,z+3.2),XB-NUTP,XB))                          # close the screw hole
         h=h-px_(ob(y,z,HY,HZ+f,.8),20,XB+1)-(px_(rect(y-FY-FP,y+FY+FP,z-FZ-FP-f,z+FZ+FP+f),15,XB-NUTP)-U(*fcells))
+        h=h-MF.batch_hull([px_(ob(y,z,HY,HZ+f,.8),XB-BEV,XB-BEV+.01),px_(ob(y,z,HY+BEV,HZ+f+BEV,.8+BEV),XB,XB+.01)])      # bevelled front edge: a board that slides in a corner drop doesn't catch on it
     h=h-U(*[pz(circ(x,y,CR+CLR),*((Zc1-.01,Zc1+RING) if top else (Zc0-RING,Zc0+.01))) for x,y in FC])
     h=U(h,keeper(top),shield(top),spine(top))
     if top:
