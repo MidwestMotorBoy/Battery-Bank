@@ -73,10 +73,13 @@ For one run only: `run.py DECK OUT.npz --frames FOLDER [--every 1e-5]`.
 drops of 2.5 ms or more it loses no peak, but saves only 11 % (`tests/test_stop.py`). Leave it off when a figure is close to a limit.
 
 ## The lid's opening: found in the deck itself
-Every run, table and comparison finds the seal line in the deck (`sealline.py`): the middle of the groove for the soft lips, which runs once round the cup's opening under the lid. No file and no
-folder name is needed, so another lid can't get the wrong line. On the drawing of 5c4ebb7 the line lies 0.06 mm from the middle of the two lips (median, 95 % within 0.21 mm).
-A deck without such a groove or rim says why there is no line. `python sealline.py DECK_0000.rad OUT.json --check OLD.json` shows the line and compares it with an older file; `--seal FILE.json` still takes one.
-Every run also records how far the USB-C ports slide against the lid.
+Every run, table and comparison finds the seal line in the deck (`sealline.py`): the middle of the groove for the soft lips, which runs once round the cup's opening under the lid. No file and no version's name is needed.
+At a point every 2 mm the opening is read at the inner lip, in the middle of the groove and at the outer lip. The lips lean outwards, so each one touches the lid further out than its foot stands. The lid's movement comes from a plane through its nodes there, the foot's from a plane through the tops of both walls of the groove.
+The seal holds for sure while one of the two lips is closed all round; that figure is called `better lip`, and `drop.py` judges it against 0.65 mm. Lips as designed now (2.1 mm tall) follow the lid 0.90 mm when new and an estimated 0.50 to 0.71 mm when aged.
+
+**Until 2026-12-27 the opening was too low** where the walls of the groove move apart: three nearest nodes often lay on the outer wall alone. In the corner drop of 5c4ebb7 that read 0.60 mm where the middle of the groove opens 0.70 mm. Old runs are read again from the nodes they have recorded, when there are enough.
+
+A deck without such a groove or rim says why there is no line. `python sealline.py DECK_0000.rad OUT.json --check OLD.json` shows the line and compares it with an older file; `--seal FILE.json` still takes a file, old or new.
 
 ## Comparing with OpenCourant
     python report.py DECK_0000.rad OPENCOURANT_FOLDER run1.npz run2.npz run3.npz [--end 3.1] [--save REF.npz]

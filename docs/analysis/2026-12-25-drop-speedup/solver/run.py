@@ -217,7 +217,7 @@ if __name__ == "__main__":
         s.frames = Frames(s, o.frames, o.every)
     s.run(o.tend or d.run.tend, out=o.out, wall=o.wall, say=o.say, early=o.early_stop); print(f"{s.st.n} steps in {s.seconds:.1f} s = {s.seconds / s.st.n * 1e3:.3f} ms/step")
     d.X = X0
-    try: print(report.seal_line(report.load_log(o.out), d, o.seal)[0])
+    try: print(report.seal_line(report.load_log(o.out), d, o.seal).text)
     except KeyError as e: print(e.args[0])
     if ref:
         caps = report.lumped(o.deck); F = [report.figures(h, d, caps, probes=pr, seal=o.seal) for h in (ref, report.load_log(o.out))]

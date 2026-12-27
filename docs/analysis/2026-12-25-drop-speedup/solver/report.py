@@ -433,7 +433,10 @@ def figures(h, d, caps=None, points=None, cells=CELLS, board=71, pairs=None, fc=
             for lim in (1000, 2000) if len(x) else (): V[f"ceramics above {lim} ue, of {len(x)}"] = (int((x > lim).sum()), "", None)
             if len(x): V["worst ceramic"] = (float(x.max()), "ue", None)
     pairs = seal_pairs(d) if pairs is None else pairs
-    try: T, o = seal_line(h, d, seal)[1:]; seal = True; V["seal line, most open"] = (float(o.max()), "mm", "lid opening"); C["seal line, most open"] = (T, o.max(1))
+    try:
+        q = seal_line(h, d, seal); seal = True
+        for k, nm in enumerate(q.names): nm = "seal line, most open" + (", " + nm if len(q.names) > 1 else ""); V[nm] = (float(q.open[:, :, k].max()), "mm", "lid opening"); C[nm] = (q.t, q.open[:, :, k].max(1))
+        if len(q.names) > 1: V["seal line, better lip"] = (float(q.best.max()), "mm", "lid opening")
     except KeyError:
         q = seal_of(d, seal) if seal else None; seal = q is not None and q.oc is not None and "steps" not in h
         if seal: V["seal line, most open"] = (float(q.oc[q.t <= t[-1] * 1.0001].max()), "mm", "lid opening")                  # OpenCourant without frames: the values of the file
@@ -488,41 +491,57 @@ def compare(a, b, names=("OpenCourant", "ours"), noise=None):
 
 
 def seal_of(d, file=None):
-    """The seal line of this deck: from the file, or found in the deck itself (sealline.py). None if the deck has none; then d.no_seal says why."""
+    """The seal line of this deck: from the file, or found in the deck itself (sealline.py). None if the deck has none; then d.no_seal says why.
+    wlid, wcup (point, place, node): weights of the nodes for each place in `names`: inner lip, middle of the groove, outer lip."""
     import sealline, json
     if file is None:
         if not hasattr(d, "seal"):
             d.seal = None; d.no_seal = ""
-            try: q = sealline.from_deck(d); d.seal = NS(lid=q.lid, cup=q.cup, Q=q.Q, limit=sealline.LIMIT, t=None, oc=None)
+            try: d.seal = _seal(d)
             except ValueError as e: d.no_seal = str(e)
         return d.seal
-    q = json.load(open(file)); at = {int(n): i for i, n in enumerate(d.nid)}; oc = np.array(q["most_open_mm"], float)
-    return NS(**{k: np.array([[at[int(n)] for n in r] for r in q[k]]) for k in ("lid", "cup")}, Q=np.column_stack([q["x"], q["y"]]), limit=q.get("limit_mm", sealline.LIMIT), t=np.array(q["t_ms"]) * 1e-3, oc=None if np.isnan(oc).all() else oc)
+    q = json.load(open(file)); at = {int(n): i for i, n in enumerate(d.nid)}; oc = np.array(q["most_open_mm"], float); r = NS(**{k: np.array([[at[int(n)] for n in r] for r in q[k]]) for k in ("lid", "cup")}); live = np.zeros(len(d.X), bool)
+    live[np.concatenate([d.t10.ravel(), d.t4.ravel(), d.sh4.ravel()]).astype(int)] = True; ok = np.ones(len(r.lid), bool)
+    for k in ("lid", "cup"):                                                    # an older file: plain means of three nodes. Nodes that belong to no element (left over when TETRA10 become TETRA4) stand still and are left out
+        w = np.array(q["weight_" + k]) if "weight_" + k in q else np.ones((len(r.lid), 1, r.lid.shape[1] if k == "lid" else r.cup.shape[1])); u = live[getattr(r, k)]
+        if not u.all(): ok &= u.any(1); w = w * u[:, None] / np.maximum((w * u[:, None]).sum(2, keepdims=True), 1e-30)
+        elif "weight_" + k not in q: w = w / w.shape[2]
+        setattr(r, "w" + k, w)
+    if not ok.any(): raise ValueError("no point of the seal line has nodes of elements on both sides")
+    return NS(**{k: getattr(r, k)[ok] for k in ("lid", "cup", "wlid", "wcup")}, names=tuple(q.get("places", ("middle",))), Q=np.column_stack([q["x"], q["y"]])[ok], limit=q.get("limit_mm", sealline.LIMIT), t=np.array(q["t_ms"]) * 1e-3, oc=None if np.isnan(oc).all() else oc, lost=int((~ok).sum()))
+
+
+def _seal(d, have=None):
+    import sealline
+    q = sealline.from_deck(d, have=have); return NS(**{k: getattr(q, k) for k in ("lid", "cup", "wlid", "wcup", "names", "Q")}, limit=sealline.LIMIT, t=None, oc=None, lost=len(q.left_out))
 
 
 def seal_nodes(d, file=None): q = seal_of(d, file); return np.unique(np.r_[q.lid.ravel(), q.cup.ravel()]) if q else np.zeros(0, int)
 
 
 def seal_line(h, d, file=None):
-    """Opening along the seal line (seal_of) as sealopen.py measures it: at each point the mean z displacement of 3 lid nodes minus that of 3 cup nodes.
-    -> (text, times, opening of every point). KeyError if the history doesn't hold the nodes.
-    Nodes that belong to no element (the middle nodes left over when TETRA10 become TETRA4) stand still, so they are left out; a point with none left on one side is dropped."""
-    q = seal_of(d, file)
+    """Opening along the seal line (seal_of). -> NS(text, t, open (time, point, place), names, q the seal line, best: at every time the most open spot of whichever lip is closed better).
+    KeyError if the history doesn't hold the nodes; a run from before 2026-12-27 is read from those of its nodes that lie near the line, if there are enough."""
+    q = seal_of(d, file); old = ""
     if q is None: raise KeyError("no seal line: " + d.no_seal)
-    T = times(h, "watch_u"); at = np.full(len(d.X), -1); at[h["watch"]] = np.arange(len(h["watch"])); side = {k: at[getattr(q, k)] for k in ("lid", "cup")}
-    if min(a.min() for a in side.values()) < 0: raise KeyError("the history does not hold the seal line's nodes")
-    live = np.zeros(len(d.X), bool); live[np.concatenate([d.t10.ravel(), d.t4.ravel(), d.sh4.ravel()]).astype(int)] = True; live = live[h["watch"]]
-    use = {k: live[a] for k, a in side.items()}; ok = use["lid"].any(1) & use["cup"].any(1)
-    if not ok.any(): raise ValueError("no point of the seal line has nodes of elements on both sides")
-    z = lambda k: (h["watch_u"][:, side[k][ok], 2] * use[k][ok]).sum(2) / use[k][ok].sum(1)
-    o = z("lid") - z("cup"); lost = sum(int((~a).sum()) for a in use.values()); m = o.max(1); i, j = np.unravel_index(o.argmax(), o.shape); dt = np.median(np.diff(T)) if len(T) > 1 else 0.0
-    L = [f"seal line: opens {o[i, j]:.3f} mm at most, at {T[i] * 1e3:.2f} ms at x {q.Q[ok][j, 0]:.1f} y {q.Q[ok][j, 1]:.1f}; {100 * (o.max(0) > q.limit).mean():.0f} % of it past {q.limit:g} mm at some time, together {(m > q.limit).sum() * dt * 1e3:.2f} ms; at the end {m[-1]:.3f} mm"]
+    T = times(h, "watch_u"); at = np.full(len(d.X), -1); at[h["watch"]] = np.arange(len(h["watch"]))
+    if min(at[q.lid].min(), at[q.cup].min()) < 0:
+        if file is not None: raise KeyError("the history does not hold the seal line's nodes")
+        try: q = _seal(d, h["watch"])
+        except ValueError as e: raise KeyError(f"the history does not hold the seal line's nodes ({e})")
+        old = f" (from the nodes this run has recorded; {q.lost} points have too few)"
+    z = lambda k: np.einsum("tpn,pkn->tpk", h["watch_u"][:, at[getattr(q, k)], 2], getattr(q, "w" + k), optimize=True)
+    o = z("lid") - z("cup"); dt = np.median(np.diff(T)) if len(T) > 1 else 0.0; L = []
+    for k, name in enumerate(q.names):
+        x = o[:, :, k]; m = x.max(1); i, j = np.unravel_index(x.argmax(), x.shape)
+        L.append(f"seal line, {name}: opens {x[i, j]:.3f} mm at most, at {T[i] * 1e3:.2f} ms at x {q.Q[j, 0]:.1f} y {q.Q[j, 1]:.1f}; {100 * (x.max(0) > q.limit).mean():.0f} % of it past {q.limit:g} mm at some time, together {(m > q.limit).sum() * dt * 1e3:.2f} ms; at the end {m[-1]:.3f} mm" + (old if not k else ""))
+    m = o.max(1); best = m[:, [0, -1]].min(1)
+    if len(q.names) > 1: L.append(f"  the better of the two lips opens {best.max():.3f} mm at most (limit {q.limit:g}), at {T[best.argmax()] * 1e3:.2f} ms")
     if q.oc is not None:
-        ours = np.interp(q.t, T, m); r = q.t <= T[-1] * 1.0001
+        m = m.max(1); ours = np.interp(q.t, T, m); r = q.t <= T[-1] * 1.0001
         L += ["  ms          " + " ".join(f"{x * 1e3:6.2f}" for x in q.t[r]), "  OpenCourant " + " ".join(f"{x:6.3f}" for x in q.oc[r]), "  ours        " + " ".join(f"{x:6.3f}" for x in ours[r]),
               f"  most at these times: OpenCourant {q.oc[r].max():.3f}, ours {ours[r].max():.3f}; largest difference {np.abs(ours - q.oc)[r].max():.3f}"]
-    if lost: L.append(f"  {lost} of its nodes belong to no element and were left out, {int((~ok).sum())} of {len(ok)} points dropped")
-    return "\n".join(L), T, o
+    return NS(text="\n".join(L), t=T, open=o, names=q.names, q=q, best=best)
 
 
 def port_nodes(d, ports=(72,), lid=(5, 42)):

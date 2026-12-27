@@ -91,13 +91,15 @@ def collect(o, R):
     pairs = report.seal_pairs(d); pts = report.mounts(d)
     for r in R:
         h = report.load_log(os.path.join(o.out, "runs", f"run{r['run']}.npz")); v = dict(report.figures(h, d, caps, points=pts, pairs=pairs, seal=o.seal).values)
-        if "seal line, most open" in v: v[f"seal line, share past {o.lid:g} mm"] = (float(100 * (report.seal_line(h, d, o.seal)[2].max(0) > o.lid).mean()), "%", None)
+        if any(k.startswith("seal line, most open") for k in v):
+            try: q = report.seal_line(h, d, o.seal); v.update({f"seal line, share past {o.lid:g} mm" + (", " + nm if len(q.names) > 1 else ""): (float(100 * (q.open[:, :, k].max(0) > o.lid).mean()), "%", None) for k, nm in enumerate(q.names)})
+            except KeyError: pass
         for k, (x, u, _) in v.items(): V.setdefault(k, []).append(x); U[k] = u
         if "board_eps" in h:
             for k, x in report.ceramics_ue(report.envelope_ue(h["board_eps"]), con, caps).items(): C.setdefault(k, []).append(x)
     F = {k: dict(unit=U[k], mean=float(np.mean(x)), least=float(min(x)), most=float(max(x)), one_more_run=None if len(x) < 2 else spread(x), runs=x) for k, x in V.items()}; J = []; acc = report.LIMITS["strain"][0] / 100
     for lim in CERAMICS: J += [judge(f"ceramic {k}", "ue", x, lim, acc * np.mean(x)) for k, x in sorted(C.items())]
-    k = "seal line, most open" if "seal line, most open" in V else "lid opening, most"
+    k = next(k for k in ("seal line, better lip", "seal line, most open", "lid opening, most") if k in V or k == "lid opening, most")                 # sealed for sure while one lip is closed all round
     if k in V: J.append(judge(k, "mm", V[k], o.lid, report.LIMITS["lid opening"][0]))
     if "cell gap, least" in V:
         J.append(judge("cell gap, least", "mm", V["cell gap, least"], GAP, GAP_ACC, over=False))

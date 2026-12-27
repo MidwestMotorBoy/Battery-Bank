@@ -6,8 +6,11 @@ line and writes it to a file, for a look or for other programs.
 Only the deck is needed: no drawing, no results folder, no folder name. So it works before the first run and can't pick another version's line.
 
 The line is the middle of the groove that holds the root of the soft lips: of all level strips on top of the cup that run once round its opening, close under the
-lid, the lowest. A cup without a groove gives the middle of its flat rim. Every STEP mm the line gets a point: the three nearest nodes on the underside of the
-lid and the three nearest on the top of the rim, corner nodes of elements only. The lid's opening there is the mean movement of the first three minus that of the others.
+lid, the lowest. A cup without a groove gives the middle of its flat rim. The line gets a point every STEP mm, and there the opening is read three times: at the inner lip,
+in the middle of the groove and at the outer lip. The lips lean outwards, so each touches the lid further out than its foot stands (LIPS). A plane through the nodes on the lid's
+underside round the point gives the lid's movement where the lip touches, a plane through the tops of BOTH walls of the groove that of the foot; corner nodes of elements only.
+Until 2026-12-27 three nearest nodes were taken instead. Often they all lay on one wall, and as the walls move apart that was wrong by up to 0.1 mm.
+The seal holds for sure as long as one of the two lips is closed all round.
 It gives up, and says why, when there is no such strip, when the line isn't closed, or when more than a tenth of it has no lid above it.
 --check compares with an older file: how far its points lie from this line, and whether both name the same nodes."""
 import argparse, json, sys
@@ -18,6 +21,7 @@ from scipy.spatial import cKDTree
 import deck as deckmod
 
 GRID, STEP, NEAR, REACH, DEEP = 0.1, 2.0, 2.2, 0.05, 5.0       # mm: raster, distance of the points, farthest node, thickness of a level, how far below the lid to look
+LIPS = ((-0.77, 0.2), (0., 0.), (0.67, 1.6))                    # inner lip, middle, outer lip: how far outside the middle of the groove the foot stands and the pressed lip touches the lid (flat2.py, lips 1.4 mm apart)
 LIMIT = 0.65                                                   # mm the lid may lift before the soft lips let go
 
 
@@ -79,16 +83,30 @@ def find(X, cup, lid, live=None):
     if not closed: raise ValueError(f"the middle of the strip at z {zg:.2f} does not close")
     P = np.stack([ndimage.uniform_filter1d(P[:, i], 9, mode="wrap") for i in (0, 1)], 1); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([P, P[:1]]), axis=0), axis=1))]; n = round(s[-1] / STEP)
     Q = np.stack([np.interp(np.arange(n) * s[-1] / n, s, np.r_[P[:, i], P[0, i]]) for i in (0, 1)], 1); live = np.ones(len(X), bool) if live is None else live
-    own = lambda F, z: (lambda i: i[(abs(X[i, 2] - z) < .02) & live[i]])(np.unique(F)); il, iu = own(T, zl), own(cf, zr)
+    own = lambda F, z: (lambda i: i[(abs(X[i, 2] - z) < .02) & live[i]])(np.unique(F)); il, iu = own(T, zl), own(cf, zr); groove = zr - zg > .3
     if min(len(il), len(iu)) < 3: raise ValueError("no nodes on the underside of the lid or on the rim")
-    dl, jl = cKDTree(X[il, :2]).query(Q, 3); du, ju = cKDTree(X[iu, :2]).query(Q, 3); ok = (dl[:, 0] < NEAR) & (du[:, 0] < NEAR)
-    if ok.mean() < .9: raise ValueError(f"{(~ok).sum()} of {len(Q)} points have no lid above them or no rim beside them, first at x {Q[~ok][0, 0]:.1f} y {Q[~ok][0, 1]:.1f}")
-    return NS(Q=Q[ok], lid=il[jl[ok]], cup=iu[ju[ok]], z=(zg, zr, zl), width=width, length=s[-1], left_out=Q[~ok], line=P, far=(dl[ok].max(), du[ok].max()))
+    t = np.roll(Q, -1, 0) - np.roll(Q, 1, 0); t /= np.linalg.norm(t, axis=1)[:, None]; x, y = Q.T; e = np.stack([t[:, 1], -t[:, 0]], 1) * np.sign((x * np.roll(y, -1) - np.roll(x, -1) * y).sum())        # along the line, and outwards
+    lips = LIPS if groove else ((0., 0.),); N, W, ok, far = {}, {}, np.ones(len(Q), bool), {}
+    for name, n, at in (("lid", il, [b for _, b in lips]), ("cup", iu, [a for a, _ in lips])):
+        R_ = X[n, :2][None] - Q[:, None]; S, U = np.einsum("pni,pi->pn", R_, e), np.einsum("pni,pi->pn", R_, t); near = (abs(S) < width / 2 + 1.6) & (abs(U) < 3.5)
+        if name == "cup" and groove: want = [(near & (S < 0), 0., 6), (near & (S > 0), 0., 6)]              # six of each wall
+        else: want = [(near, a, 4) for a in (at if groove else (-.5, 0., .5))]
+        I = []
+        for ok_, a, k in want: D = np.where(ok_, (S - a) ** 2 + U ** 2, np.inf); j = np.argsort(D, 1)[:, :k]; I.append(j); D = np.take_along_axis(D, j, 1); ok &= np.isfinite(D[:, 1]) & (D[:, 0] < NEAR ** 2); far[name] = max(far.get(name, 0.), np.sqrt(D[ok, 0].max(initial=0.)))
+        j = np.concatenate(I, 1); s_, u_, r = (np.take_along_axis(q, j, 1) for q in (S, U, near)); w = np.zeros((len(Q), len(at), j.shape[1]))
+        for k, a in enumerate(at):
+            g = r / (.25 + u_ ** 2 + (0. if name == "cup" else (s_ - a) ** 2)); g /= np.maximum(g.sum(1), 1e-30)[:, None]; m = [(g * q).sum(1) for q in (s_, u_)]        # weighted plane through the nodes, read at (a, 0)
+            A = np.stack([s_ - m[0][:, None], u_ - m[1][:, None]], 2); C = np.einsum("pni,pn,pnj->pij", A, g, A); w[:, k] = g + g * np.einsum("pni,pij,pj->pn", A, np.linalg.pinv(C, rcond=1e-3, hermitian=True), np.stack([a - m[0], -m[1]], 1))
+        N[name], W[name] = n[j], w
+    if ok.mean() < .9: raise ValueError(f"{(~ok).sum()} of {len(Q)} points have no lid above them or no rim on both sides, first at x {Q[~ok][0, 0]:.1f} y {Q[~ok][0, 1]:.1f}")
+    return NS(Q=Q[ok], lid=N["lid"][ok], cup=N["cup"][ok], wlid=W["lid"][ok], wcup=W["cup"][ok], names=("inner lip", "middle", "outer lip") if groove else ("middle",), z=(zg, zr, zl), width=width, length=s[-1], left_out=Q[~ok], line=P, far=tuple(far.values()))
 
 
-def from_deck(d, cup=(1, 2, 3, 41), lid=(5, 42)):
+def from_deck(d, cup=(1, 2, 3, 41), lid=(5, 42), have=None):
+    """have: use only these nodes, those that a finished run has recorded."""
     if not any(p in d.parts for p in cup) or not any(p in d.parts for p in lid): raise ValueError("no cup or no lid in the deck")
     has = lambda ps: [p for p in ps if p in d.parts]; f = [deckmod.outer_faces(d, has(p)).tri for p in (cup, lid)]; live = np.zeros(len(d.X), bool); live[np.concatenate([d.t10[:, :4].ravel(), d.t4.ravel()]).astype(int)] = True
+    if have is not None: k = np.zeros(len(d.X), bool); k[have] = True; live &= k
     return find(d.X, *f, live)
 
 
@@ -105,7 +123,7 @@ if __name__ == "__main__":
     try: r = from_deck(d, o.cup, o.lid)
     except ValueError as e: sys.exit(f"nothing written: {e}")
     t = np.arange(0, o.end * 1e3 + 1e-9, .02).round(5); seg = np.linalg.norm(np.roll(r.Q, -1, 0) - r.Q, axis=1)
-    json.dump(dict(rule="opening of a point = mean z displacement of its 3 lid nodes - mean z displacement of its 3 cup nodes, mm; node ids are the deck's own", made_by="sealline.py", limit_mm=o.limit, x=r.Q[:, 0].round(2).tolist(), y=r.Q[:, 1].round(2).tolist(),
+    json.dump(dict(rule="opening at a point and lip k = sum over its lid nodes of weight_lid[point][k] x z displacement - the same for the cup, mm; node ids are the deck's own", made_by="sealline.py, 2026-12-27", places=r.names, weight_lid=r.wlid.round(6).tolist(), weight_cup=r.wcup.round(6).tolist(), limit_mm=o.limit, x=r.Q[:, 0].round(2).tolist(), y=r.Q[:, 1].round(2).tolist(),
                    length_mm=seg.round(2).tolist(), lid=d.nid[r.lid].tolist(), cup=d.nid[r.cup].tolist(), t_ms=t.tolist(), most_open_mm=[None] * len(t)), open(o.out, "w"))
     print(f"seal line {r.length:.0f} mm, {len(r.Q)} points, strip {r.width:.1f} mm wide at z {r.z[0]:.2f}, rim {r.z[1]:.2f}, lid {r.z[2]:.2f}; farthest node {max(r.far):.2f} mm away; {len(r.left_out)} points left out")
     if o.check: print(check(d, r, o.check))
