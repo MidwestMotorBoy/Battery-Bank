@@ -11,12 +11,12 @@ for i,r in enumerate(rows): ax.text(r[1]+.003,i,'± %.2f'%r[1],va='center',color
 ax.set_xlim(0,.22); ax.set_title('What moves the gap round the port, mm per side (95 % of parts fall inside)',loc='left',fontsize=12.5,fontweight='bold'); ax.spines[['top','right','left']].set_visible(False); ax.tick_params(axis='y',length=0); ax.grid(axis='x',color='#e6e6e6',lw=.8); ax.set_axisbelow(True)
 b=np.linspace(-.2,1.,121); m=(b[1:]+b[:-1])/2
 for k,nm,row in(('now','Current plan: own ring + 8 x 1.5 mm ring',1),('new','7 x 2 mm ring in the groove, own ring off',2)):
-    ax=fig.add_subplot(gs[row]); lo,mi,hi=G[k][1]; ax.axvspan(lo,hi,color='#ececec',lw=0); ax.axvline(mi,color=T,lw=1.6)
-    for sh,c,l in((0,'#257de0','As built'),(.25,'#f47230','After a knock left the ports 0.25 mm off')):
+    ax=fig.add_subplot(gs[row]); lo,mi,hi=G[k][1]; ax.axvspan(lo,hi,color='#efefef',lw=0); ax.axvline(mi,color=T,lw=1.6)
+    for sh,c,l in((0,'#257de0','As built'),(.25,'#f47230','Ports left 0.25 mm off by a knock')):
         d,left=mc(k,tu,sh); w=d.max((1,2,3)); h=np.histogram(w,b)[0]/len(w)*100; ax.fill_between(m,h,color=c,alpha=.16,lw=0); ax.plot(m,h,color=c,lw=2,label=l); ok=100*(left>0).all((1,2,3)).mean(); p=h.max(); q=m[h.argmax()]; ax.text(q-(.07 if sh==0 else -.07),p*.93,'%s %% seal'%('99.9' if 99.9<=ok<99.95 else 'over 99.9' if ok>=99.95 else '%.0f'%ok if ok<99 else '%.1f'%ok),ha='right' if sh==0 else 'left',color=T,fontsize=11)
     ax.text(mi+.008,5.1,'Ring lets go at %.2f mm\n(grey: thin to thick cord, %.2f to %.2f)'%(mi,lo,hi),color=T,va='top',fontsize=10.5)
     ax.set_ylim(0,5.4); ax.set_xlim(-.2,1.); ax.set_yticks([]); ax.spines[['top','right','left']].set_visible(False); ax.set_title(nm,loc='left',fontsize=12.5,fontweight='bold')
     ax.set_xlabel('Loosest spot round both ports: extra gap compared with the drawing, mm'); 
-    if row==1: ax.legend(frameon=False,loc='lower right',bbox_to_anchor=(1.,.28),labelcolor=T)
+    if row==1: ax.legend(frameon=False,loc='lower left',bbox_to_anchor=(-.55,.45),labelcolor=T,fontsize=10)
 fig.text(.02,.965,'Port seal: tolerance stack against what the ring can take',fontsize=16,fontweight='bold'); fig.text(.02,.938,'Simulated: 100,000 boxes, H3C with tuned settings, assumed print spreads. Nothing measured on real prints yet.',color=S)
 fig.savefig('../seal-test-box/port-seal-tolerance.png',dpi=150)
