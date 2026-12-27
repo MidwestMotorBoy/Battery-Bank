@@ -821,7 +821,7 @@ The narrow side's earlier 0.58 / 0.63 came from a run without all nodes and is r
 | Board strain, worst 1 % | 895 (854) | 1,427 (1,570) | 1,304 (1,363) | 1,575 (1,546) | 576 (535) |
 | Ceramics over 1,000 / 2,000 | 0 / 0 | 28 / 0 (32-34 / 0) | 4 / 0 (6 / 0) | 60 / 0 (50-52 / 0) | 0 / 0 |
 | Lid opening, inner / outer lip, mm | 0.69 / 0.47 (0.75 / 0.50) | 0.56 / 0.58 (0.56 / 0.57) | 0.49 / 0.22 (0.48 / 0.20) | 0.19 / 0.19 (0.18 / 0.17) | 0.18 / 0.17 (0.18 / 0.18) |
-| Furthest a port slides, mm | 0.49 (0.76) | 0.74 (0.93) | 0.65 (0.76) | 0.63 (0.60) | 0.12 (0.08) |
+| Furthest a port slides, mm | 0.49 (0.49) | 0.74 (0.93) | 0.65 (0.76) | 0.63 (0.60) | 0.12 (0.08) |
 | Ports off centre in the last 0.5 ms, mm | 0.24-0.41 | 0.33-0.49 | 0.02-0.16 | 0.27-0.41 | 0.04-0.12 |
 | Cover off the lid round the ring, most, mm | 0.04 | 0.16 | 0.10 | 0.13 | 0.08 |
 
@@ -830,6 +830,6 @@ No crack through into the pack and no two cells touch on any side. On the narrow
 **Where the ports come to rest.** The narrow side again for 8 ms, six screws with 100 N preload that can slip: ports 0.76 mm off at most, 0 to 0.11 mm at 3.5 to 5 ms, then a slow swing up to 0.33 mm, and 0.16 to 0.22 mm in the last 0.5 ms (5c4ebb7 after 3.5 ms: 0.04 to 0.17 on average, at most 0.24). No contact holds them off centre; only a few newtons are left on the board. The ring, which is not in the model, should push back with 11 to 20 N at 0.25 mm (hand formula, 50A). The 7 x 2 ring lets go at about 0.43 mm, so it may open for 1 to 2 ms during the hit and should seal again after it. Lid 0.55 / 0.58 mm. Here the rim crack does not go through (1.86 mm of wall left).
 
 Small spot to round off in the next version: the inner corner where the port cover's flange meets its frame (23.1, 0.1, 83.1) yields a little in three drops (at most 0.063 mm3 over 5 %).
-**Repeats (evening): three runs per side, all close to the first.** Better lip: corner 0.465, narrow side 0.565, board side 0.21, back 0.17, port end 0.17 mm. Narrow side: ports 0.735 to 0.751 mm, 24 to 28 ceramics over 1,000 (highest 1,295). The rim cracks through the groove's outer wall in 1 of 4 narrow-side runs, always at the same spot; the inner wall was whole in that run. Corner without the back screw: 0.735 / 0.483 mm against 0.690 / 0.466 with it, so the screw stays. A longer corner run with slipping screws: the ports end within about 0.2 mm.
+**Repeats (evening): three runs per side, all close to the first.** Better lip: corner 0.465, narrow side 0.565, board side 0.21, back 0.17, port end 0.17 mm. Narrow side: ports 0.735 to 0.751 mm, 24 to 28 ceramics over 1,000 (highest 1,295). The rim cracks through the groove's outer wall in 1 of 4 narrow-side runs, always at the same spot; the inner wall was whole in that run. Corner without the back screw: 0.735 / 0.483 mm against 0.690 / 0.466 with it, so the screw stays. A longer corner run with slipping screws: the ports end 0.06 to 0.12 mm off.
 
-For the next version: a thicker outer groove wall at the narrow ends, and a rounded corner in the port cover (above). Neither is drawn yet.
+For the next version: a thicker groove wall at the narrow ends (the corner drop leaves 0.41 of 1.14 mm at (12.1, 49.5, 77.1)), and a rounded corner in the port cover (above). Neither is drawn yet.
