@@ -222,6 +222,40 @@ def squeeze(n=150):
         print(f"smallest Gauss point volume {J:g} of its start: {len(w)} elements, w^2 dt^2 median {np.median(w):.2f}, 95 % {np.quantile(w, .95):.2f}, largest {w.max():.2f}, above 4: {(w > 4).sum()}"); check("share above 4", (w > 4).mean(), 0, .02)
 
 
+def flat(n=100):
+    """TETRA10 of TPU whose four corners lie nearly in one plane while its Gauss points keep their shape, as in the crushed bumper of a corner drop. The stiffness
+    for the time step must stay above the true one, but not go to infinity: it did, and single nodes got 1e5 times their mass."""
+    r = np.random.default_rng(1); E = solids.EDGES; X, U = [], []; a, b = .58541019662496845446, .13819660112501051518; Y = []; hs = (1., .5, .2, .1, .01, 1e-5)
+    for g in range(4):
+        l = np.full(4, b); l[g] = a; q = np.zeros((10, 4)); q[range(4), range(4)] = 4 * l - 1
+        for k, (i, j) in enumerate(E): q[4 + k, i] = 4 * l[j]; q[4 + k, j] = 4 * l[i]
+        Y.append(q[:, 1:] - q[:, :1])
+    det = lambda x: np.array([np.linalg.det(x.T @ q) for q in Y])
+    while len(X) < n:
+        x = r.normal(size=(4, 3)); D = np.linalg.det(x[1:] - x[0]); x = x if D > 0 else x[[0, 2, 1, 3]]; D = abs(D)
+        if D / np.linalg.norm(x[:, None] - x[None], axis=2).max() ** 3 > .15: x = x / D ** (1 / 3); X.append(np.r_[x, (x[E[:, 0]] + x[E[:, 1]]) / 2])
+    P = np.eye(10); P[4:, :4] = .5 * np.array([np.isin(range(4), e) for e in E]); P = np.kron(P, np.eye(3)); C = np.arange(10 * n).reshape(n, 10); k0 = None
+    import copy
+    for h in hs:
+        U = np.zeros((n, 10, 3))
+        for e, x in enumerate(X):
+            while h < 1:                                          # one corner sinks to the plane of the others, the mid nodes follow only in part
+                S = r.normal(size=(10, 3)) * .05; c = r.integers(4); o = [i for i in range(4) if i != c]; w = np.cross(x[o[1]] - x[o[0]], x[o[2]] - x[o[0]]); w /= np.linalg.norm(w); H = (x[c] - x[o[0]]) @ w; S *= abs(H); S[:4] = 0
+                S[c] = -(1 - h) * H * w; t = r.uniform(-.35, .1)
+                for i, q in enumerate(E): S[4 + i] -= (t if c in q else r.uniform(0, .6)) * (1 - h) * H * w
+                if (det(x + S) / det(x)).min() > .35: U[e] = S; break
+        d, st, sol, sim = one(2, True, n=(5, 5, 1)); d = copy.copy(sol.d); d.X = np.concatenate(X) + np.repeat(np.arange(n), 10)[:, None] * [5., 0, 0]; d.mats = {k: copy.copy(m) for k, m in d.mats.items()}
+        for m in d.mats.values(): m.A = 1e9; m.E = 40.; m.nu = .47
+        d.t10 = C.astype(d.t10.dtype); d.t10_part = np.full(n, d.t10_part[0]); d.t10_id = np.arange(1, n + 1); d.nid = np.arange(1, 10 * n + 1); d.grnod = {}; d.inivel = []; d.run = copy.copy(d.run); d.run.dtmin = 0; st, sol, aux, sim = setup(d)
+        s0 = sol.groups[0].s8.numpy().copy()
+        def force(x):
+            sol.groups[0].s8.assign(s0); st.u.assign((U + x).reshape(-1, 3)); st.v.assign(x.reshape(-1, 3)); st.f.zero_(); st.k.zero_(); sol.forces(st, 0., 1.); return st.f.numpy().reshape(n, 30).copy()
+        force(0 * U); kc = st.k.numpy()[C[:, 0]].copy(); K = np.zeros((n, 30, 30)); k0 = kc if k0 is None else k0
+        for j in range(30): x = np.zeros((n, 30)); x[:, j] = 1e-6; x = x.reshape(U.shape); K[:, :, j] = (force(-x) - force(x)) / 2e-6
+        w = np.array([2 * .9 ** 2 * np.linalg.eigvals(P.T @ K[e] @ P / (np.repeat([1.] * 4 + [solids.RM] * 6, 3) * kc[e])[:, None]).real.max() for e in range(n)])
+        print(f"corners' height {h:g} of its start: w^2 dt^2 median {np.median(w):.2f}, largest {w.max():.2f}; stiffness for the step at most {(kc / k0).max():.1f} times the start"); check("share above 4", (w > 4).mean(), 0, .02); check("stiffness stays finite: share above 20 times the start", (kc > 20 * k0).mean(), 0, .01)
+
+
 def path_on(st, sol, Fs):
     for A, B in zip(Fs[:-1], Fs[1:]):
         st.v.assign((st.X @ (B - A).T).astype(st.T.np)); st.u.assign((st.X @ (B - np.eye(3)).T).astype(st.T.np)); sol.forces(st, 0., 1.)
@@ -288,7 +322,7 @@ if __name__ == "__main__":
     if a[:1] == ["decks"]: os.makedirs(a[1], exist_ok=True); [write(a[1], k, **q) for k, q in BARS.items()]
     elif a[:1] == ["collect"]: collect(a[1])
     else:
-        for n in a or ["basic", "squeeze", "foam", "bars", "cantilever"]:
+        for n in a or ["basic", "squeeze", "flat", "foam", "bars", "cantilever"]:
             print("==", n)
             if n in BARS: bars(only=[n])
             else: globals()[n]()

@@ -38,6 +38,10 @@ Different from OpenCourant
   Its stiffness for the time step looks only at the four corners of a TETRA10. A mid node pushed into its element squeezes one Gauss point, the
   true stiffness rises with 1 / J^2 there and nothing notices: the step gets unstable (w^2 dt^2 far above 4, tests/test_solids.py squeeze) and a light
   node can be thrown away. So LAW2 elements also count what each Gauss point has beyond the corners. An element in good shape is not touched. squeeze=0 turns it off.
+  The other way round, the four corners of a bent TETRA10 can come to lie in one plane while its Gauss points are in good shape. The stiffness from the corners
+  then goes to infinity, and mass scaling gives the nodes up to 1e5 times their mass, for good: heavy points that plough through a soft part and end in a
+  breakdown (a crushed TPU bumper; OpenCourant does so too). So it counts at most THIN times what the Gauss points have (tests/test_solids.py flat), and an
+  element that /DT/BRICK/DEL removes counts no stiffness in its last step.
   With the average of Icpre 2 nothing resists when one Gauss point of a yielding TETRA10 shrinks while its neighbours grow: its force is
   pressure x average volume x gradient, and the gradient goes to infinity as the point's own volume goes to zero. Such an element gains energy from nothing
   and throws its nodes away; OpenCourant does so too (tests/test_apart.py). So a point whose volume is less than 1/2.7 or more than 2.7 times the average
@@ -83,6 +87,7 @@ _NODE = [[0, 4, 6, 7], [4, 1, 5, 8], [6, 5, 2, 9], [7, 8, 9, 3]]      # corner i
 NPAR = 32
 APART0, APART1 = 1.0, 1.5       # |ln(volume of a Gauss point / average around the corners)| from which the average counts less, and from which it no longer counts
 SQUEEZE = 400.0                                   # most a squeezed Gauss point may count in the stiffness for the time step, times the corners' value
+THIN = 1.5                                        # most a TETRA10 whose corners lie nearly in one plane counts in the stiffness for the time step, times what its Gauss points have
 CAP = 20000                                       # most elements per group that may go on at small strain
 # parameter row of a part, both laws: RHO ... GF; then LAW2 or LAW70; then damping
 RHO, QA2, QB, GF, G_, K_ = range(6)
@@ -442,7 +447,7 @@ def _make(node, real):
                 if o_ > 0: gr = G @ inv(fF[5 * o_ - 1])
                 elif SHORT: gr = inv(X0 + wp.matrix_from_cols(U[1], U[2], U[3]))
                 else: gr = G @ inv(I + wp.matrix_from_cols(U[1], U[2], U[3]) @ G)
-            dd, big = shape_rate(gr, m[GF]); far_ = R(1.1) * wp.ddot(gr, gr)
+            dd, big = shape_rate(gr, m[GF]); far_ = R(1.1) * wp.ddot(gr, gr); gp = R(0.0); thin = wp.bool(LAW == 2 and cond == 1 and wantk == 1 and sq > R(0.0) and wp.ddot(gr, gr) > R(2.0) * wp.ddot(G, G))
             for j in range(4):
                 g = j
                 if FAIL == 1: g = (4 - j) % 4                  # points 1, 4, 3, 2: the starter swaps corners 2 and 4 (hm_read_solid.F). The points after one that fails feel OFF at once
@@ -460,6 +465,7 @@ def _make(node, real):
                 s, de, rc = point(4 * e + g, r, m, ti[0], ti[1], tx, ty, s8, e6, h3, c5, vh, fs, e, g, d, w, et, dJ, V1, dt)
                 ene += de; rc = rc * vr; sk += rc; top = wp.max(top, rc)
                 if LAW == 2 and cond == 1 and wantk == 1 and sq > R(0.0) and wp.ddot(B, B) > far_: dg, bg = shape_rate(B, m[GF]); ex += rc * (wp.min(dg, sq * dd) - dd)
+                if thin: dg, bg = shape_rate(B, m[GF]); gp += rc * dg
                 P = (mat33(s[0], s[3], s[5], s[3], s[1], s[4], s[5], s[4], s[2]) @ wp.transpose(B)) * (V1 * (R(1.0) + dJ))
                 t1 = vec3(P[0, 0], P[1, 0], P[2, 0]); t2 = vec3(P[0, 1], P[1, 1], P[2, 1]); t3 = vec3(P[0, 2], P[1, 2], P[2, 2]); tt = -(t1 + t2 + t3)
                 ts[0] += tt; ts[1] += t1; ts[2] += t2; ts[3] += t3
@@ -474,7 +480,9 @@ def _make(node, real):
             if LAW == 2 and o_ > 0:
                 for g in range(5): fF[5 * o_ - 5 + g] = (I + wp.skew(wm)) @ fF[5 * o_ - 5 + g]
             if wantk == 1:
-                gone = wp.bool(m[RHO] * V0 < del2 * top * dd)  # /DT/BRICK/DEL: no more force, but its stiffness still counts in this step (mqviscb.F)
+                gone = wp.bool(m[RHO] * V0 < del2 * top * dd)  # /DT/BRICK/DEL: no more force
+                if gone and sq > R(0.0): of[e] = -1; wp.atomic_add(fc, 1, 1); return      # OpenCourant still counts its stiffness in this step (mqviscb.F), which has no upper end
+                if thin: dd = wp.min(dd, R(THIN) * gp / wp.max(sk, R(1e-30)))      # its corners in one plane, its points in good shape: only the points resist
                 if cond == 1:
                     kc = R(0.5) * wp.max(sk * dd, R(1.0 / 1.05) * (sk * dd + ex))       # 1.05: an element in its start shape has that much in hand
                     for i in range(4): kn[n[i]] += N(kc)
@@ -526,8 +534,8 @@ def _make(node, real):
                 dd, big = shape_rate(gr, m[GF]); x = R(0.5) * sk * big
                 gone = wp.bool(m[RHO] * Ve[e] < del2 * sk * big)
                 if safe == 1: x = R(0.5) * sk * dd
+                if gone: of[e] = -1; wp.atomic_add(fc, 1, 1); return           # before its stiffness counts, see TETRA10
                 for i in range(4): kn[n[i]] += N(x)
-                if gone: of[e] = -1; wp.atomic_add(fc, 1, 1); return
             if FAIL == 1:
                 if fs[e][0] == R(0.0): of[e] = -1; wp.atomic_add(fc, 1, 1)      # its last forces still count
             f[n[0]] += far(t1 + t2 + t3); f[n[1]] -= far(t1); f[n[2]] -= far(t2); f[n[3]] -= far(t3)

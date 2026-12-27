@@ -95,6 +95,7 @@ the speed of OpenCourant to 0 to 21 mm/s (0 to 13 mm/s without this rule) out of
 The same rule holds for TETRA4 with averaged volume (Itetra4 = 3), see `tests/test_nodal.py`: eight bars of TETRA4 alone and of both types mixed, with damping, rate and breaking,
 follow OpenCourant to 0.15 % or better and lose the same number of elements (25 and 37).
 
-**Still open: soft elements crushed flat.** One corner drop of about 30 full drops broke off at 1.40 ms because a corner of the TPU bumper (LAW2, no volume averaging) was crushed until
-its elements turned inside out. `drop.py` names such a run and leaves it out; run it again. With a hard blade through a TPU plate, 0 of 16 models
-run away; with the blade 4 to 12 times as heavy, 2 of 32 do, and OpenCourant runs away in the same two. Letting elements go to small strain earlier, at 2, 5 or 10 % of their volume, doesn't stop it.
+**Soft elements crushed flat.** A bent TETRA10 can have its four corners in one plane while its Gauss points are in good shape. The stiffness for the time step comes from the
+corners alone, so it goes to infinity there, and mass scaling makes single nodes up to 100,000 times heavier for good. In a corner drop such points in the TPU bumper ran away at
+1.38 ms, twice. Now that stiffness is limited to 1.5 times what the Gauss points have (`THIN` in `solids.py`, `tests/test_solids.py flat`), and an element that /DT/BRICK/DEL removes no
+longer counts in its last step. With a hard blade through a TPU plate, 4 to 12 times as heavy as usual, 2 of 32 models ran away before, in OpenCourant too.
