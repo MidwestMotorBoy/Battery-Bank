@@ -766,8 +766,14 @@ class Solids(core.Part):
         d = s.d; mid, ends = s.mid, s.ends
         def on(g, own=()): q = np.zeros(st.nn, bool); q[d.grnod[g]] = True; q[list(own)] = True; return q
         k = (st.m_np[mid] == 0) | st.fixed_np[mid]; code = np.zeros(st.nn, np.int64)    # code: kinds of kinematic condition of a node (IKINE)
-        for bit, q in [(1, on(b.gr)) for b in d.bcs] + [(8, on(b.gr, [b.master])) for b in d.rbody] + [(2048, on(b.gr, [b.master])) for b in d.rbe2]:
-            k |= q[mid] | q[ends].all(1); code[q] |= bit
+        for b in d.bcs: q = on(b.gr); k |= q[mid] | q[ends].all(1); code[q] |= 1
+        g = [(8, b) for b in d.rbody] + [(2048, b) for b in d.rbe2]                     # hundreds of small groups on a real deck: all at once, as a table node x group
+        if g:
+            from scipy.sparse import csr_matrix
+            n = [np.unique(np.append(d.grnod[b.gr], b.master)) for _, b in g]; j = np.repeat(np.arange(len(g)), [len(x) for x in n]); n = np.concatenate(n)
+            for bit in (8, 2048): code[n[np.array([x for x, _ in g])[j] == bit]] |= bit
+            q = np.zeros(st.nn, bool); q[n] = True; k |= q[mid]; e = np.flatnonzero(q[ends].all(1))
+            M = csr_matrix((np.ones(len(n), np.int32), (n, j)), (st.nn, len(g))); k[e] |= np.asarray(M[ends[e, 0]].multiply(M[ends[e, 1]]).sum(1)).ravel() > 0        # both ends in the same group
         code[(st.m_np == 0) & (code & 2056 == 0)] |= 2                                  # slaves of kinematic ties
         for w in d.rwall:
             h = (d.X - w.p) @ w.n; q = (h >= 0) & (h <= w.dist) if w.dist else np.zeros(st.nn, bool)

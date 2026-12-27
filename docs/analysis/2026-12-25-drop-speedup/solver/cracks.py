@@ -2,11 +2,11 @@
 
     python cracks.py DECK_0000.rad RUN.npz [--end 2.5] [--oc OPENCOURANT_FOLDER_or_npz] [--least 0.02]
 
-Broken elements that share a node are one crack. Through the middle of each of its elements a line is laid straight through the wall, square to the nearest outside face.
+Broken elements that share a node are one crack. Through the middle and near the four corners of each of its elements a line is laid straight through the wall, square to the nearest outside face.
 The part of the line inside broken elements is broken, the rest is left, and the crack's figure is the line with the least left. A crack is
   through     on some line less than THROUGH mm are left, on a wall thicker than CHIP
   from both   it reaches the outside on two faces that look apart, but no line is broken all the way: a slanting crack, or a rib whose edge is chipped. Look at it.
-  a chip      all of a wall thinner than CHIP
+  a chip      all of a wall thinner than CHIP: a lip, a groove's edge. The cup's walls are 1.3 mm and more
 Only as good as the mesh: one element is the smallest crack there is. A wall counts as solid until its elements are gone, however close they are to breaking.
 With --oc the broken elements of both programs are compared one by one."""
 import argparse, sys
@@ -18,7 +18,7 @@ from scipy.spatial import cKDTree
 import deck as deckmod
 
 GROUPS = {"cup": (1, 2, 3, 41), "lid": (5, 42), "port cover": (6, 43), "holders": (31, 32), "snap keys": (34,)}
-THROUGH, CHIP, REACH, SQUARE = 0.05, 0.3, 8.0, 0.7            # mm; REACH: thickest wall looked at; SQUARE: cosine between the line and the faces it goes through
+THROUGH, CHIP, REACH, SQUARE, TIP = 0.05, 0.7, 8.0, 0.7, 0.9            # mm; REACH: thickest wall looked at; SQUARE: cosine between the line and the faces it goes through; TIP: how near the corners
 
 
 def hits(p, n, T):
@@ -37,8 +37,8 @@ def cracks(d, gone, group):
     P = X[C]; cen = P.mean(1); vol = abs(np.einsum("ij,ij->i", np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), P[:, 3] - P[:, 0])) / 6; fac = np.concatenate([P[:, k] for k in ([0, 1, 2], [0, 1, 3], [1, 2, 3], [0, 2, 3])]); out = []
     for k in np.unique(l):
         e = np.flatnonzero(l == k); best = None; open_ = np.flatnonzero(np.isin(F.telem, g[e]))
-        for i in e:
-            p = cen[i]; near = np.array(tree.query_ball_point(p, REACH + size)); w = near[np.argsort(np.linalg.norm(mid[near] - p, axis=1))[:12]]
+        for i, p in [(i, cen[i] + TIP * (q - cen[i])) for i in e for q in (cen[i], *P[i])]:
+            near = np.array(tree.query_ball_point(p, REACH + size)); w = near[np.argsort(np.linalg.norm(mid[near] - p, axis=1))[:12]]
             dirs = N[w[np.unique((N[w] @ N[w].T > .95).argmax(1))]]                       # the few different directions of the nearest faces
             for n in dirs:
                 s, j = hits(p, n, T[near]); c = N[near[j]] @ n; up, dn = s > 1e-9, s < -1e-9

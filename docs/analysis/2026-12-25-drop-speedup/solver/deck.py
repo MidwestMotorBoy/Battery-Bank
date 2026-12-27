@@ -233,7 +233,9 @@ MIDS = {(0, 1): 4, (1, 2): 5, (0, 2): 6, (0, 3): 7, (1, 3): 8, (2, 3): 9}     # 
 def outer_faces(d, parts):
     """Outside of a set of parts. Solids: corner triangles used once within the set, outward, with their mid nodes
     (-1 for TETRA4). Shells: their quads as given. Returns tri (n,3), mid (n,3) for edges 01 12 20, tpart, telem; quad (m,4), qpart, qelem.
-    telem indexes d.t10, or len(d.t10) + index into d.t4; qelem indexes d.sh4."""
+    telem indexes d.t10, or len(d.t10) + index into d.t4; qelem indexes d.sh4. Each set of parts is worked out once per deck; the arrays are read-only."""
+    memo = d.__dict__.setdefault("_faces", {}); name = tuple(sorted({int(p) for p in np.atleast_1d(parts)})); src = d.t10, d.t4, d.sh4
+    if name in memo and all(a is b for a, b in zip(memo[name][0], src)): return NS(**vars(memo[name][1]))                     # a deck whose elements were replaced is worked out anew
     T, M, P, E = [], [], [], []
     for c, q, o in ((d.t10, d.t10_part, 0), (d.t4, d.t4_part, len(d.t10))):
         s = np.flatnonzero(np.isin(q, parts))
@@ -247,7 +249,9 @@ def outer_faces(d, parts):
     key = (srt[:, 0] << 42) | (srt[:, 1] << 21) | srt[:, 2]
     _, first, cnt = np.unique(key, return_index=True, return_counts=True); k = np.sort(first[cnt == 1])
     s = np.flatnonzero(np.isin(d.sh4_part, parts))
-    return NS(tri=T[k], mid=M[k], tpart=P[k], telem=E[k], quad=d.sh4[s], qpart=d.sh4_part[s], qelem=s)
+    r = NS(tri=T[k], mid=M[k], tpart=P[k], telem=E[k], quad=d.sh4[s], qpart=d.sh4_part[s], qelem=s)
+    for a in vars(r).values(): a.setflags(write=False)
+    memo[name] = src, r; return NS(**vars(r))
 
 
 if __name__ == "__main__":
