@@ -96,6 +96,6 @@ The same rule holds for TETRA4 with averaged volume (Itetra4 = 3), see `tests/te
 follow OpenCourant to 0.15 % or better and lose the same number of elements (25 and 37).
 
 **Soft elements crushed flat.** A bent TETRA10 can have its four corners in one plane while its Gauss points are in good shape. The stiffness for the time step comes from the
-corners alone, so it goes to infinity there, and mass scaling makes single nodes up to 100,000 times heavier for good. In a corner drop such points in the TPU bumper ran away at
-1.38 ms, twice. Now that stiffness is limited to 1.5 times what the Gauss points have (`THIN` in `solids.py`, `tests/test_solids.py flat`), and an element that /DT/BRICK/DEL removes no
+corners alone, so it goes to infinity there, and mass scaling makes single nodes heavier for good: in one corner drop one node got 355 g, almost the weight of the whole pack.
+It broke off at 1.38 ms, twice, with the TPU bumper running away. The same file now runs on past it, and no node near that spot gets more than 2.5 times its weight. Now that stiffness is limited to 1.5 times what the Gauss points have (`THIN` in `solids.py`, `tests/test_solids.py flat`), and an element that /DT/BRICK/DEL removes no
 longer counts in its last step. With a hard blade through a TPU plate, 4 to 12 times as heavy as usual, 2 of 32 models ran away before, in OpenCourant too.
