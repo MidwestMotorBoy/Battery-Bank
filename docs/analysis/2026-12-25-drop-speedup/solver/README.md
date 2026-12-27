@@ -49,6 +49,7 @@ Needs `pip install warp-lang numpy scipy`. The first start compiles the kernels 
 | `deck.py`, `core.py`, `run.py` | deck reader, state and time loop, the program |
 | `drop.py`, `frames.py`, `stop.py`, `replay.py` | several runs with scatter; OpenCourant's result files; when a drop is over; data for the replay page |
 | `sealline.py`, `screws.py` | the seal line of any lid; lid screws with preload that can slide |
+| `check.py`, `cracks.py` | looks at a deck before a drop; how much wall is left at every crack |
 | `solids.py`, `shells.py`, `links.py`, `loads.py`, `contact.py` | the physics; each docstring lists what is copied from OpenCourant and what is simplified |
 | `erosion.py` | what happens around removed elements: contact faces that vanish (Idel), ties that let go (Idel2), list of what is gone |
 | `report.py` | same figures from both solvers, and the comparison table |
@@ -81,6 +82,16 @@ Every run also records how far the USB-C ports slide against the lid.
     python report.py DECK_0000.rad OPENCOURANT_FOLDER run1.npz run2.npz run3.npz [--end 3.1] [--save REF.npz]
 
 All runs are cut at the same time, the shortest one's end or `--end` in ms. One table per run, then the range of ours beside OpenCourant.
+
+## Before a drop: check.py
+
+`drop.py` first looks at the deck and does not start when it finds a mistake that has cost whole runs before: a half-written file, names that don't fit together, no end time or floor, a thin strip on the board's edge without `Gap_max`, a body that nothing holds or touches.
+`python check.py DECK_0000.rad` does it alone in seconds; `--unchecked` skips it.
+
+## Cracks: how much wall is left
+
+Broken elements that share a node count as one crack. Through each of them goes a line square to the nearest outside face, and the crack's figure is the line with the least unbroken wall. Every table names it for cup, lid, port cover, holders and snap keys, with the broken volume and the cracks that go right through.
+`python cracks.py DECK_0000.rad RUN.npz --oc FOLDER` lists every crack with its place and compares the broken elements of both programs one by one. One element is the smallest crack the mesh can show.
 
 ## Lid screws that can slide
     python screws.py DECK_0000.rad NEW_FOLDER [--preload 100] [--mu 0.2] [--play 0.45]

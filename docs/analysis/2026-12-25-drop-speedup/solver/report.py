@@ -145,6 +145,19 @@ def principal(e):
     m, r = (e[..., 0] + e[..., 1]) / 2, np.hypot((e[..., 0] - e[..., 1]) / 2, e[..., 2]); return abs(m) + r
 
 
+def oc_removed(folder, root):
+    """Broken elements of an OpenCourant run: (numbers, times in s). A screen log in the folder (*.log, *.txt) gives the times, <root>_0001.out alone only up to its last printed cycle before. None without that file."""
+    out = os.path.join(folder, root + "_0001.out"); E = {}; now = 0.0
+    if not os.path.exists(out): return None
+    for l in open(out, errors="replace"):
+        if (m := re.match(r"\s*(?:-- )?DELETE SOLID ELEMENTS?(?: NUMBER)?\s+(\d+)", l)): E.setdefault(int(m[1]), now)
+        elif (m := re.match(r"\s+\d+\s+(\d\.\d+(?:E[+-]\d+)?)\s+\d\.\d+E[+-]\d+\s+[A-Z]", l)): now = float(m[1])
+    for f in glob.glob(os.path.join(folder, "*.log")) + glob.glob(os.path.join(folder, "*.txt")) if E else []:
+        for i, t in re.findall(r"DELETE SOLID ELEMENT NUMBER\s+(\d+)\s+AT TIME :\s*(\S+)", open(f, errors="replace").read()):
+            if int(i) in E: E[int(i)] = float(t)
+    k = sorted(E, key=E.get); return np.array(k, int), np.array([E[i] for i in k], float)
+
+
 def oc_history(d, folder, root=None, watch=None, board=71, frames=True):
     """History dict of one OpenCourant run. d = deck.read(...). `watch`: 0-based node list, default watch_nodes(d)."""
     f = sorted(glob.glob(os.path.join(folder, (root or "*") + "T01")))
@@ -159,6 +172,8 @@ def oc_history(d, folder, root=None, watch=None, board=71, frames=True):
         elif q.type == 6: h["spring_ids"] = np.array(q.ids); h["spring_f"] = q.data[:, :, :3]
         elif q.type == 0 and q.names and len(q.vars) >= 3: h["th_node_ids"] = np.array(q.ids); h["th_node_u"] = q.data[:, :, :3]
     if "floor_p" not in h: raise ValueError("no /TH/RWALL in the run")
+    q = oc_removed(folder, root)
+    if q: h["gone_element"], h["gone_time"] = q
     A = sorted((x for x in glob.glob(os.path.join(folder, root + "A*")) if re.search(r"A\d+$", x)), key=lambda x: int(re.search(r"A(\d+)$", x).group(1))) if frames else []
     if A:
         watch = watch_nodes(d) if watch is None else np.asarray(watch); T, U, S, Q = [], [], [], []; mp = None; gap = CellGap(d)
@@ -211,7 +226,7 @@ def save_history(path, h, every=1, bits={"board_eps": 11, "watch_u": 13}):
     nt = len(h["t"]); keep = np.unique(np.r_[np.arange(0, nt, every), nt - 1])
     for k, a in h.items():
         a = np.asarray(a)
-        if a.ndim and len(a) == nt and k + "@t" not in h: a = a[keep]
+        if a.ndim and len(a) == nt and k + "@t" not in h and k[:5] != "gone_": a = a[keep]
         if a.dtype.kind == "f" and a.ndim and k not in ("t",) and not k.endswith("@t"):
             cut = 23 - bits.get(k, 16); a = ((a.astype(np.float32).view(np.uint32) + (1 << (cut - 1))) >> cut << cut).view(np.float32)
         out[k] = a.reshape(len(a), -1) if a.ndim > 2 else a
@@ -426,6 +441,9 @@ def figures(h, d, caps=None, points=None, cells=CELLS, board=71, pairs=None, fc=
     if pairs is not None and "watch_u" in h:
         cl = None if seal else "lid opening"; T = times(h, "watch_u"); o = lid_opening(h["watch_u"], d.X, h["watch"], pairs); V["lid opening, most"] = (float(o.max()), "mm", cl); V["lid opening, worst 1 %"] = (float(np.percentile(o, 99, axis=1).max()), "mm", cl)
         C["lid opening, most"] = (T, o.max(1))
+    if "gone_element" in h:
+        import cracks
+        for nm, w, v, x in cracks.figures(d, h): V[f"{nm}, broken elements"] = (v, "mm3", None); V.update({f"{nm}, least wall left at a crack": (w, "mm", None)} if w is not None else {}); V.update({f"{nm}, cracks right through": (x, "", None)} if x else {})
     if "cell_gap" in h: q = h["cell_gap"].min(1); V["cell gap, least"] = (float(q.min()), "mm", None); C["cell gap, least"] = (times(h, "cell_gap"), q)
     w = np.einsum("tpk,p,k->t", h["part_v"], m, n) / m.sum(); V["end speed"] = (float(w[-1]) / 1e3, "m/s", None); C["mean speed"] = (t, w / 1e3)
     V["added mass"] = (float(h["added"][-1]) * 100, "%", None); V["end time"] = (float(t[-1]) * 1e3, "ms", None)
@@ -531,8 +549,9 @@ def port_slide(h, d):
 
 def cut(h, end):
     """The history up to `end` seconds, so that two runs are compared over the same time."""
-    t = h["t"]; out = {}
+    t = h["t"]; out = {}; gone = ("gone_element", "gone_part", "gone_time", "gone_element_mass")                 # one entry per broken element, not per record
     for k, a in h.items():
+        if k in gone or k == "gone_ids": out[k] = np.asarray(a)[np.asarray(h["gone_time"]) <= end + 1e-9] if k in gone else a; continue
         a = np.asarray(a); T = h[k + "@t"] if k + "@t" in h else a if k.endswith("@t") else t
         out[k] = a[T <= end + 1e-9] if a.ndim and len(a) == len(T) and k not in ("part_ids", "part_m", "contact_ids", "spring_ids", "watch", "th_node_ids", "cell_pairs") else a
     return out

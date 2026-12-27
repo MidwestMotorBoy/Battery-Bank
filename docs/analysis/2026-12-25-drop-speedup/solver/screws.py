@@ -33,8 +33,8 @@ def slide(text, d, N=100., mu=.2, play=.45, lock=1e-4, only=None):
         if len(S) != 1: raise ValueError(f"spring property {p} is used by {len(S)} springs, not one")
         if any(q.fct1 or q.H for q in P.dof): raise ValueError(f"spring property {p} already has functions")
         K = np.array([q.K for q in P.dof[:3]]); ax = int(K.argmax()); side = [k for k in range(3) if k != ax]; a, b = S[0].n
-        body = {r.master: r.nodes if hasattr(r, "nodes") else d.grnod[r.gr] for r in d.rbody}
-        if a not in body or b not in body: raise ValueError(f"spring {S[0].id}: its ends are not the main nodes of two rigid bodies")
+        body = {int(m): q for r in d.rbody for q in [r.nodes if hasattr(r, "nodes") else d.grnod[r.gr]] for m in (r.master, *q)}          # an end may be the main node or any other node of its body
+        if a not in body or b not in body: raise ValueError(f"spring {S[0].id}: its ends do not belong to two rigid bodies")
         h = d.X[body[b]][:, ax].mean() - d.X[body[a]][:, ax].mean()                          # where the thread is, seen from the washer
         if abs(h) < .5: raise ValueError(f"spring {S[0].id}: washer and thread are level along axis {'xyz'[ax]}")
         s, k, ks, F = np.sign(h), K[ax], K[side].max(), mu * N; fa, fs, ft, fg = range(fid + 1, fid + 5); fid += 4; name = f"lid screw {p}: "           # the thread lies on side s of the washer: movement that way pulls on it
@@ -55,7 +55,7 @@ def slide(text, d, N=100., mu=.2, play=.45, lock=1e-4, only=None):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a = p.add_argument
     a("deck"); a("out"); a("--preload", type=float, default=100., help="N"); a("--mu", type=float, default=.2); a("--play", type=float, default=.45, help="mm, radius of the hole minus that of the screw"); a("--lock", type=float, default=1e-4, help="s"); a("--only", help="property ids")
-    o = p.parse_args(); op = lambda f, m: gzip.open(f, m) if f.endswith(".gz") else open(f, m); new = os.path.join(o.out, os.path.basename(o.deck)); os.makedirs(o.out, exist_ok=True)
+    o = p.parse_args(); op = lambda f, m: (gzip.open if f.endswith(".gz") else open)(f, m, newline="\n" if "w" in m else None); new = os.path.join(o.out, os.path.basename(o.deck)); os.makedirs(o.out, exist_ok=True)
     if os.path.exists(new): raise SystemExit(f"{new} is already there")
     t, said = slide(op(o.deck, "rt").read(), deckmod.read(o.deck), o.preload, o.mu, o.play, o.lock, [int(x) for x in o.only.split(",")] if o.only else None)
     with op(new, "wt") as f: f.write(t)

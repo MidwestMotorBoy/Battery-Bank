@@ -34,7 +34,7 @@ def key(o):
     """Same key: the runs belong together (deck, solver files and every setting that changes the result)."""
     h = hashlib.sha1()
     for f in [o.deck, o.deck.replace("_0000.rad", "_0001.rad"), *sorted(glob.glob(os.path.join(HERE, "*.py")))]:
-        if os.path.basename(f) not in ("drop.py", "report.py", "frames.py", "spy.py", "trace.py", "replay.py") and os.path.exists(f): h.update(open(f, "rb").read())
+        if os.path.basename(f) not in ("drop.py", "report.py", "frames.py", "spy.py", "trace.py", "replay.py", "cracks.py", "check.py", "screws.py") and os.path.exists(f): h.update(open(f, "rb").read())
     h.update(json.dumps([o.noise, o.real, o.tend, o.early_stop, o.margin, o.cfl, o.elements, o.ahead]).encode()); return h.hexdigest()[:12]
 
 
@@ -135,7 +135,7 @@ def text(o, R, good, F, J, C):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a = p.add_argument
     a("deck"); a("out"); a("--runs", type=int, default=3); a("--noise", type=float, default=1e-9, help="mm"); a("--no-frames", dest="frames", action="store_false"); a("--every", type=float, help="seconds between frames, default /ANIM/DT of the deck")
-    a("--early-stop", type=float, nargs="?", const=0.6e-3, metavar="HOLD", help="see stop.py; off by default"); a("--seal", help="json with the seal line's nodes, default: found in the deck (sealline.py)"); a("--lid", type=float, default=LID, help="mm the lid may open")
+    a("--unchecked", action="store_true", help="start even if check.py says STOP"); a("--early-stop", type=float, nargs="?", const=0.6e-3, metavar="HOLD", help="see stop.py; off by default"); a("--seal", help="json with the seal line's nodes, default: found in the deck (sealline.py)"); a("--lid", type=float, default=LID, help="mm the lid may open")
     a("--device"); a("--real", type=int, default=64); a("--elements", type=int, choices=(32, 64)); a("--ahead", type=int); a("--tend", type=float); a("--cfl", type=float); a("--margin", type=float, default=0.12); a("--wall", type=float, help="longest time for one run, s")
     o = p.parse_args(); os.makedirs(o.out, exist_ok=True); o.deck = os.path.abspath(o.deck); o.out = os.path.abspath(o.out); ky = key(o)
     old = [json.load(open(f)) for f in glob.glob(os.path.join(o.out, "runs", "run*.json"))]
@@ -144,6 +144,10 @@ def main():
     os.makedirs(os.path.join(o.out, "runs"), exist_ok=True)
     for f in (o.deck, o.deck.replace("_0000.rad", "_0001.rad")):
         if os.path.exists(f) and not os.path.exists(os.path.join(o.out, os.path.basename(f))): shutil.copy(f, o.out)
+    if not o.unchecked:
+        import check
+        L = check.check(o.deck)[0]; print("the deck:\n" + "\n".join(f"  {w:4s} {t}" for w, t in L), flush=True)
+        if any(w == "STOP" for w, _ in L): print("not started (check.py). --unchecked starts anyway"); return 2
     R = []
     for k in range(1, o.runs + 1):
         R.append(go(o, k, o.out, ky)); good = [r for r in R if r["ended"] in FINISHED]
