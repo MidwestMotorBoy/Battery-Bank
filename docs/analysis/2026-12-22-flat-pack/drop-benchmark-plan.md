@@ -775,3 +775,9 @@ These replace the older narrow-side and corner figures of today's pack (2,548 mi
 | Port end | 2 | 0.11 to 0.16 mm | 539 to 543 | 0 / 0 | no crack through |
 
 The rim's lips follow about 0.65 mm. Not in the model: screw preload, play in the lid's screw holes, O-rings.
+
+**5c4ebb7, corner in OpenCourant (usable to 3.10 of 3.5 ms, pack turned round at 2.17 ms):** agrees with the GPU. Lid 0.61 mm at 2.1 ms (GPU 0.60 to 0.61), least wall under the rim 2.15 mm (2.11), ports 0.52 mm (0.51), cells 644 / 984 / 842 / 912 g, board 865 g (782 to 834), worst 1 % 935 microstrain (841 to 894), no ceramic over 1,000 (highest 894). Under the rim it only chips, 0.25 mm deep. To watch: 30 mm3 of the lid's edge at the struck corner past 5 % strain (dent), and 0.8 mm3 torn on an inner rib near the cup's floor by cells 3 and 4 (coarse mesh, may not be real). The run ended because loose points from a chip at a front screw ear (26.3, 39.5, 76.2) flew through the pack.
+
+**81d8d13 with the corrected edge (GPU):** narrow side lid 0.63 mm, corner lid 0.64 mm (0.57 with the faulty edge), under the rim 0.68 of 1.40 mm left.
+
+So both hardest drops of 5c4ebb7 are confirmed in both programs.
