@@ -83,6 +83,11 @@ Every run also records how far the USB-C ports slide against the lid.
 
 All runs are cut at the same time, the shortest one's end or `--end` in ms. One table per run, then the range of ours beside OpenCourant.
 
+## Fault fixed on 2026-12-27: missing contact faces in big decks
+
+Up to commit ed7196e `outer_faces` mixed up faces in decks with more than 2,097,152 nodes. The flat packs have 3 million: 2,814 of 415,346 outer faces were missing from their contacts, 3 to 5 % of each cell, about 1 % of holders, snap keys and USB sockets, none of cup, lid and cover.
+Every flat pack figure of this solver from before is to be repeated; OpenCourant's are not affected, nor are smaller decks. `tests/test_faces.py` counts the faces exactly at such numbers.
+
 ## Before a drop: check.py
 
 `drop.py` first looks at the deck and does not start when it finds a mistake that has cost whole runs before: a half-written file, names that don't fit together, no end time or floor, a thin strip on the board's edge without `Gap_max`, a body that nothing holds or touches.

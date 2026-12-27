@@ -241,7 +241,10 @@ def outer_faces(d, parts):
             T.append(c[s][:, f]); P.append(q[s]); E.append(s + o)
             M.append(np.stack([c[s][:, MIDS[tuple(sorted((f[i], f[(i + 1) % 3])))]] for i in range(3)], 1) if c.shape[1] == 10 else np.full((len(s), 3), -1, np.int32))
     T, M, P, E = map(np.concatenate, (T, M, P, E))
-    srt = np.sort(T, 1).astype(np.int64); key = (srt[:, 0] << 42) | (srt[:, 1] << 21) | srt[:, 2]
+    srt = np.sort(T, 1).astype(np.int64)
+    if len(srt) and srt.max() >= 1 << 21: used = np.zeros(srt.max() + 1, bool); used[srt.ravel()] = True; srt = (np.cumsum(used) - 1)[srt]          # 21 bits a node: big decks count only the corner nodes of this set
+    if len(srt) and srt.max() >= 1 << 21: raise ValueError(f"{srt.max() + 1} corner nodes in one surface, more than outer_faces can tell apart")
+    key = (srt[:, 0] << 42) | (srt[:, 1] << 21) | srt[:, 2]
     _, first, cnt = np.unique(key, return_index=True, return_counts=True); k = np.sort(first[cnt == 1])
     s = np.flatnonzero(np.isin(d.sh4_part, parts))
     return NS(tri=T[k], mid=M[k], tpart=P[k], telem=E[k], quad=d.sh4[s], qpart=d.sh4_part[s], qelem=s)
