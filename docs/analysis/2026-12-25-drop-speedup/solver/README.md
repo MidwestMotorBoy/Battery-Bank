@@ -12,6 +12,7 @@ Compared with OpenCourant on full flat pack drops, limits 3 % for floor force an
 | Narrow side, with breaking | 5c4ebb7, corrected edge, to 1.78 ms | 2 | every g within 0.2 %, strain +1.0 to +1.6 %, lid 0.603 mm in both, 31 of 36 broken elements the same |
 | Corner, with breaking | 81d8d13, to 3.0 ms | 3 | board g +2.7 %, strain -4.0 %, lid 0.567 mm in both, rim split 0.92 to 1.08 mm3 (OpenCourant 1.08) |
 | Corner, with breaking | aa37c39, 3.5 ms | 1 | same rim split, 229 of 243 elements; 12.7 min instead of 187 |
+| Corner, with breaking | 5c4ebb7, corrected edge, to 3.10 ms | 3 | lid 0.599 to 0.607 mm (OpenCourant 0.614), cell g within 4 %, about 9 of 10 broken elements under the rim the same; **board g 4 to 9 % and board strain 5 to 10 % low, outside the limits** |
 | Port end, nothing breaks | 2aacb42 | 3 | every g, force and strain peak within 0.1 %, lid within 0.001 mm |
 
 All other decks here held the board's edge strip or its plain edge without `Gap_max`, so board strain, board g and rib chips match but are not true: see `../decks/README.md`.
