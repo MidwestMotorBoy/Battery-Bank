@@ -809,3 +809,25 @@ Limit used: 0.65 mm for a new lip, 0.50 mm for an aged one (estimate). With new 
 | Narrow side | 0.56 / 0.57 | 0.54 / 0.57 | 0.52 / 0.54 |
 
 The narrow side's earlier 0.58 / 0.63 came from a run without all nodes and is replaced. Aged lips there are both past 0.50 mm for 0.58, 0.40 and 0.18 ms. The rear screws slide 0.36 to 0.56 mm in their holes, and the lid stays up to 0.45 mm shifted in the cup at the end of the corner runs. How far that moves the port seals is still to be read. Largest screw pull 463 N (rear middle). Small chips at the top of the rim in the corner, up to 0.27 mm3, 0.47 of 1.20 mm left. A second OpenCourant corner run to 1.9 ms agrees within 1 % on the board. The board's edge catches on the bottom holder at the lower button hole in 1 of 2 OpenCourant and 1 of 9 GPU runs: keep 865 g and 935 microstrain for design.
+
+## 27 December 2026, afternoon: 61508ef, the new port ring and port cover, all five sides
+
+1 m, simulated, GPU solver, stiff screws, one run each, 2.5 ms (corner 3.5 ms). 5c4ebb7 in brackets. The bare port is in the model, the silicone ring itself is not.
+
+| | Corner by the ports | Narrow side | Board side | Back | Port end |
+|---|---|---|---|---|---|
+| Floor, kN | 2.0 (2.0) | 3.6 (3.6) | 2.15 (2.02) | 2.09 (2.09) | 2.69 (2.65) |
+| Cells, highest, g | 1,000 | 2,180 | 688 (657) | 715 (707) | 640 (634) |
+| Board strain, worst 1 % | 895 (854) | 1,427 (1,570) | 1,304 (1,363) | 1,575 (1,546) | 576 (535) |
+| Ceramics over 1,000 / 2,000 | 0 / 0 | 28 / 0 (32-34 / 0) | 4 / 0 (6 / 0) | 60 / 0 (50-52 / 0) | 0 / 0 |
+| Lid opening, inner / outer lip, mm | 0.69 / 0.47 (0.75 / 0.50) | 0.56 / 0.58 (0.56 / 0.57) | 0.49 / 0.22 (0.48 / 0.20) | 0.19 / 0.19 (0.18 / 0.17) | 0.18 / 0.17 (0.18 / 0.18) |
+| Furthest a port slides, mm | 0.49 (0.76) | 0.74 (0.93) | 0.65 (0.76) | 0.63 (0.60) | 0.12 (0.08) |
+| Ports off centre in the last 0.5 ms, mm | 0.24-0.41 | 0.33-0.49 | 0.02-0.16 | 0.27-0.41 | 0.04-0.12 |
+| Cover off the lid round the ring, most, mm | 0.04 | 0.16 | 0.10 | 0.13 | 0.08 |
+
+No crack through into the pack and no two cells touch on any side. On the narrow side the rim cracks through the lip groove's OUTER wall at one spot (16.6, 48.7, 77.0); the inner wall is whole.
+
+**Where the ports come to rest.** The narrow side again for 8 ms, six screws with 100 N preload that can slip: ports 0.76 mm off at most, 0 to 0.11 mm at 3.5 to 5 ms, then a slow swing up to 0.33 mm, and 0.16 to 0.22 mm in the last 0.5 ms (5c4ebb7 after 3.5 ms: 0.04 to 0.17 on average, at most 0.24). No contact holds them off centre; only a few newtons are left on the board. The ring, which is not in the model, should push back with 11 to 20 N at 0.25 mm (hand formula, 50A). The 7 x 2 ring lets go at about 0.43 mm, so it may open for 1 to 2 ms during the hit and should seal again after it. Lid 0.55 / 0.58 mm. Here the rim crack does not go through (1.86 mm of wall left).
+
+Small spot to round off in the next version: the inner corner where the port cover's flange meets its frame (23.1, 0.1, 83.1) yields a little in three drops (at most 0.063 mm3 over 5 %).
+Still to run: repeats, the corner without the back screw, a longer corner.
