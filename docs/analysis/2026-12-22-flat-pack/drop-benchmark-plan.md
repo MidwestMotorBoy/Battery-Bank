@@ -784,3 +784,19 @@ So both hardest drops of 5c4ebb7 are confirmed in both programs.
 
 **Today's pack, port end, corrected edge (GPU, 2 runs):** cells 695 to 701 g, board 1,420 / 1,318 g, floor 2.0 kN, worst 1 % 1,002 / 916 microstrain, no ceramic over 1,000 (highest 903), cells don't touch within 2.5 ms (0.68 mm). 5c4ebb7 there: 625 / 634 / 632 / 619 g, 895 g, 2.6 kN, 539 to 543 microstrain, highest ceramic 396.
 Replays of 5c4ebb7 from all five sides are on the replay page (back, board side and port end from the GPU program).
+
+## 27 December 2026: lid readings corrected, five sides repeated
+
+A fault in the GPU solver left some faces out of contact in models above about 2.1 million nodes. It is fixed, and all five drops of 5c4ebb7 were repeated. Figures moved by 1.5 % or less (corner cells up to 4 %).
+
+The earlier "lid opens 0.60 / 0.61 mm" was read on the outer groove wall only. Read at each lip (largest opening, simulated, 1 m):
+
+| Side | Inner lip, mm | Outer lip, mm |
+|---|---|---|
+| Corner by the ports | 0.67 to 0.75 | 0.44 to 0.50 |
+| Narrow side | 0.56 to 0.58 | 0.60 to 0.63 |
+| Board side | 0.48 | 0.20 |
+| Back | 0.18 | 0.17 |
+| Port end | 0.18 | 0.18 |
+
+Limit used: 0.65 mm for a new lip, 0.50 mm for an aged one (estimate). With new lips at least one lip stays shut on every side. With aged lips both let go on the narrow side for about 0.55 ms over 18 mm, and the outer lip is at its limit in the corner. Lid screws with preload and slip are still to be run.

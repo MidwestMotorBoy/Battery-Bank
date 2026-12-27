@@ -1,4 +1,4 @@
-# Seal test box, print and test guide (updated 2026-12-25)
+# Seal test box, print and test guide (updated 2026-12-27)
 
 The flat pack at full depth, cut down from 105 to 74 mm wide. It holds a real P0 board where the final box will, with no cells. The port openings, snap clips, port cover, double rim lip and five lid screws match the real design. It tests the seals only, not strength or heat.
 
@@ -12,6 +12,7 @@ The flat pack at full depth, cut down from 105 to 74 mm wide. It holds a real P0
 
 ## Also needed
 - Silicone O-rings, 8 mm inside x 1.5 mm thick. You need two, but buy a small pack. 70A is the common kind and works. 50A is a little kinder to the ports.
+- Optional, for part 2b: one silicone O-ring, 7 mm inside x 2 mm thick, 50A if you can get it.
 - For the silicone lid: a neutral-cure silicone made for electronics. Don't use bathroom silicone that smells of vinegar, because it can attack copper.
 - Nine M2 x 8 screws (four for the board, five for the lid), dry tissue, calipers and the Super Lube.
 
@@ -54,6 +55,15 @@ Use a spare board, not one you are still running tests on. Nothing may be connec
 7. Unplug the cables. Spray it from every side for 3 minutes with a hose from about 3 m.
 8. Dry the outside before you open it. Note whether the tissue or the board is wet, and where.
 9. If it's dry, knock it about: drop it a few times from table height onto the narrow side and the port end, then spray it again. The second spray matters most, because drops are what shift the ports.
+
+## 2b. Bigger ring in place of the port's own ring (optional, same lid, same run)
+This compares two seals in one hose test, one on each port.
+
+1. J501: leave its own silicone ring on and use the 8 x 1.5 mm O-ring, as in part 2.
+2. J401: peel its own ring off and keep it, because it can go back on. Wipe the groove clean. Stretch a lightly greased 7 x 2 mm silicone O-ring over the nose until it sits in the groove, level all the way round and not twisted.
+3. Put a separate piece of dry tissue behind each port, so you can tell which one leaks. Then run steps 1 to 9 of part 2. The cover needs about twice as much push on the J401 side. If it won't sit flat with the screws snug, stop and tell me.
+
+Don't use the 8 x 1.5 mm ring on a port without its own ring. It is too loose there.
 
 ## 3. Test with the silicone
 1. Click the silicone lid onto the carrier and board, as in steps 1 and 2 above. Keep it out of the cup.
