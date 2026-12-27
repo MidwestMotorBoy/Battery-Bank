@@ -2,7 +2,7 @@
 
 The flat pack at full depth, cut down from 105 to 74 mm wide. It holds a real P0 board where the final box will, with no cells. The port openings, snap clips, port cover, double rim lip and lid screws match the real design. It tests the seals only, not strength or heat.
 
-**What changed on 27 December. Don't mix these parts with files from before 2:30 PM Chicago time that day.**
+**What changed on 27 December. Don't mix these parts with files from before 2:15 PM Chicago time that day.**
 - The ring round each port is now 7 x 2 mm, and the port's own red ring comes off first.
 - The port cover is stiffer. It has a deep frame round the ports, a slot that takes a short tongue on the lid's front edge, and one short extra screw at the back. The old cover would have lifted about 0.7 mm under the push of the rings.
 - Both the O-ring lid and the silicone lid changed to match the new cover.

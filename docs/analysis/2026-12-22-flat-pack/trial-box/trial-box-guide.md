@@ -1,6 +1,6 @@
 # Full-size trial box (2026-12-23, new port cover, lid and holders 2026-12-27)
 
-**Files from before December 27, 2:30 PM Chicago time are out of date.** The port cover is stiffer now, with a short extra screw at the back, and the lid has a tongue that fits into it. The old cover would have lifted off the port rings. The cup is the one from December 26, 8 PM. It has a thicker back wall near the floor and thicker end walls at the rim. In the drop simulation the old one cracked through near the floor when it fell on a narrow side. The seal test box has the new cover and lid too.
+**Files from before December 27, 2:15 PM Chicago time are out of date.** The port cover is stiffer now, with a short extra screw at the back, and the lid has a tongue that fits into it. The old cover would have lifted off the port rings. The cup is the one from December 26, 8 PM. It has a thicker back wall near the floor and thicker end walls at the rim. In the drop simulation the old one cracked through near the floor when it fell on a narrow side. The seal test box has the new cover and lid too.
 
 The real flat pack box at full size, to build once with dummy cells before any real cell goes in. Print the seal test box first: it's quicker, and it tells you which port opening fits.
 
