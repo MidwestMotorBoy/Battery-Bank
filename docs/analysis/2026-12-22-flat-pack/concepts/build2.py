@@ -23,7 +23,7 @@ for k,v in BP.items():
     by.setdefault('#%02x%02x%02x'%tuple(V.comp_color(k,str(B['_model_'+k]))),[]).append(v)
 for c,v in by.items(): add('board',np.vstack(v),c)
 rw=lambda g:csU(*[rrect(PX-(S.USB_RING_H/2+g),PX+(S.USB_RING_H/2+g),y-(S.USB_RING_W/2+g),y+(S.USB_RING_W/2+g),S.USB_RING_R+g) for y in(-6.5,6.5)])
-add('board',pz(rw(.02)-rw(-.3),S.SB_H-1.5,S.SB_H-.5),'#17181a')
+add('board',pz(shellp(.02)-shellp(-.3),*(z-ZL+ZT for z in PGR[:2])),'#17181a')      # the groove the port's own ring sat in
 # gel options
 gb=U(*[pz(rect(-1,PR,y-5,y+5),12,69) for y in YC])^pz(cav,12,69)
 gb=gb-U(*fcells); gm=U(*[box(PR-4,PR+4,y-2,y+2,31.,53.) for y in(-PI,0,PI)])-U(*fcells)
@@ -40,10 +40,10 @@ st_,bt=bump2(True);sb,bb=bump2(False)
 add('cup',MT.mcup(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('lips',lips2_bent(),SOFT);add('oring',oring(),SOFT);add('pad',MT.mpad(),TPU)
 add('bumpt',U(st_,bt,face(True),back(True)).translate((0,0,.05)),TPU);add('bumpb',U(sb,bb,face(False),back(False)).translate((0,0,-.05)),TPU);add('sides',strips_side(),TPU)
 scr=lambda x,y,z,L=9:U(pz(circ(x,y,1.0),z-L,z),pz(circ(x,y,1.9),z,z+1.4)); SZ=lambda i:ZL+LIDT+SEATH if i<3 else ZC+GH
-add('vent',vpatch(),'#f4f4f0');add('pins',pins(),'#2f9e5b');add('shoulder',U(shoulders(22.6),posts(),posts_b()^MT.mholder(False)),'#2f9e5b');add('guard',guard(),'#4d7696');add('gpad',gpad(),TPU);add('screw',U(*[scr(x,y,SZ(i),11.2) for i,(x,y) in enumerate(FSCR)]),'#3c4146')
+add('vent',vpatch(),'#f4f4f0');add('pins',pins(),'#2f9e5b');add('shoulder',U(shoulders(22.6),posts(),posts_b()^MT.mholder(False)),'#2f9e5b');add('guard',guard(),'#4d7696');add('gpad',gpad(),TPU);add('screw',U(scr(*SBK,BST+.1+SFL+.8,5.),*[scr(x,y,SZ(i),11.2) for i,(x,y) in enumerate(FSCR)]),'#3c4146')
 import coupon as K     # seal test piece, moved so it sits centred on the origin
 kt=lambda m:m.translate((-15,0,-K.Z0))
-add('k_cup',kt(K.t_cup()),PA);add('k_rim',kt(K.t_rim(True)),SOFT);add('k_carrier',kt(K.carrier()),'#d9c48a');add('k_lid',kt(K.t_lid()),'#a9bccb');add('k_lips',kt(K.t_lips(True)),SOFT);add('k_oring',kt(oring()),SOFT);add('k_pins',kt(pins()),'#2f9e5b');add('k_feet',kt(K.feet_soft(0)),SOFT);add('k_guard',kt(guard()),'#4d7696');add('k_screw',kt(U(*[scr(x,y,SZ(i),11.2) for i,(x,y) in enumerate(K.TSCR)])),'#3c4146');add('k_bscrew',kt(screws()),'#8d9297')
+add('k_cup',kt(K.t_cup()),PA);add('k_rim',kt(K.t_rim(True)),SOFT);add('k_carrier',kt(K.carrier()),'#d9c48a');add('k_lid',kt(K.t_lid()),'#a9bccb');add('k_lips',kt(K.t_lips(True)),SOFT);add('k_oring',kt(oring()),SOFT);add('k_pins',kt(pins()),'#2f9e5b');add('k_feet',kt(K.feet_soft(0)),SOFT);add('k_guard',kt(guard()),'#4d7696');add('k_screw',kt(U(scr(*SBK,BST+.1+SFL+.8,5.),*[scr(x,y,SZ(i),11.2) for i,(x,y) in enumerate(K.TSCR)])),'#3c4146');add('k_bscrew',kt(screws()),'#8d9297')
 for id,T,c in list(Me):      # the same board meshes, moved with the test box
     if id=='board': Me.append(('k_board',np.asarray(T,float).reshape(-1,3)+[-15,0,-K.Z0],c))
 blob=bytearray();meta=[]

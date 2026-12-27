@@ -1,6 +1,6 @@
-# Full-size trial box (2026-12-23, new cup, lid and holders 2026-12-26)
+# Full-size trial box (2026-12-23, new port cover, lid and holders 2026-12-27)
 
-**Files from before December 26, 8 PM Chicago time are out of date.** The new cup has a thicker back wall near the floor and thicker end walls at the rim. In the drop simulation the old one cracked through near the floor when it fell on a narrow side. The seal test box hasn't changed.
+**Files from before December 27, 1:45 PM Chicago time are out of date.** The port cover is stiffer now, with a short extra screw at the back, and the lid has a tongue that fits into it. The old cover would have lifted off the port rings. The cup is the one from December 26, 8 PM. It has a thicker back wall near the floor and thicker end walls at the rim. In the drop simulation the old one cracked through near the floor when it fell on a narrow side. The seal test box has the new cover and lid too.
 
 The real flat pack box at full size, to build once with dummy cells before any real cell goes in. Print the seal test box first: it's quicker, and it tells you which port opening fits.
 
@@ -24,7 +24,7 @@ The bumpers aren't in here. Their size can still change with the drop runs.
 ## Build it
 1. Follow the build steps on the [3D page](https://claude.ai/artifact/Rx1D29BBRCYbDvk4nPZB47), with dummy cells and a spare, unpowered board.
 2. Put the soft pad in the cup, columns up, then slide the core in with the lid on. It should go in by hand. If it sticks, look for rub marks on the blocks beside the board and on the back corners near the floor, and sand those.
-3. Drop a lightly greased silicone O-ring (8 x 1.5 mm) into the funnel round each port. Press the lid down by the ports. Put the port cover's lip under the front edge of the cup, then roll the back of the cover down until it sits flat. Fit the five M2 x 12 screws with a 6 mm washer under each head.
+3. Take the red ring off both ports. Drop a lightly greased silicone O-ring (7 x 2 mm) into the funnel round each port. Press the lid down by the ports. Put the port cover's lip under the front edge of the cup, then roll the back of the cover down until it sits flat. The lid's front edge slides into the slot in the cover. Fit the five M2 x 12 screws with a 6 mm washer under each head, and one M2 x 5 with a washer in the hole behind the ports. Use no longer screw there.
 
 ## What to write down
 - Whether the port cover rolls in by hand, and whether it then holds the lid down without a gap. The lip has 0.15 mm of play.
