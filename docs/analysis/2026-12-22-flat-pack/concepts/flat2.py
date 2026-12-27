@@ -342,7 +342,7 @@ shellp=lambda g:csU(*[rrect(PX-3.869/2-g,PX+3.869/2+g,q*6.5-9.655/2-g,q*6.5+9.65
 # 12-27: the rings push the cover up and the lid down with about 30 N per port. The cover of 5c4ebb7 had nothing at its back edge and lifted 0.7 mm on average (1.4 at worst), and the lid's front
 # strip sank as far: more than the ring can follow (coverfe2.py). So the cover got a deep frame on three sides of the ports, one short screw at the back into a boss on the lid (blind hole, the skin under it stays
 # closed), and the lid's front edge got a thin tongue that lies in a slot in the cover's front wall, so the cover holds the lid up as well.
-CX,CY2,CTOP=15.5,16.6,TOPZ; SBK=(18.4,0.); BSR,BST,SBZ,SFL=2.6,ZL+LIDT+1.,79.2,1.4      # back screw M2 x 5 with the same 6 mm washer: boss radius and top, bottom of the hole, thickness of the cover over the boss
+CX,CY2,CTOP=15.5,16.6,TOPZ; SBK=(18.4,0.); BSR,BST,SBZ,SFL=2.6,ZL+LIDT+1.,79.2,1.7      # back screw M2 x 5 with the same 6 mm washer: boss radius and top, bottom of the hole, thickness of the cover over the boss (1.7: an M2 x 5 fits with a 0.3 mm or a 0.8 mm washer and never bottoms out)
 TG,TY,TS=.6,JY-.6,.08      # tongue: how far it stands out, half width, play under it
 back2=lambda g=0.:rect(CX-g,GX1-2.,-CY2-g,CY2+g)
 def frame2():
