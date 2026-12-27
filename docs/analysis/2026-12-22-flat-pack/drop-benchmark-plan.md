@@ -748,3 +748,14 @@ Tried and dropped: stops on the lid's underside in front of the board (the lid p
 
 **5c4ebb7, corner on the port end (GPU, corrected edge, 3 runs, 3.8 ms):** the cup holds, no way through anywhere. Lid opens 0.60 mm in all three (0.22 at the end; the rim's lips follow about 0.65). Least wall under the rim 2.11 of 2.36 mm (81d8d13: 0.60 of 1.44), groove wall and valleys whole. Ports 0.51 mm at most. Cells 627 / 996 / 871 / 926 g, board 791 g, worst 1 % 851 microstrain, no ceramic over 1,000 (worst 815). Two earlier tries broke off at 1.4 ms on an unfinished copy of the input file and don't count.
 **Released 12-26:** 5c4ebb7 as trial box, dry run and design page. The seal test box files are unchanged. Still to come: narrow side and corner in OpenCourant, board side and port end on the GPU, today's pack with the corrected edge.
+
+## Fair comparison, both packs with the corrected edge (GPU, 1 m)
+| | Narrow side: today (2 runs) | 5c4ebb7 (2 runs) | Corner: today (2 runs) | 5c4ebb7 (3 runs) |
+|---|---|---|---|---|
+| Hardest hit between cells | 6,090 N | none, 0.78 mm apart | 710 N | none, 0.94 mm apart |
+| Cells, g | 3,064 / 3,112 / 1,985 / 1,938 | 1,575 / 2,196 / 1,758 / 1,293 | 867 / 827 / 692 / 907 | 627 / 996 / 871 / 926 |
+| Board, g | 1,796 | 1,927 | 804 | 791 |
+| Board strain, worst 1 %, microstrain | 2,245 | 1,573 | 5,100 | 851 |
+| Ceramics over 1,000 / 2,000 | 61 to 66 / 0 | 26 / 0 | 94 to 97 / 31 to 32 | 0 / 0 |
+
+These replace the older narrow-side and corner figures of today's pack (2,548 microstrain and 107 ceramics; 4,483 and 97 / 37). The flat pack isn't better at everything: its board sees 7 % more g on the narrow side, and in the corner drop two of its cells see more g than today's. Broken plastic can't be compared, because the cups are different materials.
