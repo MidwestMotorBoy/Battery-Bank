@@ -531,7 +531,7 @@ def seal_line(h, d, file=None):
         except ValueError as e: raise KeyError(f"the history does not hold the seal line's nodes ({e})")
         old = f" (from the nodes this run has recorded; {q.lost} points have too few)"
     z = lambda k: np.einsum("tpn,pkn->tpk", h["watch_u"][:, at[getattr(q, k)], 2], getattr(q, "w" + k), optimize=True)
-    o = z("lid") - z("cup"); dt = np.median(np.diff(T)) if len(T) > 1 else 0.0; L = []
+    o = z("lid"); c = z("cup"); K = o.shape[2]; o = o - (np.minimum(c[:, :, :K], c[:, :, K:]) if c.shape[2] > K else c); dt = np.median(np.diff(T)) if len(T) > 1 else 0.0; L = []
     for k, name in enumerate(q.names):
         x = o[:, :, k]; m = x.max(1); i, j = np.unravel_index(x.argmax(), x.shape)
         L.append(f"seal line, {name}: opens {x[i, j]:.3f} mm at most, at {T[i] * 1e3:.2f} ms at x {q.Q[j, 0]:.1f} y {q.Q[j, 1]:.1f}; {100 * (x.max(0) > q.limit).mean():.0f} % of it past {q.limit:g} mm at some time, together {(m > q.limit).sum() * dt * 1e3:.2f} ms; at the end {m[-1]:.3f} mm" + (old if not k else ""))
