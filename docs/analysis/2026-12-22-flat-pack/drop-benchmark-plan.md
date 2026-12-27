@@ -781,3 +781,6 @@ The rim's lips follow about 0.65 mm. Not in the model: screw preload, play in th
 **81d8d13 with the corrected edge (GPU):** narrow side lid 0.63 mm, corner lid 0.64 mm (0.57 with the faulty edge), under the rim 0.68 of 1.40 mm left.
 
 So both hardest drops of 5c4ebb7 are confirmed in both programs.
+
+**Today's pack, port end, corrected edge (GPU, 2 runs):** cells 695 to 701 g, board 1,420 / 1,318 g, floor 2.0 kN, worst 1 % 1,002 / 916 microstrain, no ceramic over 1,000 (highest 903), cells don't touch within 2.5 ms (0.68 mm). 5c4ebb7 there: 625 / 634 / 632 / 619 g, 895 g, 2.6 kN, 539 to 543 microstrain, highest ceramic 396.
+Replays of 5c4ebb7 from all five sides are on the replay page (back, board side and port end from the GPU program).
