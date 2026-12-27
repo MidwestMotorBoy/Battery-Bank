@@ -764,3 +764,14 @@ These replace the older narrow-side and corner figures of today's pack (2,548 mi
 **Corner, lid read again on the right line:** 0.61 mm at most (port side), above 0.60 for 0.07 ms. Ends 0.29, between the rear screws 0.33.
 **Board side (GPU, 2 runs):** holds. Worst 1 % 1,379 / 1,365 microstrain, ceramics 4 and 3 over 1,000, none over 2,000 (worst 1,113). Cells 625 to 657 g, board 591 g. Lid 0.22 mm on the port side (ends not measured properly). Ports 0.77 mm in the lid, 0.1 mm at the end; the ports come within 0.11 mm of the cup's front wall, no part of the board touches it.
 **Port end:** the GPU solver now agrees with OpenCourant there too (within 0.1 %, runFL_port). 5c4ebb7 follows.
+
+## 5c4ebb7 from all five sides (GPU, corrected edge, 1 m)
+| Side | Runs | Lid opens at most | Board strain, worst 1 % | Ceramics over 1,000 / 2,000 | Cup |
+|---|---|---|---|---|---|
+| Back | 3 | 0.14 mm (old line) | 1,566 | 49 to 52 / 0 | whole |
+| Narrow side | 4 | 0.60 mm | 1,570 to 1,575 | 25 to 26 / 0 | no crack through, 2.5 mm left at the back valley |
+| Corner on the port end | 5 | 0.60 to 0.61 mm | 841 to 894 | 0 / 0 | no crack through |
+| Board side | 2 | 0.22 mm (old line) | 1,365 to 1,379 | 3 to 4 / 0 | whole |
+| Port end | 2 | 0.11 to 0.16 mm | 539 to 543 | 0 / 0 | no crack through |
+
+The rim's lips follow about 0.65 mm. Not in the model: screw preload, play in the lid's screw holes, O-rings.
