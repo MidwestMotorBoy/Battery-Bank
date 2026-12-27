@@ -198,7 +198,7 @@ if __name__ == "__main__":
     ref = report.history(d, o.ref) if o.ref else None; pr = ref.get("th_node_ids", np.zeros(0, int)) if ref else np.zeros(0, int); ix = {int(n): i for i, n in enumerate(d.nid)} if len(pr) else {}
     pi += [ix[int(n)] for n in pr]                                       # the pairs of the unmoved deck, so both histories are compared at the same places
     if o.seal:
-        import json; q = json.load(open(o.seal)); ia = {int(n): i for i, n in enumerate(d.nid)}; pi += [ia[int(n)] for k in ("lid", "cup") for r in q[k] for n in r]
+        pi += report.seal_nodes(d, o.seal).tolist()
     t = time.time(); s = Drop(d, o.device, wp.float32 if o.real == 32 else wp.float64, o.cfl, o.kevery, probes=pi, margin=o.margin, mode=o.mode, dtmin=o.dtmin, elements={32: wp.float32, 64: wp.float64, None: None}[o.elements], ahead=o.ahead, failure=not o.no_failure, squeeze=o.squeeze); print(f"set up in {time.time() - t:.1f} s, {o.device}, float{o.real}, elements float{o.elements or o.real}", flush=True)
     import hashlib, glob
     h = hashlib.sha1(b"".join(open(f, "rb").read() for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "*.py"))))).hexdigest()[:10]
@@ -211,7 +211,8 @@ if __name__ == "__main__":
         s.frames = Frames(s, o.frames, o.every)
     s.run(o.tend or d.run.tend, out=o.out, wall=o.wall, say=o.say, early=o.early_stop); print(f"{s.st.n} steps in {s.seconds:.1f} s = {s.seconds / s.st.n * 1e3:.3f} ms/step")
     d.X = X0
-    if o.seal: print(report.seal_line(report.load_log(o.out), d, o.seal)[0])
+    try: print(report.seal_line(report.load_log(o.out), d, o.seal)[0])
+    except KeyError as e: print(e.args[0])
     if ref:
         caps = report.lumped(o.deck); F = [report.figures(h, d, caps, probes=pr, seal=o.seal) for h in (ref, report.load_log(o.out))]
         txt, ok = report.compare(*F); print(txt); print("ALL LIMITS KEPT" if ok else "LIMIT BROKEN")

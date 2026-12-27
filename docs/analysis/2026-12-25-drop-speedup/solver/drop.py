@@ -90,14 +90,14 @@ def collect(o, R):
     d = deckmod.read(o.deck); caps = {k: v for k, v in report.lumped(o.deck).items() if k not in report.TANTALUM and k[0] == "C" and k[1:].isdigit()}; con = d.sh4[d.sh4_part == 71]; V, C, U = {}, {}, {}
     pairs = report.seal_pairs(d); pts = report.mounts(d)
     for r in R:
-        h = report.load_log(os.path.join(o.out, "runs", f"run{r['run']}.npz")); v = dict(report.figures(h, d, caps, points=pts, pairs=pairs).values)
-        if o.seal: op = report.seal_line(h, d, o.seal)[2]; v["seal line, most open"] = (float(op.max()), "mm", "lid opening"); v[f"seal line, share past {o.lid:g} mm"] = (float(100 * (op.max(0) > o.lid).mean()), "%", None)
+        h = report.load_log(os.path.join(o.out, "runs", f"run{r['run']}.npz")); v = dict(report.figures(h, d, caps, points=pts, pairs=pairs, seal=o.seal).values)
+        if "seal line, most open" in v: v[f"seal line, share past {o.lid:g} mm"] = (float(100 * (report.seal_line(h, d, o.seal)[2].max(0) > o.lid).mean()), "%", None)
         for k, (x, u, _) in v.items(): V.setdefault(k, []).append(x); U[k] = u
         if "board_eps" in h:
             for k, x in report.ceramics_ue(report.envelope_ue(h["board_eps"]), con, caps).items(): C.setdefault(k, []).append(x)
     F = {k: dict(unit=U[k], mean=float(np.mean(x)), least=float(min(x)), most=float(max(x)), one_more_run=None if len(x) < 2 else spread(x), runs=x) for k, x in V.items()}; J = []; acc = report.LIMITS["strain"][0] / 100
     for lim in CERAMICS: J += [judge(f"ceramic {k}", "ue", x, lim, acc * np.mean(x)) for k, x in sorted(C.items())]
-    k = "seal line, most open" if o.seal else "lid opening, most"
+    k = "seal line, most open" if "seal line, most open" in V else "lid opening, most"
     if k in V: J.append(judge(k, "mm", V[k], o.lid, report.LIMITS["lid opening"][0]))
     if "cell gap, least" in V:
         J.append(judge("cell gap, least", "mm", V["cell gap, least"], GAP, GAP_ACC, over=False))
@@ -135,7 +135,7 @@ def text(o, R, good, F, J, C):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a = p.add_argument
     a("deck"); a("out"); a("--runs", type=int, default=3); a("--noise", type=float, default=1e-9, help="mm"); a("--no-frames", dest="frames", action="store_false"); a("--every", type=float, help="seconds between frames, default /ANIM/DT of the deck")
-    a("--early-stop", type=float, nargs="?", const=0.6e-3, metavar="HOLD", help="see stop.py; off by default"); a("--seal", help="json with the seal line's nodes; then its opening is judged in place of the rim's"); a("--lid", type=float, default=LID, help="mm the lid may open")
+    a("--early-stop", type=float, nargs="?", const=0.6e-3, metavar="HOLD", help="see stop.py; off by default"); a("--seal", help="json with the seal line's nodes, default: found in the deck (sealline.py)"); a("--lid", type=float, default=LID, help="mm the lid may open")
     a("--device"); a("--real", type=int, default=64); a("--elements", type=int, choices=(32, 64)); a("--ahead", type=int); a("--tend", type=float); a("--cfl", type=float); a("--margin", type=float, default=0.12); a("--wall", type=float, help="longest time for one run, s")
     o = p.parse_args(); os.makedirs(o.out, exist_ok=True); o.deck = os.path.abspath(o.deck); o.out = os.path.abspath(o.out); ky = key(o)
     old = [json.load(open(f)) for f in glob.glob(os.path.join(o.out, "runs", "run*.json"))]

@@ -326,8 +326,8 @@ class CellGap:
 
 
 def watch_nodes(d, extra=(), **kw):
-    """Every node whose displacement the figures need: the seal pairs, plus `extra`."""
-    s = seal_pairs(d, **kw); return np.unique(np.concatenate([np.asarray(extra, int)] + ([s.node, s.tri.ravel()] if s else []))).astype(int)
+    """Every node whose displacement the figures need: the seal pairs, the seal line, the ports and the lid round them, plus `extra`."""
+    s = seal_pairs(d, **kw); return np.unique(np.concatenate([np.asarray(extra, int), seal_nodes(d), *[x for q in port_nodes(d) for x in q]] + ([s.node, s.tri.ravel()] if s else []))).astype(int)
 
 
 # ---------------------------------------------------------------- figures, from plain arrays
@@ -401,7 +401,7 @@ def curve_distance(t1, y1, t2, y2, n=2000):
 def figures(h, d, caps=None, points=None, cells=CELLS, board=71, pairs=None, fc=FC, probes=(), seal=None):
     """Every figure of one history: NS(values {name: (number, unit, limit class)}, curves {name: (t, y)}).
     probes: deck node ids whose displacement is compared too; OpenCourant's come from /TH/NODE, ours from `watch_u`.
-    seal: json of the seal line (see seal_line); its opening then carries the limit, not that of the whole rim, which on the real packs is mostly the screw ears."""
+    seal: json of the seal line, default the one found in the deck (seal_of). Its opening carries the limit, not that of the whole rim, which on the real packs is mostly the screw ears."""
     n = drop_dir(d); V, C, W = {}, {}, {}; t = h["t"]; pid = list(h["part_ids"]); m = h["part_m"]
     f = floor_force(t, h["floor_p"], n, fc); V["floor force, peak"] = (f.peak, "N", "floor force"); V["floor force, time of peak"] = (f.tpeak * 1e3, "ms", None); C["floor force"] = (f.t, f.y); W["floor force"] = f.tpeak * 1e3
     for p in [*cells, board]:
@@ -418,11 +418,11 @@ def figures(h, d, caps=None, points=None, cells=CELLS, board=71, pairs=None, fc=
             for lim in (1000, 2000) if len(x) else (): V[f"ceramics above {lim} ue, of {len(x)}"] = (int((x > lim).sum()), "", None)
             if len(x): V["worst ceramic"] = (float(x.max()), "ue", None)
     pairs = seal_pairs(d) if pairs is None else pairs
-    if seal:
-        import json
-        if "steps" not in h: o = np.array(json.load(open(seal))["most_open_mm"], float)          # OpenCourant: the values of the file
-        else: q = json.load(open(seal)); T, o = seal_line(h, d, seal)[1:]; o = np.interp(np.array(q["t_ms"]) * 1e-3, T, o.max(1))              # ours, at the same times
-        V["seal line, most open"] = (float(o.max()), "mm", "lid opening")
+    try: T, o = seal_line(h, d, seal)[1:]; seal = True; V["seal line, most open"] = (float(o.max()), "mm", "lid opening"); C["seal line, most open"] = (T, o.max(1))
+    except KeyError:
+        q = seal_of(d, seal) if seal else None; seal = q is not None and q.oc is not None and "steps" not in h
+        if seal: V["seal line, most open"] = (float(q.oc[q.t <= t[-1] * 1.0001].max()), "mm", "lid opening")                  # OpenCourant without frames: the values of the file
+    for i, (T, u) in enumerate(port_slide(h, d)): V[f"port {i + 1}, slides against the lid"] = (float(np.hypot(u[:, 0], u[:, 1]).max()), "mm", None); C[f"port {i + 1}, slides against the lid"] = (T, u[:, :2])
     if pairs is not None and "watch_u" in h:
         cl = None if seal else "lid opening"; T = times(h, "watch_u"); o = lid_opening(h["watch_u"], d.X, h["watch"], pairs); V["lid opening, most"] = (float(o.max()), "mm", cl); V["lid opening, worst 1 %"] = (float(np.percentile(o, 99, axis=1).max()), "mm", cl)
         C["lid opening, most"] = (T, o.max(1))
@@ -469,28 +469,93 @@ def compare(a, b, names=("OpenCourant", "ours"), noise=None):
     return "\n".join(L), good
 
 
-def seal_line(h, d, file):
-    """Opening along the seal line as sealopen.py measures it: at each point the mean z displacement of 3 lid nodes minus that of 3 cup nodes.
-    file: json with lid, cup (rows of 3 deck node ids), t_ms and most_open_mm (OpenCourant). -> (text, times, opening of every point)
+def seal_of(d, file=None):
+    """The seal line of this deck: from the file, or found in the deck itself (sealline.py). None if the deck has none; then d.no_seal says why."""
+    import sealline, json
+    if file is None:
+        if not hasattr(d, "seal"):
+            d.seal = None; d.no_seal = ""
+            try: q = sealline.from_deck(d); d.seal = NS(lid=q.lid, cup=q.cup, Q=q.Q, limit=sealline.LIMIT, t=None, oc=None)
+            except ValueError as e: d.no_seal = str(e)
+        return d.seal
+    q = json.load(open(file)); at = {int(n): i for i, n in enumerate(d.nid)}; oc = np.array(q["most_open_mm"], float)
+    return NS(**{k: np.array([[at[int(n)] for n in r] for r in q[k]]) for k in ("lid", "cup")}, Q=np.column_stack([q["x"], q["y"]]), limit=q.get("limit_mm", sealline.LIMIT), t=np.array(q["t_ms"]) * 1e-3, oc=None if np.isnan(oc).all() else oc)
+
+
+def seal_nodes(d, file=None): q = seal_of(d, file); return np.unique(np.r_[q.lid.ravel(), q.cup.ravel()]) if q else np.zeros(0, int)
+
+
+def seal_line(h, d, file=None):
+    """Opening along the seal line (seal_of) as sealopen.py measures it: at each point the mean z displacement of 3 lid nodes minus that of 3 cup nodes.
+    -> (text, times, opening of every point). KeyError if the history doesn't hold the nodes.
     Nodes that belong to no element (the middle nodes left over when TETRA10 become TETRA4) stand still, so they are left out; a point with none left on one side is dropped."""
-    import json
-    q = json.load(open(file)); T = times(h, "watch_u"); at = {int(n): i for i, n in enumerate(d.nid[h["watch"]])}
+    q = seal_of(d, file)
+    if q is None: raise KeyError("no seal line: " + d.no_seal)
+    T = times(h, "watch_u"); at = np.full(len(d.X), -1); at[h["watch"]] = np.arange(len(h["watch"])); side = {k: at[getattr(q, k)] for k in ("lid", "cup")}
+    if min(a.min() for a in side.values()) < 0: raise KeyError("the history does not hold the seal line's nodes")
     live = np.zeros(len(d.X), bool); live[np.concatenate([d.t10.ravel(), d.t4.ravel(), d.sh4.ravel()]).astype(int)] = True; live = live[h["watch"]]
-    side = {k: np.array([[at[int(n)] for n in r] for r in q[k]]) for k in ("lid", "cup")}; use = {k: live[a] for k, a in side.items()}; ok = use["lid"].any(1) & use["cup"].any(1)
-    if not ok.any(): raise ValueError(f"{file}: no point of the seal line has nodes of elements on both sides")
+    use = {k: live[a] for k, a in side.items()}; ok = use["lid"].any(1) & use["cup"].any(1)
+    if not ok.any(): raise ValueError("no point of the seal line has nodes of elements on both sides")
     z = lambda k: (h["watch_u"][:, side[k][ok], 2] * use[k][ok]).sum(2) / use[k][ok].sum(1)
-    o = z("lid") - z("cup"); lost = sum(int((~a).sum()) for a in use.values()); m = o.max(1); t = np.array(q["t_ms"]) * 1e-3; ours = np.interp(t, T, m); oc = np.array(q["most_open_mm"], float); r = t <= T[-1] * 1.0001
-    L = ["seal line, largest opening, mm", "  ms          " + " ".join(f"{x * 1e3:6.2f}" for x in t[r]), "  OpenCourant " + " ".join(f"{x:6.3f}" for x in oc[r]), "  ours        " + " ".join(f"{x:6.3f}" for x in ours[r]),
-         f"  most at these times: OpenCourant {oc[r].max():.3f}, ours {ours[r].max():.3f}; ours over all records {m.max():.3f} at {T[m.argmax()] * 1e3:.2f} ms; largest difference {np.abs(ours - oc)[r].max():.3f}"]
-    if lost: L.append(f"  {lost} nodes of the file belong to no element and were left out, {int((~ok).sum())} of {len(ok)} points dropped")
+    o = z("lid") - z("cup"); lost = sum(int((~a).sum()) for a in use.values()); m = o.max(1); i, j = np.unravel_index(o.argmax(), o.shape); dt = np.median(np.diff(T)) if len(T) > 1 else 0.0
+    L = [f"seal line: opens {o[i, j]:.3f} mm at most, at {T[i] * 1e3:.2f} ms at x {q.Q[ok][j, 0]:.1f} y {q.Q[ok][j, 1]:.1f}; {100 * (o.max(0) > q.limit).mean():.0f} % of it past {q.limit:g} mm at some time, together {(m > q.limit).sum() * dt * 1e3:.2f} ms; at the end {m[-1]:.3f} mm"]
+    if q.oc is not None:
+        ours = np.interp(q.t, T, m); r = q.t <= T[-1] * 1.0001
+        L += ["  ms          " + " ".join(f"{x * 1e3:6.2f}" for x in q.t[r]), "  OpenCourant " + " ".join(f"{x:6.3f}" for x in q.oc[r]), "  ours        " + " ".join(f"{x:6.3f}" for x in ours[r]),
+              f"  most at these times: OpenCourant {q.oc[r].max():.3f}, ours {ours[r].max():.3f}; largest difference {np.abs(ours - q.oc)[r].max():.3f}"]
+    if lost: L.append(f"  {lost} of its nodes belong to no element and were left out, {int((~ok).sum())} of {len(ok)} points dropped")
     return "\n".join(L), T, o
+
+
+def port_nodes(d, ports=(72,), lid=(5, 42)):
+    """For each port shell: (its nodes at the open end, nodes of the lid round it). Empty without ports or lid."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    if not any(p in d.parts for p in ports) or not any(p in d.parts for p in lid): return []
+    E = [c[np.isin(q, ports)][:, :4] for c, q in ((d.t10, d.t10_part), (d.t4, d.t4_part), (d.sh4, d.sh4_part))]; E = np.concatenate([e for e in E if len(e)] or [np.zeros((0, 4), int)]).astype(int)
+    if not len(E): return []
+    n = len(d.X); l = connected_components(coo_matrix((np.ones(3 * len(E)), (np.repeat(E[:, 0], 3), E[:, 1:].ravel())), (n, n)), False)[1]; u = np.unique(E); out = []
+    live = np.zeros(n, bool); live[np.concatenate([d.t10[:, :4].ravel(), d.t4.ravel()]).astype(int)] = True; b = d.part_nodes([p for p in lid if p in d.parts]); b = b[live[b]]
+    for k in np.unique(l[u]):
+        p = u[l[u] == k]; p = p[d.X[p, 2] > d.X[p, 2].max() - 1.2]; c = d.X[p].mean(0); q = b[(abs(d.X[b, 0] - c[0]) < 4.5) & (abs(d.X[b, 1] - c[1]) < 7) & (d.X[b, 2] > d.X[p, 2].min())]
+        if len(q): out.append((p, q))
+    return out
+
+
+def port_slide(h, d):
+    """How far each port moves against the lid in the plane of its opening: [(times, (nt, 3) movement)]. Empty if the history does not hold the nodes."""
+    if "watch_u" not in h: return []
+    at = np.full(len(d.X), -1); at[h["watch"]] = np.arange(len(h["watch"])); P = port_nodes(d)
+    return [(times(h, "watch_u"), h["watch_u"][:, at[p]].mean(1) - h["watch_u"][:, at[q]].mean(1)) for p, q in P] if P and min(at[np.concatenate(x)].min() for x in P) >= 0 else []
+
+
+def cut(h, end):
+    """The history up to `end` seconds, so that two runs are compared over the same time."""
+    t = h["t"]; out = {}
+    for k, a in h.items():
+        a = np.asarray(a); T = h[k + "@t"] if k + "@t" in h else a if k.endswith("@t") else t
+        out[k] = a[T <= end + 1e-9] if a.ndim and len(a) == len(T) and k not in ("part_ids", "part_m", "contact_ids", "spring_ids", "watch", "th_node_ids", "cell_pairs") else a
+    return out
 
 
 def history(d, path, **kw): return load_log(path) if str(path).endswith(".npz") else oc_history(d, path, **kw)
 
 
 if __name__ == "__main__":
+    import argparse
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import deck
-    d = deck.read(sys.argv[1]); caps = lumped(sys.argv[1]); H = [history(d, p) for p in sys.argv[2:5]]; pr = H[0].get("th_node_ids", ()); H = [figures(h, d, caps, probes=pr) for h in H]
-    txt, ok = compare(*H[:2], names=("OpenCourant", "ours" if sys.argv[3].endswith(".npz") else "second run"), noise=H[2] if len(H) > 2 else None); print(txt); print("ALL LIMITS KEPT" if ok else "LIMIT BROKEN")
+    p = argparse.ArgumentParser(description="Compares runs of one deck, all over the same time: OpenCourant's results folder or its .npz against one or more of ours."); a = p.add_argument
+    a("deck"); a("ref", help="OpenCourant's folder, or a history saved with --save"); a("runs", nargs="+", help="our .npz, or folders"); a("--noise", help="a second OpenCourant run, to show its own scatter"); a("--seal", help="json; default: the seal line found in the deck"); a("--end", type=float, help="ms"); a("--save", help="store the history of `ref` here, so its frames need not be read again")
+    o = p.parse_args(); d = deck.read(o.deck); caps = lumped(o.deck); ex = seal_nodes(d, o.seal) if o.seal else (); rd = lambda f: history(d, f) if f.endswith(".npz") else history(d, f, watch=watch_nodes(d, ex))
+    H = [rd(f) for f in [o.ref, *o.runs, *([o.noise] if o.noise else [])]]
+    if o.save: save_history(o.save, H[0])
+    end = min([h["t"][-1] for h in H] + ([o.end * 1e-3] if o.end else [])); pr = H[0].get("th_node_ids", ()); F = [figures(cut(h, end), d, caps, probes=pr, seal=o.seal) for h in H]; N = F.pop() if o.noise else None; good = True
+    print(f"all runs from 0 to {end * 1e3:.3f} ms" + (f"; no seal line: {d.no_seal}" if not o.seal and d.seal is None else ""))
+    for f, g in zip(o.runs, F[1:]): txt, ok = compare(F[0], g, names=("OpenCourant", "ours" if f.endswith(".npz") else "second run"), noise=N); good &= ok; print(f"\n{f}\n{txt}")
+    if len(F) > 2:
+        print(f"\n{'figure':72s}{'OpenCourant':>12s}{'least':>12s}{'most':>12s}   of {len(F) - 1} runs")
+        for k, (x, u, cl) in F[0].values.items():
+            y = [g.values[k][0] for g in F[1:] if k in g.values]
+            if y: print(f"{k + (', ' + u if u else ''):72s}{x:12.4g}{min(y):12.4g}{max(y):12.4g}" + ("   OpenCourant lies outside" if cl and not min(y) <= x <= max(y) else ""))
+    print("ALL LIMITS KEPT" if good else "LIMIT BROKEN")
