@@ -37,5 +37,5 @@ def cover(m,F=30.,back=(),h=.5,E=1900.,x0=12.,top=5.):
 def sink(m,F=30.,back=(),h=.5,E=1900.,x0=9.,front=True):
     m=m^box(x0,60,-60,60,0,99); o=(x0,0.,ZC-4*h); n=(int((37-x0)/h),int(41/h),int(4+4.5/h))
     def load(X,f): a=np.nonzero((np.abs(X[:,2]-ZC+1.)<h*.55)&(np.abs(R_D(X)-1.6)<.6)&(X[:,1]>.2))[0]; f[3*a+2]=-F/len(a); return a
-    def fx(X,fix): clampat(X,fix,back); q=np.nonzero(X[:,0]<x0+1e-6)[0]; fix[3*q]=fix[3*q+2]=True; q=np.nonzero((X[:,0]>XR+.05)&(X[:,1]<TY))[0]; fix[3*q+2]|=front
+    def fx(X,fix): clampat(X,fix,back); q=np.nonzero(X[:,0]<x0+1e-6)[0]; fix[3*q]=fix[3*q+2]=True; q=np.nonzero((X[:,0]>XR+.05)&np.any([(X[:,1]<b)&(X[:,1]>a) for a,b in TYS],0))[0]; fix[3*q+2]|=front
     X,U,a,V=solve(m,o,n,h,E,load,fx); return sectors(X,U,a,-1),V.sum()*2*h**3

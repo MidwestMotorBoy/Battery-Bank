@@ -6,8 +6,8 @@ import numpy as np, pickle
 from stack import SC
 n=100000; NEED=.10; P=(('stock','H3C, stock settings'),('tuned','H3C, tuned with one test print'))
 r=pickle.load(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'ring_grid.pkl'),'rb'))      # (ring, cord, d, how far cover and lid have opened, N/mm on the port, N/mm on the cover)
-# The rings push the cover up and the lid down. Opening at the rings per N of one port, average and at the worst spot (coverfe2.py, 30 N per port): new cover 0.19 and 0.28 mm, cover of 5c4ebb7 1.36 and 2.3 mm.
-SOFT=dict(stiff=(.19/30,.28/30),weak=(1.36/30,2.3/30)); LEN=dict(new=27.,now=30.)      # LEN: length of the ring's contact round one port, mm
+# The rings push the cover up and the lid down. Opening at the rings per N of one port, average and at the worst spot (coverfe2.py, 30 N per port): new cover 0.22 and 0.31 mm, cover of 5c4ebb7 1.36 and 2.3 mm.
+SOFT=dict(stiff=(.22/30,.31/30),weak=(1.36/30,2.3/30)); LEN=dict(new=27.,now=30.)      # LEN: length of the ring's contact round one port, mm
 def table(k,c,j): D=sorted({x[2] for x in r}); H=sorted({x[3] for x in r if x[0]==k and x[1]==c}); return np.array(D),np.array(H),np.array([[[x[j] for x in r if x[0]==k and x[1]==c and x[2]==d and x[3]==h][0] for d in D] for h in H],float)
 def at(k,c,j,d,h): D,H,T=table(k,c,j); return np.interp(h,H,[np.interp(d,D,t) for t in T])
 def opening(k,cover,c=None):      # where ring force and cover stiffness balance, with the funnel as drawn: average, worst spot

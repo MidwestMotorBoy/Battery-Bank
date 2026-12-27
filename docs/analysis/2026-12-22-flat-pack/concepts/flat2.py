@@ -330,7 +330,7 @@ def gplan(g=0.):    # guard outline: frame round both ports + two arms that run 
 # The port cover is also the clamp for the lid's front edge. In the 2aacb42 corner drop the lid opened 2.7 mm by the ports: the two front
 # screws are 68 mm apart and nothing held it between them. So the cover takes over the lid's front edge (WY) and carries a skirt with a
 # lip (tooth) that hooks under the cup's rim. It rolls in: lip under the rim first, then the back edge down (hookin.py checks the way in).
-WY=36.6; JY,JT,JD,JC,JG=22.,1.5,1.2,.15,.10     # half widths of the bar and the skirt, skirt thickness, depth of the lip under the rim, its vertical play, gap to the rim's face
+WY=36.6; JY,JT,JD,JC,JG=22.,1.9,1.2,.15,.10     # half widths of the bar and the skirt, skirt thickness, depth of the lip under the rim, its vertical play, gap to the rim's face
 XR=XIN+LAND; ZLG=ZR-RIMT; TOPZ=ZL+LIDT+2.0      # rim's face, rim's underside, top of the lid's stiff edge
 def wide(g=0.,cv=None):
     o=(cav if cv is None else cv).offset(LAND,R_); return csU(gplan(g),fronts(csU(o,ears2()),cv).offset(9 if g else 0,R_)^rect(GX1-3.,60,-WY-g,WY+g))
@@ -341,14 +341,14 @@ def notch(): return box(XR-JD-.12,XR+5,-JY-.4,JY+.4,ZLG-4.2,ZLG)     # flat ledg
 shellp=lambda g:csU(*[rrect(PX-3.869/2-g,PX+3.869/2+g,q*6.5-9.655/2-g,q*6.5+9.655/2+g,3.869/2+g-.01) for q in(-1,1)])
 # 12-27: the rings push the cover up and the lid down with about 30 N per port. The cover of 5c4ebb7 had nothing at its back edge and lifted 0.7 mm on average (1.4 at worst), and the lid's front
 # strip sank as far: more than the ring can follow (coverfe2.py). So the cover got a deep frame on three sides of the ports, one short screw at the back into a boss on the lid (blind hole, the skin under it stays
-# closed), and the lid's front edge got a thin tongue that lies in a slot in the cover's front wall, so the cover holds the lid up as well.
+# closed), and the lid's front edge got a short tongue that lies in a slot in the cover's front wall, so the cover holds the lid up as well.
 CX,CY2,CTOP=15.5,16.6,TOPZ; SBK=(18.4,0.); BSR,BST,SBZ,SFL=2.6,ZL+LIDT+1.,79.2,1.7      # back screw M2 x 5 with the same 6 mm washer: boss radius and top, bottom of the hole, thickness of the cover over the boss (1.7: an M2 x 5 fits with a 0.3 mm or a 0.8 mm washer and never bottoms out)
-TG,TY,TS=.6,JY-.6,.08      # tongue: how far it stands out, half width, play under it
+TG,TYS,TS=.6,((-5.,5.),),.08      # tongue: how far it stands out, from and to y, play under it. Short and in the middle: a long slot left the front wall 0.8 mm thin, and the lid opened 0.10 mm more in the corner drop of 34a6dfd (hookfe.py)
 back2=lambda g=0.:rect(CX-g,GX1-2.,-CY2-g,CY2+g)
 def frame2():
     pk=rrect(PX-4.0,PX+4.0,-13.4,13.4,1.2); zt=ZL+LIDT; m=U(pz(back2()-pk,zt+.1,CTOP),pz(back2()^gplan()-pk,ZC,CTOP),box(PX-4.2,PX+4.2,-.25,.25,ZC,CTOP),MF.batch_hull([pz(circ(*SBK,4.2),CTOP-.5,BST+.1+SFL),pz(circ(*SBK,4.8),CTOP-.5,CTOP-.4)])^box(CX,99,-9,9,0,99))
     return m-pz(circ(*SBK,BSR+.2),0,BST+.1)-pz(circ(*SBK,1.2),0,99)
-tongue=lambda g=0.:box(XR-1.,XR+TG+g,-TY-g,TY+g,ZL-(TS if g else 0.),ZC+(.01 if g else 0.))      # g: the slot for it
+tongue=lambda g=0.:U(*[box(XR-1.,XR+TG+g,a-g,b+g,ZL-(TS if g else 0.),ZC+(.01 if g else 0.)) for a,b in TYS])      # g: the slots for them
 def guard(cv=None,seal=None):
     e=(cav if cv is None else cv); e=(e.offset(LAND,R_)-e.offset(LAND-3.2,R_))^rect(GX1-3.,60,-WY,WY)
     m=U(pz(wide(cv=cv),ZC,ZC+GH),pz(e,ZC,TOPZ),clamp())-pz(rrect(PX-4.0,PX+4.0,-13.4,13.4,1.2),ZC+GW,ZC+9)-pz(shellp(GA),ZC-1,ZC+9)
