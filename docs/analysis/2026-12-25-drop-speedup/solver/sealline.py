@@ -21,8 +21,9 @@ from scipy.spatial import cKDTree
 import deck as deckmod
 
 GRID, STEP, NEAR, REACH, DEEP = 0.1, 2.0, 2.2, 0.05, 5.0       # mm: raster, distance of the points, farthest node, thickness of a level, how far below the lid to look
-LIPS = ((-0.77, 0.2), (0., 0.), (0.67, 1.6))                    # inner lip, middle, outer lip: how far outside the middle of the groove the foot stands and the pressed lip touches the lid (flat2.py, lips 1.4 mm apart)
-LIMIT = 0.65                                                   # mm the lid may lift before the soft lips let go
+LIPS = ((-0.92, 0.17), (0., 0.), (0.48, 1.57))                    # inner lip, middle, outer lip: how far outside the middle of the groove the foot stands and the pressed lip touches the lid (cut from the drawing of 5c4ebb7: lips 2.1 mm tall, 1.4 mm apart)
+LIMIT = 0.65                                                   # mm the lid may lift: new lips (drawn for 0.90, less print and set)
+AGED = 0.50                                                    # the same once the lips have aged
 
 
 def levels(X, tri, up):

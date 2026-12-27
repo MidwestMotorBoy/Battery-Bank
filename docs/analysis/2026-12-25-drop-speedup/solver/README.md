@@ -75,7 +75,7 @@ drops of 2.5 ms or more it loses no peak, but saves only 11 % (`tests/test_stop.
 ## The lid's opening: found in the deck itself
 Every run, table and comparison finds the seal line in the deck (`sealline.py`): the middle of the groove for the soft lips, which runs once round the cup's opening under the lid. No file and no version's name is needed.
 At a point every 2 mm the opening is read at the inner lip, in the middle of the groove and at the outer lip. The lips lean outwards, so each one touches the lid further out than its foot stands. The lid's movement comes from a plane through its nodes there, the foot's from a plane through the tops of both walls of the groove.
-The seal holds for sure while one of the two lips is closed all round; that figure is called `better lip`, and `drop.py` judges it against 0.65 mm. Lips as designed now (2.1 mm tall) follow the lid 0.90 mm when new and an estimated 0.50 to 0.71 mm when aged.
+The seal holds for sure while one of the two lips is closed all round; that figure is called `better lip`, and `drop.py` judges it against 0.65 mm for new lips and 0.50 mm for aged ones (enclosure team, 2026-12-27; the lips are drawn to follow 0.90 mm).
 
 **Until 2026-12-27 the opening was too low** where the walls of the groove move apart: three nearest nodes often lay on the outer wall alone. In the corner drop of 5c4ebb7 that read 0.60 mm where the middle of the groove opens 0.70 mm. Old runs are read again from the nodes they have recorded, when there are enough.
 

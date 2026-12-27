@@ -22,7 +22,7 @@ A run that crashed, ran away, turned not finite or hit --wall is named and is in
 Exit code: 0 all runs finished, 1 some did not, 2 none did."""
 import argparse, glob, hashlib, json, os, re, shutil, signal, subprocess, sys, time
 import numpy as np
-import deck as deckmod, report
+import deck as deckmod, report, sealline
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CERAMICS, LID, GAP = (1000, 2000), 0.65, 0.01                       # microstrain, mm, mm (cells that touch read 0.00 to -0.01)
@@ -101,6 +101,7 @@ def collect(o, R):
     for lim in CERAMICS: J += [judge(f"ceramic {k}", "ue", x, lim, acc * np.mean(x)) for k, x in sorted(C.items())]
     k = next(k for k in ("seal line, better lip", "seal line, most open", "lid opening, most") if k in V or k == "lid opening, most")                 # sealed for sure while one lip is closed all round
     if k in V: J.append(judge(k, "mm", V[k], o.lid, report.LIMITS["lid opening"][0]))
+    if k == "seal line, better lip": J.append(judge(k + ", aged lips", "mm", V[k], sealline.AGED, report.LIMITS["lid opening"][0]))
     if "cell gap, least" in V:
         J.append(judge("cell gap, least", "mm", V["cell gap, least"], GAP, GAP_ACC, over=False))
         if J[-1]["runs_broken"] == len(R): J[-1]["safe"] = True
