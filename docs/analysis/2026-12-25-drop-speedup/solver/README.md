@@ -9,11 +9,12 @@ Compared with OpenCourant on full flat pack drops, limits 3 % for floor force an
 | Back | 8132086 | 2 | strain within 0.4 %, cell g within 2.2 % (mean; one cell +4.0 % in one run) |
 | Board side, with breaking | 66e5a15 | 1 | board g 0.13 %, strain 0.4 %, same 3 broken elements; 9.3 min instead of 131 |
 | Narrow side, with breaking | 81d8d13 | 1 | all figures within 0.5 %; 9.6 min instead of 140 |
+| Narrow side, with breaking | 5c4ebb7, corrected edge, to 1.78 ms | 2 | every g within 0.2 %, strain +1.0 to +1.6 %, lid 0.603 mm in both, 31 of 36 broken elements the same |
 | Corner, with breaking | 81d8d13, to 3.0 ms | 3 | board g +2.7 %, strain -4.0 %, lid 0.567 mm in both, rim split 0.92 to 1.08 mm3 (OpenCourant 1.08) |
 | Corner, with breaking | aa37c39, 3.5 ms | 1 | same rim split, 229 of 243 elements; 12.7 min instead of 187 |
 | Port end, nothing breaks | 2aacb42 | 3 | every g, force and strain peak within 0.1 %, lid within 0.001 mm |
 
-All these decks held the board's edge strip or its plain edge without `Gap_max`, so board strain, board g and rib chips match but are not true: see `../decks/README.md`.
+All other decks here held the board's edge strip or its plain edge without `Gap_max`, so board strain, board g and rib chips match but are not true: see `../decks/README.md`.
 Use three or more runs per drop. In corner drops the worst single capacitor read 15 % low. Neither solver has been compared with a real drop.
 
     python run.py DECK_0000.rad OUT.npz --ref OPENCOURANT_FOLDER_or_ref.npz      whole drop plus comparison table
