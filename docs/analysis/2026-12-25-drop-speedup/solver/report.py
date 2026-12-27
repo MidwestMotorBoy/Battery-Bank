@@ -209,7 +209,7 @@ def save_log(path, log, **const):
 
 
 def load_log(path):
-    z = np.load(path); return shape_log({k: z[k] for k in z.files})
+    with np.load(path) as z: return shape_log({k: z[k] for k in z.files})
 
 
 def shape_log(h):

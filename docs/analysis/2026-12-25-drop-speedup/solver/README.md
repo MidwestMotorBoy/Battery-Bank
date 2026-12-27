@@ -104,6 +104,10 @@ Broken elements that share a node count as one crack. Through each of them goes 
 The decks hold the lid with stiff bars that have no preload and can't slide. This writes a second deck, for both programs, in which the screws press the lid down first and let it slide under the washer until
 the screw meets the wall of its hole. What it simplifies stands at the top of the file.
 
+## Two courses in one drop: the board in the corner drop
+
+With the faces fixed, cells and lid of 5c4ebb7 agree with OpenCourant in the corner within 1.3 % and 0.01 mm. The board's peak has two values: in OpenCourant's run and in 1 of 7 of ours the board's edge catches on the bottom holder at the lower button's hole (0.03 mm of air) at 1.8 ms and it reads 835 to 865 g; in the others it slips by and reads 780 to 795 g. Quote the higher one.
+
 ## Known difference to watch
 LAW70 foam: OpenCourant's internal stiffness E starts to grow from rounding errors, and /DAMP/FREQUENCY_RANGE scales with 1/E. So the 7 % damping
 of the foam mostly switches itself off after the first tens of microseconds. Copied here (`solids.py`, `law70`), because results must match; the E history is kept

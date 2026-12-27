@@ -136,7 +136,7 @@ class Drop:
                     k = int(t / say) + 1; el = time.time() - T0; e = dict(zip(s.E_names, r["E_parts"]))
                     print(f"t {st.t * 1e3:.4f} ms  step {st.n}  dt {st.dt * 1e6:.4f} us  added {r['added'] * 100:.3f} %  Ekin {r['E_kin']:.1f}  " + "  ".join(f"{a} {b:.2f}" for a, b in e.items() if abs(b) > 1e-3) + f"  [{el:.0f} s, {el / max(st.n, 1) * 1e3:.2f} ms/step]", flush=True)
                     if s.frames: s.frames.say(r, e)
-                    if out and time.time() - saved > max(20 * cost, 5): saved = time.time(); s.save(out); cost = time.time() - saved; saved += cost      # at most 5 % of the time
+                    if out and time.time() - saved > max(20 * cost, 5): saved = time.time(); s.save(out, False); cost = time.time() - saved; saved += cost      # at most 5 % of the time
                 if over: s.ended = "early stop"; break
                 if st.t >= tend: s.ended = "normal"; break
                 if wall and time.time() - T0 > wall: s.ended = "wall time"; break
@@ -151,7 +151,13 @@ class Drop:
         e = dict(zip(("gone_element", "gone_part", "gone_time", "gone_element_mass"), s.erosion.removed()), gone_ids=np.asarray(s.solids.pids)) if s.erosion.on else {}
         return dict(**e, **s.about, part_ids=s.part_ids, part_m=s.part_m, ended=np.array(s.ended), contact_ids=np.array(getattr(s.contact, "ids", [])), spring_ids=np.array([q.id for q in s.d.springs]), watch=s.watch, cell_pairs=np.array(s.gap.pairs), E_names=np.array(getattr(s, "E_names", [])))
 
-    def save(s, path): report.save_log(path, s.log, **s.const())
+    def save(s, path, last=True):
+        """Windows refuses to replace a file that another program is just reading. A save on the way is then left out; the last one is tried for a minute, after that it stays under the name PATH.part.npz."""
+        for k in range(60 if last else 1):
+            try: return report.save_log(path, s.log, **s.const())
+            except PermissionError:
+                if last: time.sleep(1)
+        print(f"{path} is held by another program" + (f", the results are in {path}.part.npz" if last else ", saved again later"), flush=True)
 
     def profile(s, n):
         """Time of each part's hooks over n steps, with the device brought to rest after each call (so the sum is an upper bound)."""
