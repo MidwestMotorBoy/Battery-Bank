@@ -800,3 +800,12 @@ The earlier "lid opens 0.60 / 0.61 mm" was read on the outer groove wall only. R
 | Port end | 0.18 | 0.18 |
 
 Limit used: 0.65 mm for a new lip, 0.50 mm for an aged one (estimate). With new lips at least one lip stays shut on every side. With aged lips both let go on the narrow side for about 0.55 ms over 18 mm, and the outer lip is at its limit in the corner. Lid screws with preload and slip are still to be run.
+
+**Later on 27 December, lid screws that hold a preload and can slip (friction 0.2, 0.45 mm play in the holes), one run each.** Largest opening, inner / outer lip:
+
+| Drop | Stiff screws | 100 N preload | 30 N preload |
+|---|---|---|---|
+| Corner by the ports | 0.75 / 0.50 | 0.74 / 0.49 | 0.73 / 0.49 |
+| Narrow side | 0.56 / 0.57 | 0.54 / 0.57 | 0.52 / 0.54 |
+
+The narrow side's earlier 0.58 / 0.63 came from a run without all nodes and is replaced. Aged lips there are both past 0.50 mm for 0.58, 0.40 and 0.18 ms. The rear screws slide 0.36 to 0.56 mm in their holes, and the lid stays up to 0.45 mm shifted in the cup at the end of the corner runs. How far that moves the port seals is still to be read. Largest screw pull 463 N (rear middle). Small chips at the top of the rim in the corner, up to 0.27 mm3, 0.47 of 1.20 mm left. A second OpenCourant corner run to 1.9 ms agrees within 1 % on the board. The board's edge catches on the bottom holder at the lower button hole in 1 of 2 OpenCourant and 1 of 9 GPU runs: keep 865 g and 935 microstrain for design.
