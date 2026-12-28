@@ -848,3 +848,22 @@ Only the cup and the root of the soft lips changed. Outer groove wall 1.6 mm ins
 | Ceramics over 1,000 / 2,000 | 26-30 / 0 (24-28 / 0) | 0 / 0 (0 / 0) |
 
 The bigger rib chip of bd5a2a1's corner run (2.12 mm3 at (16.9, 21.7, 7.6)) did not come back in three runs (0.60). Not run for this version: board side, back, port end, slipping screws. Still the weakest spot: the outer groove wall at x 7 to 17, z 76.4, at the groove's bottom corner. A small radius there may help more than extra thickness.
+
+## 28 December 2026: dd7f590, the assembly fixes and a nylon top holder with its clips in one piece
+
+What changed against 30d969d: more room round the port cover, wider top wire slots, the two soft dots 1.9 mm further out, and a top holder with the two snap clips in one piece (assembly-check/README.md has the reasons). 1 m, simulated, two normal runs a side; 30d969d in brackets.
+
+| | Narrow side | Corner by the ports |
+|---|---|---|
+| Lid opening, inner / middle / outer place, mm | 0.573 / 0.568 / 0.599 (0.543 / 0.527 / 0.552) | 0.736 / 0.670 / 0.506 (0.698 / 0.629 / 0.473) |
+| Furthest a port slides, mm | 0.75 (0.74) | 0.51 (0.50) |
+| Outer groove wall left, thinnest | 0.73 of 1.33 (0.33 to 0.35) | 0.93 of 1.40 (1.15 of 1.60) |
+| Inner groove wall left, thinnest | whole | 0.55 of 0.60 (0.55 of 0.62) |
+| Board strain, worst 1 % | 1,606 (1,445) | 756 (926) |
+| Ceramics over 1,000 | 8 to 9 (26 to 30) | 0 (0) |
+
+- The first version (039d6dc) let the clips' thick legs bend, because the nylon round them stopped 2.65 mm below the holder's top. The ports slid 0.63 mm in the corner (quick run). dd7f590 fills it to the top.
+- The price of the stiffer clips is about 0.035 mm more lid opening on both sides. New lips (0.65) hold. Worn ones (about 0.50, estimated) let go on the narrow side, as before, and now sit at their limit in the corner.
+- Weak spot: the thin leg on the far side in the narrow-side drop, where it meets the holder's top edge at (23.3, -20.2, 78.5). 13 % of that slice is past 10 % strain. d7cea49 opens the slot there; runs to follow.
+- Board side, one run, 61508ef in brackets: the moved dots carry 187 N (168). Ports 0.70 mm (0.65), strain 1,401 (1,306), ceramics over 1,000: 11 (4), better lip 0.228 (0.215). A second run will show whether that's scatter.
+- Not run yet: back, port end, slipping screws.
