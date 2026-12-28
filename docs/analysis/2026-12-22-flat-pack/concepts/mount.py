@@ -101,7 +101,10 @@ def ends(z0,xa=14.,bores=False): b=beam(z0,bores,xa,28.5)-box(0,PLX,-60,60,Zc1,9
 def platefill(x=PLX): return U(*[pz(circ(PR,y,7.7)^rect(x,30,-30,30),Zc1+RING,ZT) for y in YC[1:3]])-U(*[box(10.,XB+1,*sorted((q*(YW-.6),q*(YW+.65))),Zc1+.75,ZT+1) for q in(-1,1)])
 def slits(): return U(*[pz(circ(PR,y,CR+CLR+.2)^rect(PR+5.6,23.,-30,30),Zc1+RING,ZT) for y in YC[1:3]],*[pz(rect(24.4,26.2,*sorted((q*23.7,q*26.05))),71.2,ZT) for q in(-1,1)])-U(*[box(10.,XB+1,*sorted((q*(YW-.6),q*(YW+.65))),Zc1+.75,ZT+1) for q in(-1,1)])      # closes slits of 0.1 to 0.4 mm that would fuse anyway
 def lowbevel(): return MF.batch_hull([box(XB-.2,XB+.5,-13,13,NZ0+1.5,NZ0+1.51),box(XB-.6,XB+.5,-13,13,NZ0-1,NZ0)])      # eases the bar's lower edge away from the board: in the narrow-side drop of 84753bd it bent the board at C403, just below
-def holder_petg(z0=NZ0,xa=14.,px=PLX): return U(mholder(True,z0,21.9),ends(z0,xa,True),platefill(px),slits())-pinbore()-lowbevel()-U(*[box(19.,20.3,*sorted((q*25.8,q*27.2)),z0-1,KZ0) for q in(-1,1)])      # the same holder for the H3C, with bores for two loose clips that are printed lying flat and glued in
+def neck():                  # the back link between two outer cells was only 1 mm wide behind the nickel (corner drop, 4089182): 0.35 mm wider, and the wall between the cells now reaches up to it
+    if not SNAP: return MF()
+    return U(*[pz(rect(6.1,6.5,*sorted((q*(PI-5.5),q*(PI+5.5)))),Zc1-.01,ZT) for q in(-1,1)],*[pz(rect(PR+KX[0],PR+KX[1],y-1.7,y+1.7)-cansC(KC),Zc1-.31,Zc1) for y in(-PI,0,PI)])-fstrips()-U(*[pz(circ(x,y,CR+CLR),Zc1-.01,Zc1+RING) for x,y in FC])
+def holder_petg(z0=NZ0,xa=14.,px=PLX): return U(neck(),mholder(True,z0,21.9),ends(z0,xa,True),platefill(px),slits())-pinbore()-lowbevel()-U(*[box(19.,20.3,*sorted((q*25.8,q*27.2)),z0-1,KZ0) for q in(-1,1)])      # the same holder for the H3C, with bores for two loose clips that are printed lying flat and glued in
 def holder_bottom():         # the bottom holder for PETG. In the narrow-side drop of 9797f54 its plate cracked to 23 % beside the front post, and the shelf's 0.7 mm tooth next to the PACK+ wire broke off
     h=mholder(False); zp=Zc0-LIP
     h=h-box(17.,XF+2,14.02,14.95,1.,zp-.01)                                                   # that tooth goes: nothing left to come loose beside the wire
@@ -112,7 +115,7 @@ def holder_bottom():         # the bottom holder for PETG. In the narrow-side dr
     h=U(h,t,c,e)-colholes()-U(*[wire(FW[k]['pts'],FW[k]['r']+.15) for k in('PACK−','PACK+','1N','4P')])
     return U(*[b for b in h.decompose() if b.volume()>30])
 def holder_nylon(g=NGAP,z0=NZ0,xa=14.,px=PLX): return U(U(mholder(True,z0,21.9),ends(z0,xa),platefill(px),slits())-legslot(g),pins(cut=0.))      # the final top holder: clips and holder in one piece
-def keyfill(): return U(*[U(pz(kr(q,KXL,KVA,KPG+.05),KZ0,KZR),pz(kr(q,KXP,KVP,KPG+.05),KZ0,KZR if PLUG else ZT)-pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZR,99)) for q in(-1,1)])-U(*fcells)      # closes the gap round their roots, and round the tongues up to the top of the holder: it has to back them, or they bend and the ports slide further
+def keyfill(): return MF() if SNAP else U(*[U(pz(kr(q,KXL,KVA,KPG+.05),KZ0,KZR),pz(kr(q,KXP,KVP,KPG+.05),KZ0,KZR if PLUG else ZT)-pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZR,99)) for q in(-1,1)])-U(*fcells)      # closes the gap round their roots, and round the tongues up to the top of the holder: it has to back them, or they bend and the ports slide further
 def wallpads():              # small pads that bring the stepped-out front wall back to the caps
     return U(*[MF.batch_hull([px_(rect(y-2.9,y+2.9,z-3.,z+3.),XIN,XIN+.01),px_(rect(y-4.6,y+4.6,z-4.7,z+4.7),XIN+1.65,XIN+1.75)]) for y,z in S.CUP_PEGS])-box(XIN-1,XIN+3,-14,-11.,8,20)      # cut short beside L201: in a board-side drop it came within 0.12 mm of the corner of this pad
 def mcup(): return U(cup2(),wallpads()^U(pz(fsh,0,99),panel()[0]))

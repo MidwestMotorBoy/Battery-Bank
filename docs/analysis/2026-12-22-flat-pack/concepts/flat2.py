@@ -107,30 +107,40 @@ KZ0,KZR,KZB,KZT,KZP=70.65,74.0,79.85,81.7,79.95          # underside of the hold
 KL0,KL1,KLR,KLP,KCW=79.35,80.15,82.1,80.15,.8            # ledge the barb catches behind, roof of its pocket; roof of the tongue's pocket, wall of the soft collar
 kr=lambda q,X,V,b=0.:rect(X[0]-b,X[1]+b,*sorted((q*(PI+V[0]-b),q*(PI+V[1]+b))))
 KLC=.2       # the leg of a loose clip is this much thinner than its slot was drawn for: the slot has only 0.05 mm of room front and back, less than a printed hole loses. Taken off the side that is on top when it prints
-import os; PLUG=os.environ.get('PLUG')=='1'   # True: a soft TPU 95A plug takes the side load instead of the clip's hard tongue in a soft collar. It drops into a blind pocket in the holder from above and sits straight in the hard lid. A PETG tongue sheared off in the corner drop of 9797f54
+import os; SNAP=os.environ.get('PLUG')=='2'; PLUG=os.environ.get('PLUG') in('1','2')   # True: a soft TPU 95A plug takes the side load instead of the clip's hard tongue in a soft collar. It drops into a blind pocket in the holder from above and sits straight in the hard lid. A PETG tongue sheared off in the corner drop of 9797f54
 PLG=[(20.,.5),(25.8,.5),(25.8,3.6),(20.9,3.6),(20.,2.8)]; PLZ=(75.,79.95); PLC=.1      # its section (x, sideways from the valley's middle), foot and tip, room round it (a printed hole loses 0.05 to 0.2 a side, so it goes in snug)
 def plugsec(q,g=0.): return CS([np.array([(x,q*(PI+v)) for x,v in PLG][::q])]).offset(g,R_)
-def plugs(): return U(*[MF.batch_hull([pz(plugsec(q),PLZ[0]+.3,PLZ[1]-.5),pz(plugsec(q,-.3),*PLZ)]) for q in(-1,1)])      # TPU 95A, both ends eased
+def plugs(): return splugs() if SNAP else U(*[MF.batch_hull([pz(plugsec(q),PLZ[0]+.3,PLZ[1]-.5),pz(plugsec(q,-.3),*PLZ)]) for q in(-1,1)])      # TPU 95A, both ends eased
 def plugpockets(): return U(*[pz(plugsec(q,PLC),PLZ[0]-.05,ZT+1) for q in(-1,1)])
+# SNAP (PLUG=2): the plug does both jobs. Small beads click into the holder and, more easily, into the lid, so there is no hard clip, no slot for it and no glue. In the corner drops of
+# 4089182 and of nylon clips in 9797f54 the PETG holder tore along the clip's slot. The plug sits in the middle of the valley between two cells, where the holder is thickest
+if SNAP: PLG=[(19.2,-1.7),(23.4,-1.7),(23.4,1.7),(19.2,1.7),(18.3,.7),(18.3,-.7)]; PLZ=(73.,81.65)
+SBH,SBL=(75.8,.3,(19.6,23.)),(80.45,.25,(20.3,22.3)); SPR=81.9      # beads in the holder and in the lid: height (core as drawn), how far out, from-to along x. Roof of the lid's pocket
+def snapbead(q,b,g=0.,up=0.):
+    z,h,X=b; f=lambda e,dz:pz(rect(X[0]-g,X[1]+g,*sorted((q*(PI-1.7-e),q*(PI+1.7+e)))),z+up-dz,z+up+dz)
+    return MF.batch_hull([f(-.05,.3+h+.05+g),f(h+g,.3)])
+def splugs(): return U(*[U(MF.batch_hull([pz(plugsec(q),PLZ[0]+.4,PLZ[1]-.6),pz(plugsec(q,-.4),*PLZ)]),snapbead(q,SBH),snapbead(q,SBL)) for q in(-1,1)])
+def splugpockets(): return U(*[U(pz(plugsec(q,PLC),PLZ[0]-.05,ZT+1),snapbead(q,SBH,PLC),MF.batch_hull([pz(plugsec(q,PLC+.3),ZT,ZT+.01),pz(plugsec(q,PLC),ZT-.31,ZT-.3)])) for q in(-1,1)])
+def spocket(): return U(*[U(pz(plugsec(q,PLC),ZL-1,SPR),snapbead(q,SBL,PLC,ZL-ZT),MF.batch_hull([pz(plugsec(q,PLC+.35),ZL-.01,ZL),pz(plugsec(q,PLC),ZL+.35,ZL+.36)])) for q in(-1,1)])
 def pin1(q,cut=KLC):
     v=lambda P:CS([np.array([(q*(PI+a),z) for a,z in P][::q])])
     leg=v([(KVL[1],KZR-.3),(KVL[1],KZT),(KVL[0]+.3,KZT),(KVL[0]-KG,KZB+KG+.2),(KVL[0]-KG,KZB+KG),(KVL[0],KZB),(KVL[0],KZR-.3)])
     sq=lambda V,z0,z1:rect(*sorted((q*(PI+V[0]),q*(PI+V[1]))),z0,z1)
     a=csU(sq((KVL[0],KVP[1]),KZ0-.01,KZR),sq((KVL[0]-.5,KVP[1]+.5),KZ0-1.,KZ0),*([] if PLUG else [sq(KVP,KZR-.3,KZP)])); b=csU(sq(KVP,KZ0-.01,KZR if PLUG else KZP),sq((KVP[0]-.4,KVP[1]+.5),KZ0-1.,KZ0))
     return U(px_(a,*KXL),px_(leg,KXL[0],KXL[1]-cut),px_(b,KXL[1]-.01,KXP[1]))
-def pins(up=0.,cut=KLC): return U(pin1(1,cut),pin1(-1,cut)).translate((0,0,up))
+def pins(up=0.,cut=KLC): return MF() if SNAP else U(pin1(1,cut),pin1(-1,cut)).translate((0,0,up))
 def keys_flat(n,dy=11.):  # as printed, lying on their side: rights and lefts by turns. A wrong one doesn't go into its hole
     o=[]
     for i in range(n): q=pin1(1 if i%2==0 else -1).rotate((0,-90,0)); b=q.bounding_box(); o.append(q.translate((-(b[0]+b[3])/2,-(b[1]+b[4])/2+dy*(i-(n-1)/2),-b[2])))
     return U(*o)
 KVA=(KVL[0],KVP[1])
 KPG=.15      # room round the loose clips of the printed trial (0.05 before 12-28: a hole that prints small would not take them). They get a drop of glue there, because nothing else keeps the lid from pushing them down. The nylon holder has them in one piece (mount.holder_nylon)
-def pinbore(): return U(*[U(pz(kr(q,KXL,KVA,KPG),KZ0-.01,KZR+.15),pz(kr(q,KXP,KVP,KPG),KZ0-.01,KZR+.15 if PLUG else ZT+1),pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZ0,ZT+1),
+def pinbore(): return splugpockets() if SNAP else U(*[U(pz(kr(q,KXL,KVA,KPG),KZ0-.01,KZR+.15),pz(kr(q,KXP,KVP,KPG),KZ0-.01,KZR+.15 if PLUG else ZT+1),pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZ0,ZT+1),
     pz(csU(kr(q,KXL,(KVL[0]-.6,KVP[1]+.6),.1),kr(q,KXP,(KVP[0]-.5,KVP[1]+.6),.1)),KZ0-14,KZ0)) for q in(-1,1)],*([plugpockets()] if PLUG else []))      # room beside the leg, so the barb passes on the way in
 def keyposts(): return U(*[pz(csU(kr(q,KXL,KVA,1.35),kr(q,(KXP[0],KXP[1]-.6),KVP,1.35))-cansC(.15)-rect(XB-.2,60,-21.75,21.75),KZ0,ZT) for q in(-1,1)])
 legroom=lambda q,g=0.:kr(q,(KXL[0]-.35-g,KXL[1]+.35+g),(KVL[0]-KG-.6-g,KVL[1]+.45+g))
-def keyboss(g=0.): return U(*[pz(legroom(q,1.+g),ZL,KLR+1.0+g) for q in(-1,1)])                  # on the lid, over the leg: roof 1 mm, walls 1 mm
-def keypocket(): return U(*[U(pz(kr(q,(KXL[0]-.35,KXL[1]+.35),(KVL[0]-.25,KVL[1]+.45)),ZL-1,KL1+.01),pz(legroom(q),KL1,KLR)) for q in(-1,1)])
+def keyboss(g=0.): return U(*[box(17.-g,24.65+g,*sorted((q*(19.3-g),q*(26.2+g))),ZL,SPR+1.2+g) for q in(-1,1)]) if SNAP else U(*[pz(legroom(q,1.+g),ZL,KLR+1.0+g) for q in(-1,1)])                  # on the lid, over the leg: roof 1 mm, walls 1 mm
+def keypocket(): return spocket() if SNAP else U(*[U(pz(kr(q,(KXL[0]-.35,KXL[1]+.35),(KVL[0]-.25,KVL[1]+.45)),ZL-1,KL1+.01),pz(legroom(q),KL1,KLR)) for q in(-1,1)])
 BHW=21.6                 # half the board's width
 def shoulders(x0=20.):   # one beside each long edge of the board, 8 mm tall; two crush ribs each, 0.05 mm tight, that shave to fit the real board
     o=[]
@@ -325,7 +335,7 @@ def bead(): return U(pz(opening2-port_holes(0.),ZL+LIPT,ZC-.05),groove()-pz(port
 keyring=lambda z,g=0.:pz(opening_all.offset(1.45+g,R_)-opening_all.offset(.8-g,R_),ZL+LIPT-.01,ZL+z)      # rib of the soft lip that runs up into the lid: water has to go up, over and down, not straight along the bond
 KCX=.8      # wall of the collars at the tongue's narrow ends (front and back). 0.45 makes the collar steadier toward the board, being tried with the one-piece nylon holder
 colr=lambda q,g=0.:kr(q,(KXP[0]-KCX+KCW,KXP[1]+KCX-KCW),KVP,KCW+g)
-sockets=lambda g=0.:U(*[U(pz(plugsec(q,PLC+g),ZL-1,KLP),MF.batch_hull([pz(plugsec(q,PLC+.35),ZL-.01,ZL),pz(plugsec(q,PLC),ZL+.35,ZL+.36)])) if PLUG else pz(colr(q,g),ZL,KLP) for q in(-1,1)])      # soft collars in the lid, 0.05 mm tight on the tongues: they centre the lid and hold it sideways, with a little give
+sockets=lambda g=0.:MF() if SNAP else U(*[U(pz(plugsec(q,PLC+g),ZL-1,KLP),MF.batch_hull([pz(plugsec(q,PLC+.35),ZL-.01,ZL),pz(plugsec(q,PLC),ZL+.35,ZL+.36)])) if PLUG else pz(colr(q,g),ZL,KLP) for q in(-1,1)])      # soft collars in the lid, 0.05 mm tight on the tongues: they centre the lid and hold it sideways, with a little give
 def socklips(): return MF() if PLUG else U(*[pz(colr(q),ZL,KLP)-MF.batch_hull([pz(kr(q,KXP,KVP,.3),ZL-.01,ZL),pz(kr(q,KXP,KVP,-.05),ZL+.35,ZL+.36)])-pz(kr(q,KXP,KVP,-.05),ZL+.3,ZL+9) for q in(-1,1)])-keypocket()
 HP=3.35                  # room for a wide washer (DIN 9021, 6 mm across, 0.8 thick): a bare M2 head only has about 6 mm2 of plastic under it, because the hole is wide on purpose; a 5 mm washer has 13, this one 21.
                          # The b5a0ab8 corner drop pulls the middle rear screw with 426 N: 33 MPa under a 5 mm washer, 20 MPa under this one
