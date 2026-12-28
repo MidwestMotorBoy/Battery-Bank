@@ -24,7 +24,7 @@ Done separately with its own geometry code, sweeping each part along its path. I
 | What | Before | 039d6dc |
 |---|---|---|
 | Port cover rolling in, least room (rollin.py, d2.py) | 0.02 mm | 0.10 mm, and 0.03 mm with the lid's front 0.15 mm high. It doesn't go in with the lid 0.3 mm high |
-| Loose snap clips in the holder, per side | 0.05 mm | 0.15 mm, and glued in. The nylon holder has them in one piece (mount.holder_nylon) |
+| Loose snap clips in the holder, per side | 0.05 mm | 0.15 mm, and glued in. The nylon holder has them in one piece (mount.holder_nylon), with the gap round the thick leg filled up to the top of the holder |
 | Lower buttons past the cup's soft dots | 0.8 mm overlap | 0.25 mm clear |
 | Pulling the pack out by the lid: drag of the buttons, against 24 to 32 N of hold in the clips (estimates) | 22 to 33 N | 7 to 11 N, plus 3.4 N of weight |
 | Lid beside the two top wires | 0.23 mm | 0.34 mm |
@@ -33,3 +33,5 @@ Done separately with its own geometry code, sweeping each part along its path. I
 Still tight on a printer that isn't tuned: holes 0.4 mm small use up the room of the core in the cup, the board in the shoulders and the port cover, so those spots would need filing. With holes 0.2 mm small the core and the lid are fine, and the port cover only just fits.
 
 The build steps and print guides also changed: drill the screw holes, start the back lid screws before the port cover, put in the short screw first with a 0.8 mm washer, leave the button beside TS2 out until TS2 is soldered, tape the wires up, and glue the bottom bumper and side strips.
+
+**Found in the drops afterwards:** the first version of the one-piece nylon holder (039d6dc) filled the gap round the clips' thick legs only up to 2.65 mm below its top. The legs bent more and the ports slid 0.63 mm in the corner drop, where 30d969d had 0.49. Filled to the top, they slide 0.51 mm (corner) and 0.74 mm (narrow side), the same as before. The lid's better lip opens about 0.03 mm more: 0.51 and 0.57 mm, where new lips follow about 0.65 and aged ones about 0.50. One quick run each, full runs to follow.

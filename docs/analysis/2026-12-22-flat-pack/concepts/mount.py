@@ -92,7 +92,7 @@ def mholder(top):
         h=h-colholes()-U(*[wire(FW[k]['pts'],FW[k]['r']+.15) for k in('PACK−','PACK+','1N','4P')])      # the four end wires brush past the holder's feet
     return h
 def holder_nylon(): return U(mholder(True),*[b.translate((0,0,0)) for b in(pins(),keyfill())])      # the final top holder: clips and holder in one piece
-def keyfill(): return U(*[U(pz(kr(q,KXL,KVA,KPG+.05),KZ0,KZR),pz(kr(q,KXP,KVP,KPG+.05),KZ0,KZR+2.)-pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZR,99)) for q in(-1,1)])-U(*fcells)      # closes the gap round their roots
+def keyfill(): return U(*[U(pz(kr(q,KXL,KVA,KPG+.05),KZ0,KZR),pz(kr(q,KXP,KVP,KPG+.05),KZ0,ZT)-pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZR,99)) for q in(-1,1)])-U(*fcells)      # closes the gap round their roots, and round the tongues up to the top of the holder: it has to back them, or they bend and the ports slide further
 def wallpads():              # small pads that bring the stepped-out front wall back to the caps
     return U(*[MF.batch_hull([px_(rect(y-2.9,y+2.9,z-3.,z+3.),XIN,XIN+.01),px_(rect(y-4.6,y+4.6,z-4.7,z+4.7),XIN+1.65,XIN+1.75)]) for y,z in S.CUP_PEGS])-box(XIN-1,XIN+3,-14,-11.,8,20)      # cut short beside L201: in a board-side drop it came within 0.12 mm of the corner of this pad
 def mcup(): return U(cup2(),wallpads()^U(pz(fsh,0,99),panel()[0]))
