@@ -91,7 +91,7 @@ def mholder(top):
             h=U(h,pz(rect(23.4,28.2,*sorted((q*19.5,q*24)))-ribs2(BACK),2.2,6.4),pz(rect(XF+.15,28.2,*sorted((q*19.5,q*24)))-ribs2(BACK),6.3,8.5))    # the post leans on the cup's rib after BACK, so a side hit goes into the cup
         h=h-colholes()-U(*[wire(FW[k]['pts'],FW[k]['r']+.15) for k in('PACK−','PACK+','1N','4P')])      # the four end wires brush past the holder's feet
     return h
-def legbevel(): return U(*[MF.batch_hull([pz(kr(q,(KXL[0]-g,KXL[1]+g),(KVL[0]-.45-h,KVL[1]+.35+h)),z,z+.01) for z,g,h in((ZT-3.,.05,0.),(ZT,.4,.15),(ZT+1.,.4,.15))]) for q in(-1,1)])      # opens the leg's slot towards the top: in a narrow-side drop of dd7f590 the leg yielded where it met the edge
+def legbevel(): return U(*[MF.batch_hull([pz(kr(q,(KXL[0]-g,KXL[1]+g),(KVL[0]-.45-h,KVL[1]+.35+h)),z,z+.01) for z,g,h in((ZT-1.5,.05,0.),(ZT,.2,0.),(ZT+1.,.2,0.))]) for q in(-1,1)])      # opens the leg's slot a little at the top: in a narrow-side drop of dd7f590 the leg yielded where it met the edge. Keep it small: 0.4 over 3 mm (d7cea49) let the ports slide 0.06 to 0.09 mm further, because the slot steadies the clip
 def holder_nylon(): return U(U(mholder(True),keyfill())-legbevel(),pins())      # the final top holder: clips and holder in one piece
 def keyfill(): return U(*[U(pz(kr(q,KXL,KVA,KPG+.05),KZ0,KZR),pz(kr(q,KXP,KVP,KPG+.05),KZ0,ZT)-pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZR,99)) for q in(-1,1)])-U(*fcells)      # closes the gap round their roots, and round the tongues up to the top of the holder: it has to back them, or they bend and the ports slide further
 def wallpads():              # small pads that bring the stepped-out front wall back to the caps
