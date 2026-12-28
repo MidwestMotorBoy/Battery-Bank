@@ -36,4 +36,4 @@ The bumpers aren't in here. Their size can still change with the drop runs.
 - Whether the board rattles when you shake the closed box.
 - Whether both USB-C plugs click in fully.
 
-For the real pack, get the two holders in nylon (PA12) from a print service. Don't order them yet. The nylon top holder will have the two snap clips built in, so there's nothing to glue, but I'm still changing the gaps round the clips so a service can print them. In PETG both cracked in the simulated 1 m corner drop. PETG or PLA is fine for this trial.
+For the real pack, get the two holders in nylon (PA12) from a print service. Order them once the dry-run core fits, from the files in `nylon-holders`. The nylon top holder has the two snap clips built in, so there's nothing to glue. In PETG both cracked in the simulated 1 m corner drop. PETG or PLA is fine for this trial.

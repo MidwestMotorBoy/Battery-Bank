@@ -849,21 +849,28 @@ Only the cup and the root of the soft lips changed. Outer groove wall 1.6 mm ins
 
 The bigger rib chip of bd5a2a1's corner run (2.12 mm3 at (16.9, 21.7, 7.6)) did not come back in three runs (0.60). Not run for this version: board side, back, port end, slipping screws. Still the weakest spot: the outer groove wall at x 7 to 17, z 76.4, at the groove's bottom corner. A small radius there may help more than extra thickness.
 
-## 28 December 2026: dd7f590, the assembly fixes and a nylon top holder with its clips in one piece
+## 28 December 2026: 84753bd, the final nylon top holder with its clips in one piece
 
-What changed against 30d969d: more room round the port cover, wider top wire slots, the two soft dots 1.9 mm further out, and a top holder with the two snap clips in one piece (assembly-check/README.md has the reasons). 1 m, simulated, two normal runs a side; 30d969d in brackets.
+**An earlier table for dd7f590 stood here and is withdrawn.** The slot round each clip's thin leg was 0.05 mm wide, as small as the mesh tolerance, and the mesher filled it. All drops of 039d6dc, dd7f590, d7cea49 and 38d5d0a therefore had legs fused to the holder, fully or in part. A real powder-bed print would have fused them too.
 
-| | Narrow side | Corner by the ports |
-|---|---|---|
-| Lid opening, inner / middle / outer place, mm | 0.573 / 0.568 / 0.599 (0.543 / 0.527 / 0.552) | 0.736 / 0.670 / 0.506 (0.698 / 0.629 / 0.473) |
-| Furthest a port slides, mm | 0.75 (0.74) | 0.51 (0.50) |
-| Outer groove wall left, thinnest | 0.73 of 1.33 (0.33 to 0.35) | 0.93 of 1.40 (1.15 of 1.60) |
-| Inner groove wall left, thinnest | whole | 0.55 of 0.60 (0.55 of 0.62) |
-| Board strain, worst 1 % | 1,606 (1,445) | 756 (926) |
-| Ceramics over 1,000 | 8 to 9 (26 to 30) | 0 (0) |
+84753bd against 30d969d: the assembly fixes (assembly-check/README.md), 0.5 mm slots round the legs, a deeper and wider bar behind the ports, everything else round the clips solid. 1 m, simulated, normal mesh. The legs are bodies of their own, tied at the root, with contact. PA12 holders, PETG cup, lid and cover.
 
-- The first version (039d6dc) let the clips' thick legs bend, because the nylon round them stopped 2.65 mm below the holder's top. The ports slid 0.63 mm in the corner (quick run). dd7f590 fills it to the top.
-- The price of the stiffer clips is about 0.035 mm more lid opening on both sides. New lips (0.65) hold. Worn ones (about 0.50, estimated) let go on the narrow side, as before, and now sit at their limit in the corner.
-- Weak spot: the thin leg on the far side in the narrow-side drop, where it meets the holder's top edge at (23.3, -20.2, 78.5). 13 % of that slice is past 10 % strain. d7cea49 opens the slot there; runs to follow.
-- Board side, one run, 61508ef in brackets: the moved dots carry 187 N (168). Ports 0.70 mm (0.65), strain 1,401 (1,306), ceramics over 1,000: 11 (4), better lip 0.228 (0.215). A second run will show whether that's scatter.
-- Not run yet: back, port end, slipping screws.
+| | Board side, 2 runs | Narrow side, 2 runs | Corner | Back | Port end |
+|---|---|---|---|---|---|
+| Compared with | f5374c8 | 30d969d | 30d969d | 61508ef | 61508ef |
+| Ports slide, mm | 0.740 / 0.727 (0.795 / 0.774) | 0.695 / 0.802 (0.743 / 0.742) | 0.473 / 0.553 (0.455 / 0.497) | 0.607 / 0.615 (0.621 / 0.629) | 0.154 / 0.145 (0.124 / 0.123) |
+| Better rim lip opens, mm | 0.224 (0.222) | 0.566 (0.537) | 0.509 (0.473) | 0.157 (0.172) | 0.182 (0.172) |
+| Board strain, worst 1 % | 1,371 (1,587) | 1,675 (1,445) | 847 (926) | 1,535 (1,572) | 519 (576) |
+| Ceramics over 1,000, worst | 0, 972 (19, 1,184) | 10-11, 1,427 (26-30, 1,340) | 0, 874 (0, 942) | 62, 1,779 (59-60, 1,771) | 0 (0) |
+| Outer groove wall left | | 0.73 of 1.33 (0.33) | 0.98 of 1.58 (1.15 of 1.60) | | |
+
+f5374c8 is the same holder without the deeper bar.
+
+- **Where the port slide comes from:** in the board-side drop the bar behind the ports bowed about 0.3 mm between the clips and pushed the board along. The deeper bar takes about 14 % off that bow (the static check in beamfe.py had promised a third).
+- **The clip legs are fine now:** at most 5 % of a slice past 2 % strain, at the root, on the narrow side.
+- **Price of the deeper bar:** C403, just below its lower edge, goes from 1,078 to 1,427 on the narrow side. A bevel on that edge near |y| 10 might help, not tested.
+- **Compared with 61508ef on the board side** (loose clips, 0.65 mm) the ports slide about 0.09 mm further.
+- **Worn rim lips** (about 0.50 mm, estimated) would let go for a moment on the narrow side and are at their limit in the corner. New ones (0.65) hold everywhere.
+- Stiffer collars round the clips (KCX = .45) gained nothing on the board side. Not used.
+- The holders can't break in the model. After a real drop, look at the bar over the two middle cells (52 MPa in the corner, 0.04 mm3 past 10 % strain) and at the clips.
+- The O-rings, the screws' preload and the play in their holes aren't in the model.
