@@ -8,6 +8,7 @@ if __name__=='__main__':
     for n,b in dict(lid=lid2(),cup=MT.mcup(),ports=P).items(): print(n,'pushed up',V(H.translate(up),b if n!='ports' else b.translate(up)),flush=True)
     print('bodies',len(H.decompose()),'%.2f g, printed trial %.2f g and two clips %.2f g'%(H.volume()*1.01e-3,T.volume()*1.01e-3,pins().volume()*1.01e-3))
     print('on to the cells from above',{d:V(H.translate((0,0,d)),U(*fcells)) for d in(1.,4.,10.)})
+    S_=fstrips(); print('strips on from above',{d:(V(S_.translate((0,0,d)),H),V(S_.translate((0,0,d)),T)) for d in(.1,.4,.8,1.2,2.)},flush=True)
     c=MT.mcup(); print('into the cup from above',{d:V(H.translate((0,0,ZL-ZT+d)),c) for d in(.5,2.,5.,9.,20.,40.)},'(printed trial',{d:V(T.translate((0,0,ZL-ZT+d)),c) for d in(.5,2.,5.)},')',flush=True)
     J=m3.JoinType.Miter; o=[]
     for z in(58.,62.,66.,67.,68.,69.,70.,70.4,71.,72.,73.9,74.2,76.,77.2,77.5,78.,78.6,79.):

@@ -95,9 +95,9 @@ def mholder(top,z0=KZ0,x0=22.2):
     return h
 NGAP=.5      # smallest gap a powder-bed print (MJF, SLS) keeps open inside one part. With the 0.05 of the loose clips' slot the legs would fuse to the holder
 def legslot(g=NGAP): return U(*[pz(kr(q,KXL,KVL,g),KZR,ZT+1) for q in(-1,1)])
-NZ0=65.5      # lower edge of the nylon holder's bar behind the ports, 5 mm deeper than in the printed trial's holder. In the board-side drop of f5374c8 that bar bowed 0.3 mm and pushed the board along
-def ends(z0,xa=14.): b=beam(z0,False,xa,28.5); return U(*[b^box(0,99,*sorted((q*17.,q*28.5)),z0,ZT) for q in(-1,1)])      # solid round the clips and in the valley behind them: with the clips in one piece nothing has to pass there
 PLX=PR+5.6      # the top plate reaches in to here over the two middle cells, level with the opening for the nickel (10 mm wide, 0.6 mm of room)
+NZ0=65.5      # lower edge of the nylon holder's bar behind the ports, 5 mm deeper than in the printed trial's holder. In the board-side drop of f5374c8 that bar bowed 0.3 mm and pushed the board along
+def ends(z0,xa=14.): b=beam(z0,False,xa,28.5)-box(0,PLX,-60,60,Zc1,99); return U(*[b^box(0,99,*sorted((q*17.,q*28.5)),z0,ZT) for q in(-1,1)])      # solid round the clips and in the valley behind them: with the clips in one piece nothing has to pass there. The channel for the nickel, which goes on from above, stays open
 def platefill(x=PLX): return U(*[pz(circ(PR,y,7.7)^rect(x,30,-30,30),Zc1+RING,ZT) for y in YC[1:3]])-U(*[box(10.,XB+1,*sorted((q*(YW-.6),q*(YW+.65))),Zc1+.75,ZT+1) for q in(-1,1)])
 def slits(): return U(*[pz(circ(PR,y,CR+CLR+.2)^rect(PR+5.6,23.,-30,30),Zc1+RING,ZT) for y in YC[1:3]],*[pz(rect(24.4,26.2,*sorted((q*23.7,q*26.05))),71.2,ZT) for q in(-1,1)])-U(*[box(10.,XB+1,*sorted((q*(YW-.6),q*(YW+.65))),Zc1+.75,ZT+1) for q in(-1,1)])      # closes slits of 0.1 to 0.4 mm that would fuse anyway
 def holder_nylon(g=NGAP,z0=NZ0,xa=14.,px=PLX): return U(U(mholder(True,z0,21.9),ends(z0,xa),platefill(px),slits())-legslot(g),pins(cut=0.))      # the final top holder: clips and holder in one piece
