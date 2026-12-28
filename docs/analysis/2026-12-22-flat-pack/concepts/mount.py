@@ -7,7 +7,7 @@ SHK=.85                      # half size of the shank, in the board's 2.6 x 2.2 
 BRB,BRZ=1.5,.8               # half size of the barb behind the plate: .35 mm wider than the hole on each side
 BEV=.35; HY,HZ=1.15,1.05              # half size of the hole in the holder's 0.8 mm plate (z: plus the travel)
 FY,FZ=1.9,1.2                # half size of the room for the barb behind it
-CAPR=2.2; CRUSH=.15          # head radius, how far its tapered end rubs on the cup wall (no rattle)
+CAPR=2.2; CRUSH=.05          # head radius, how far its tapered end rubs on the cup wall (no rattle)
 PT=7.8; GN=.22; SHELF=3.65   # top of the lower posts; play of the guides at the notches; last-stop shelf, high enough to keep the board off the PACK wires
 CX0,CX1,CYA,CYB=24.0,26.35,18.4,20.8; CPRE=.6; CGAP=.2; ARM=.6      # columns of the floor pad: footprint, squeeze when closed, room in the post, height of the strip that joins them to the pad
 BACK=.3; FP=.2      # gap of the side blocks to the cup; room round the barb (mountmc.py: 0.2 and 0.1 were too tight for stock print settings)
@@ -91,15 +91,17 @@ def mholder(top):
             h=U(h,pz(rect(23.4,28.2,*sorted((q*19.5,q*24)))-ribs2(BACK),2.2,6.4),pz(rect(XF+.15,28.2,*sorted((q*19.5,q*24)))-ribs2(BACK),6.3,8.5))    # the post leans on the cup's rib after BACK, so a side hit goes into the cup
         h=h-colholes()-U(*[wire(FW[k]['pts'],FW[k]['r']+.15) for k in('PACK−','PACK+','1N','4P')])      # the four end wires brush past the holder's feet
     return h
+def holder_nylon(): return U(mholder(True),*[b.translate((0,0,0)) for b in(pins(),keyfill())])      # the final top holder: clips and holder in one piece
+def keyfill(): return U(*[U(pz(kr(q,KXL,KVA,KPG+.05),KZ0,KZR),pz(kr(q,KXP,KVP,KPG+.05),KZ0,KZR+2.)-pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZR,99)) for q in(-1,1)])-U(*fcells)      # closes the gap round their roots
 def wallpads():              # small pads that bring the stepped-out front wall back to the caps
     return U(*[MF.batch_hull([px_(rect(y-2.9,y+2.9,z-3.,z+3.),XIN,XIN+.01),px_(rect(y-4.6,y+4.6,z-4.7,z+4.7),XIN+1.65,XIN+1.75)]) for y,z in S.CUP_PEGS])-box(XIN-1,XIN+3,-14,-11.,8,20)      # cut short beside L201: in a board-side drop it came within 0.12 mm of the corner of this pad
 def mcup(): return U(cup2(),wallpads()^U(pz(fsh,0,99),panel()[0]))
 XR=XIN+PANEL+.3; DOTX=29.38-.1; DOTR,DOTB=4.,2.2      # tip of the dots: 0.1 mm of light squeeze on the inductors. Ball radius and body radius
 def dots():                  # TPU, printed with the cup into its pockets over L501 and L401. Round tips: soft where they first touch, so a tolerance of a few 0.1 mm only adds a few N, and stiffer the harder the board pushes. 45 deg underside, no support
     f=lambda x:max(DOTR**2-(DOTX+DOTR-x)**2,0)**.5; xe=DOTX+DOTR-(DOTR**2-DOTB**2)**.5; o=[]; X=np.append(DOTX+(xe-DOTX)*np.linspace(.02,1,9)**2,XR-.5)
-    for y in(-11.3,11.8):
+    for y,ya,yb in((-13.2,-15.9,-10.3),(13.7,10.8,16.5)):      # 1.9 further out since 12-28: the heads of the two lower buttons (|y| up to 10.8) ran into them on the way in
         d=MF.batch_hull([px_(circ(y,49,min(f(x),DOTB) if x<=xe else DOTB),x,x+.01) for x in X]+[px_(rect(y-1.5,y+1.5,49-DOTB-(XR-.5-xe),49),XR-.51,XR-.5)])
-        o+=[px_(rect(y-3,y+3,45,52),XR-.6,XR),d]
+        o+=[px_(rect(ya,yb,45,52),XR-.6,XR),d]
     return U(*o)
 def board(): return box(XB,XF,-21.6,21.6,4.3,78.65)-box(XB-1,XF+1,16.6,30,0,9.1)-box(XB-1,XF+1,-30,-16.6,0,9.1)-U(*[px_(hull(circ(y-.2,z,1.1),circ(y+.2,z,1.1)),XB-1,XF+1) for y,z in S.CUP_PEGS])
 if __name__=='__main__':

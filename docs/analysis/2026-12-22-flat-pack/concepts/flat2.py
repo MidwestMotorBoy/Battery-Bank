@@ -118,7 +118,8 @@ def keys_flat(n,dy=11.):  # as printed, lying on their side: rights and lefts by
     for i in range(n): q=pin1(1 if i%2==0 else -1).rotate((0,-90,0)); b=q.bounding_box(); o.append(q.translate((-(b[0]+b[3])/2,-(b[1]+b[4])/2+dy*(i-(n-1)/2),-b[2])))
     return U(*o)
 KVA=(KVL[0],KVP[1])
-def pinbore(): return U(*[U(pz(kr(q,KXL,KVA,.05),KZ0-.01,KZR+.15),pz(kr(q,KXP,KVP,.05),KZ0-.01,ZT+1),pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZ0,ZT+1),
+KPG=.15      # room round the loose clips of the printed trial (0.05 before 12-28: a hole that prints small would not take them). They get a drop of glue there, because nothing else keeps the lid from pushing them down. The nylon holder has them in one piece (mount.holder_nylon)
+def pinbore(): return U(*[U(pz(kr(q,KXL,KVA,KPG),KZ0-.01,KZR+.15),pz(kr(q,KXP,KVP,KPG),KZ0-.01,ZT+1),pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZ0,ZT+1),
     pz(csU(kr(q,KXL,(KVL[0]-.6,KVP[1]+.6),.1),kr(q,KXP,(KVP[0]-.5,KVP[1]+.6),.1)),KZ0-14,KZ0)) for q in(-1,1)])      # room beside the leg, so the barb passes on the way in
 def keyposts(): return U(*[pz(csU(kr(q,KXL,KVA,1.35),kr(q,(KXP[0],KXP[1]-.6),KVP,1.35))-cansC(.15)-rect(XB-.2,60,-21.75,21.75),KZ0,ZT) for q in(-1,1)])
 legroom=lambda q,g=0.:kr(q,(KXL[0]-.35-g,KXL[1]+.35+g),(KVL[0]-KG-.6-g,KVL[1]+.45+g))
@@ -330,7 +331,7 @@ def gplan(g=0.):    # guard outline: frame round both ports + two arms that run 
 # The port cover is also the clamp for the lid's front edge. In the 2aacb42 corner drop the lid opened 2.7 mm by the ports: the two front
 # screws are 68 mm apart and nothing held it between them. So the cover takes over the lid's front edge (WY) and carries a skirt with a
 # lip (tooth) that hooks under the cup's rim. It rolls in: lip under the rim first, then the back edge down (hookin.py checks the way in).
-WY=36.6; JY,JT,JD,JC,JG=22.,1.9,1.2,.15,.10     # half widths of the bar and the skirt, skirt thickness, depth of the lip under the rim, its vertical play, gap to the rim's face
+WY=36.6; JY,JT,JD,JC,JG=22.,1.9,1.2,.15,.20     # half widths of the bar and the skirt, skirt thickness, depth of the lip under the rim, its vertical play, gap to the rim's face
 XR=XIN+LAND; ZLG=ZR-RIMT; TOPZ=ZL+LIDT+2.0      # rim's face, rim's underside, top of the lid's stiff edge
 def wide(g=0.,cv=None):
     o=(cav if cv is None else cv).offset(LAND,R_); return csU(gplan(g),fronts(csU(o,ears2()),cv).offset(9 if g else 0,R_)^rect(GX1-3.,60,-WY-g,WY+g))
@@ -347,12 +348,17 @@ TG,TYS,TS=.6,((-5.,5.),),.08      # tongue: how far it stands out, from and to y
 back2=lambda g=0.:rect(CX-g,GX1-2.,-CY2-g,CY2+g)
 def frame2():
     pk=rrect(PX-4.0,PX+4.0,-13.4,13.4,1.2); zt=ZL+LIDT; m=U(pz(back2()-pk,zt+.1,CTOP),pz(back2()^gplan()-pk,ZC,CTOP),box(PX-4.2,PX+4.2,-.25,.25,ZC,CTOP),MF.batch_hull([pz(circ(*SBK,4.2),CTOP-.5,BST+.1+SFL),pz(circ(*SBK,4.8),CTOP-.5,CTOP-.4)])^box(CX,99,-9,9,0,99))
-    return m-pz(circ(*SBK,BSR+.2),0,BST+.1)-pz(circ(*SBK,1.2),0,99)
-tongue=lambda g=0.:U(*[box(XR-1.,XR+TG+g,a-g,b+g,ZL-(TS if g else 0.),ZC+(.01 if g else 0.)) for a,b in TYS])      # g: the slots for them
+    return m-pz(circ(*SBK,BSR+BHG),0,BST+.1)-pz(circ(*SBK,1.2),0,99)
+# 12-28: the cover had as little as 0.02 mm of room while it rolls in (assembly-check/rollin.py). A bevel on the tongue, a taper on the boss, 0.3 mm round the boss, 0.1 over the tongue and 0.2 in front of the rim
+# give it 0.11 to 0.17 mm, and it goes in with the lid's front still 0.15 mm high. The play that limits how far the lid can open (JC under the rim, TS under the tongue) is as it was.
+TB,BTAP,BHG=.3,.5,.3     # bevel of the tongue's edges, how much the boss narrows to its top, room round the boss
+def tongue(g=0.):        # g: the slots for them
+    if g: return U(*[box(XR-1.,XR+TG+g,a-g,b+g,ZL-TS,ZC+.1) for a,b in TYS])
+    return U(*[MF.batch_hull([box(XR-1.,XR+TG-TB,a,b,ZL,ZC),box(XR-1.,XR+TG,a+TB,b-TB,ZL+TB,ZC-TB)]) for a,b in TYS])
 def guard(cv=None,seal=None):
     e=(cav if cv is None else cv); e=(e.offset(LAND,R_)-e.offset(LAND-3.2,R_))^rect(GX1-3.,60,-WY,WY)
     m=U(pz(wide(cv=cv),ZC,ZC+GH),pz(e,ZC,TOPZ),clamp())-pz(rrect(PX-4.0,PX+4.0,-13.4,13.4,1.2),ZC+GW,ZC+9)-pz(shellp(GA),ZC-1,ZC+9)
-    if (seal or PSEAL)!='lip': m=U(m-tongue(.2),frame2())
+    if (seal or PSEAL)!='lip': m=U(m-tongue(.3),frame2())
     m=U(m,lipweb()) if (seal or PSEAL)=='lip' else U(m,box(PX-4.2,PX+4.2,-.25,.25,ZC,ZC+GH))      # rib between the ports: two rings push on that strip
     return m-U(*[U(pz(circ(x,y,LFLOAT),ZC-1,ZC+9),pz(circ(x,y,HP),ZC+GH,ZC+9)) for x,y in FSCR[3:]])
 import os
@@ -384,10 +390,10 @@ def edgegap(): return box(XB-.6,XF+.6,-22.2,22.2,ZL-1,ZL+EDR)-U(*[box(XB-2,XF+2,
 def lid2(cv=None,scr=None,wires=True,seal=None):
     zt=ZL+LIDT; cv=cav if cv is None else cv; m=pz(lidplan(cv,scr),ZL,zt)
     m=U(m,stiff(cv),seats(cv,scr),keyboss())      # stiff edge, so the lid presses both lips between the screws
-    lp=(seal or PSEAL)=='lip'; m=U(m,box(GX0-3.0,GX0-.2,-10.5,10.5,zt-.1,ZC+HK+1.2)) if lp else U(m-pz(back2(.2),zt,99),pz(circ(*SBK,BSR),zt-.1,BST))-pz(circ(*SBK,.85),SBZ,99)
+    lp=(seal or PSEAL)=='lip'; m=U(m,box(GX0-3.0,GX0-.2,-10.5,10.5,zt-.1,ZC+HK+1.2)) if lp else U(m-pz(back2(.2),zt,99),pz(circ(*SBK,BSR),zt-.1,zt+.01),MF.batch_hull([pz(circ(*SBK,BSR),zt,zt+.01),pz(circ(*SBK,BSR-BTAP),BST-.01,BST)]))-pz(circ(*SBK,.85),SBZ,99)
     if not lp: m=U(m,tongue())
     m=m-pz(wide(.15,cv),ZC,zt+9)-box(GX0-.2,GX0+1,-10.6,10.6,zt,zt+9)
-    if wires: m=m-edgegap()-U(*[box(XB-1.2,XF+1.6,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+1.0) for q in(-1,1)],*[box(16.,XB,*sorted((q*(YW-.6),q*(YW+.65))),ZL-1,ZL+.5) for q in(-1,1)])
+    if wires: m=m-edgegap()-U(*[box(XB-1.2,XF+1.6,*sorted((q*(YW-.8),q*(YW+1.3))),ZL-1,ZL+1.0) for q in(-1,1)],*[box(16.,XB,*sorted((q*(YW-.8),q*(YW+1.3))),ZL-1,ZL+.5) for q in(-1,1)])
     m=m-ohole() if (seal or PSEAL)=='oring' else m-lipcut() if (seal or PSEAL)=='lip' else m-pz(opening2,ZL-1,ZL+9)-pz(opening_all.offset(LAP,R_),ZL-1,ZL+LIPT)-groove()-keyring(1.2)
     return m-sockets()-keypocket()-fpil(ZL-1,ZL+9,LFLOAT,scr)-fpil(zt+SEATH,zt+9,HP,rears(scr))-fpil(zt,zt+9,HP,[p for p in(scr or FSCR) if p[0]>=10])
 def lips2(seal=None):    # soft parts printed in the lid: the collars for the snap keys, and on the silicone lid also the lip under the bead
