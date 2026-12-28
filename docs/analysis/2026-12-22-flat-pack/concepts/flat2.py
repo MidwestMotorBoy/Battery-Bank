@@ -108,7 +108,7 @@ KL0,KL1,KLR,KLP,KCW=79.35,80.15,82.1,80.15,.8            # ledge the barb catche
 kr=lambda q,X,V,b=0.:rect(X[0]-b,X[1]+b,*sorted((q*(PI+V[0]-b),q*(PI+V[1]+b))))
 KLC=.2       # the leg of a loose clip is this much thinner than its slot was drawn for: the slot has only 0.05 mm of room front and back, less than a printed hole loses. Taken off the side that is on top when it prints
 import os; PLUG=os.environ.get('PLUG')=='1'   # True: a soft TPU 95A plug takes the side load instead of the clip's hard tongue in a soft collar. It drops into a blind pocket in the holder from above and sits straight in the hard lid. A PETG tongue sheared off in the corner drop of 9797f54
-PLG=[(20.,.5),(25.8,.5),(25.8,3.6),(20.9,3.6),(20.,2.8)]; PLZ=(75.,79.95); PLC=.05      # its section (x, sideways from the valley's middle), foot and tip, room round it
+PLG=[(20.,.5),(25.8,.5),(25.8,3.6),(20.9,3.6),(20.,2.8)]; PLZ=(75.,79.95); PLC=.1      # its section (x, sideways from the valley's middle), foot and tip, room round it (a printed hole loses 0.05 to 0.2 a side, so it goes in snug)
 def plugsec(q,g=0.): return CS([np.array([(x,q*(PI+v)) for x,v in PLG][::q])]).offset(g,R_)
 def plugs(): return U(*[MF.batch_hull([pz(plugsec(q),PLZ[0]+.3,PLZ[1]-.5),pz(plugsec(q,-.3),*PLZ)]) for q in(-1,1)])      # TPU 95A, both ends eased
 def plugpockets(): return U(*[pz(plugsec(q,PLC),PLZ[0]-.05,ZT+1) for q in(-1,1)])
@@ -325,7 +325,7 @@ def bead(): return U(pz(opening2-port_holes(0.),ZL+LIPT,ZC-.05),groove()-pz(port
 keyring=lambda z,g=0.:pz(opening_all.offset(1.45+g,R_)-opening_all.offset(.8-g,R_),ZL+LIPT-.01,ZL+z)      # rib of the soft lip that runs up into the lid: water has to go up, over and down, not straight along the bond
 KCX=.8      # wall of the collars at the tongue's narrow ends (front and back). 0.45 makes the collar steadier toward the board, being tried with the one-piece nylon holder
 colr=lambda q,g=0.:kr(q,(KXP[0]-KCX+KCW,KXP[1]+KCX-KCW),KVP,KCW+g)
-sockets=lambda g=0.:U(*[pz(plugsec(q,PLC+g),ZL-1,KLP) if PLUG else pz(colr(q,g),ZL,KLP) for q in(-1,1)])      # soft collars in the lid, 0.05 mm tight on the tongues: they centre the lid and hold it sideways, with a little give
+sockets=lambda g=0.:U(*[U(pz(plugsec(q,PLC+g),ZL-1,KLP),MF.batch_hull([pz(plugsec(q,PLC+.35),ZL-.01,ZL),pz(plugsec(q,PLC),ZL+.35,ZL+.36)])) if PLUG else pz(colr(q,g),ZL,KLP) for q in(-1,1)])      # soft collars in the lid, 0.05 mm tight on the tongues: they centre the lid and hold it sideways, with a little give
 def socklips(): return MF() if PLUG else U(*[pz(colr(q),ZL,KLP)-MF.batch_hull([pz(kr(q,KXP,KVP,.3),ZL-.01,ZL),pz(kr(q,KXP,KVP,-.05),ZL+.35,ZL+.36)])-pz(kr(q,KXP,KVP,-.05),ZL+.3,ZL+9) for q in(-1,1)])-keypocket()
 HP=3.35                  # room for a wide washer (DIN 9021, 6 mm across, 0.8 thick): a bare M2 head only has about 6 mm2 of plastic under it, because the hole is wide on purpose; a 5 mm washer has 13, this one 21.
                          # The b5a0ab8 corner drop pulls the middle rear screw with 426 N: 33 MPa under a 5 mm washer, 20 MPa under this one
