@@ -22,6 +22,6 @@ A 24 mm box with the real double rim lip and a flat lid. It has no electronics i
 4. If it's wet, look at where. A wet line at one corner points to the seam. Damp walls point to gaps in the print, so raise the flow or the nozzle temperature.
 
 ## 3. Dry run
-The holders are new since December 26: a rib behind the board now leans on the two middle cells, so those two go in tighter than the outer ones.
+The holders are new since December 26: a rib behind the board now leans on the two middle cells, so those two go in tighter than the outer ones. **Snap clips again on 28 December, 1 PM Chicago time:** their thin leg is 0.2 mm thinner, because its slot had only 0.05 mm of room and a print can lose more than that. If you printed older clips, print only the clips again. The other parts are the same.
 
 Four light dummy cells with + and - marks, both holders and four snap clips (two are spares). Push two clips, one left and one right, up through the top holder from below before the cells go in. Fix each one with a drop of superglue at its head, and keep glue off the thin leg. Put a second small drop round the thick leg where it comes out of the top. Without it the clips bend in a drop and the ports slide further. Without glue the lid pushes them down instead of clicking on. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.

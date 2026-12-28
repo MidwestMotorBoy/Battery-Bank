@@ -106,13 +106,14 @@ KVL,KVP=(-2.6,-1.),(1.2,3.1); KG=.6                      # the same, sideways fr
 KZ0,KZR,KZB,KZT,KZP=70.65,74.0,79.85,81.7,79.95          # underside of the holder's boss, root of the leg, start of the barb, tip, top of the tongue (core as drawn, 0.1 below the lid)
 KL0,KL1,KLR,KLP,KCW=79.35,80.15,82.1,80.15,.8            # ledge the barb catches behind, roof of its pocket; roof of the tongue's pocket, wall of the soft collar
 kr=lambda q,X,V,b=0.:rect(X[0]-b,X[1]+b,*sorted((q*(PI+V[0]-b),q*(PI+V[1]+b))))
-def pin1(q):
+KLC=.2       # the leg of a loose clip is this much thinner than its slot was drawn for: the slot has only 0.05 mm of room front and back, less than a printed hole loses. Taken off the side that is on top when it prints
+def pin1(q,cut=KLC):
     v=lambda P:CS([np.array([(q*(PI+a),z) for a,z in P][::q])])
     leg=v([(KVL[1],KZR-.3),(KVL[1],KZT),(KVL[0]+.3,KZT),(KVL[0]-KG,KZB+KG+.2),(KVL[0]-KG,KZB+KG),(KVL[0],KZB),(KVL[0],KZR-.3)])
     sq=lambda V,z0,z1:rect(*sorted((q*(PI+V[0]),q*(PI+V[1]))),z0,z1)
-    a=csU(sq((KVL[0],KVP[1]),KZ0-.01,KZR),sq((KVL[0]-.5,KVP[1]+.5),KZ0-1.,KZ0),leg,sq(KVP,KZR-.3,KZP)); b=csU(sq(KVP,KZ0-.01,KZP),sq((KVP[0]-.4,KVP[1]+.5),KZ0-1.,KZ0))
-    return U(px_(a,*KXL),px_(b,KXL[1]-.01,KXP[1]))
-def pins(up=0.): return U(pin1(1),pin1(-1)).translate((0,0,up))
+    a=csU(sq((KVL[0],KVP[1]),KZ0-.01,KZR),sq((KVL[0]-.5,KVP[1]+.5),KZ0-1.,KZ0),sq(KVP,KZR-.3,KZP)); b=csU(sq(KVP,KZ0-.01,KZP),sq((KVP[0]-.4,KVP[1]+.5),KZ0-1.,KZ0))
+    return U(px_(a,*KXL),px_(leg,KXL[0],KXL[1]-cut),px_(b,KXL[1]-.01,KXP[1]))
+def pins(up=0.,cut=KLC): return U(pin1(1,cut),pin1(-1,cut)).translate((0,0,up))
 def keys_flat(n,dy=11.):  # as printed, lying on their side: rights and lefts by turns. A wrong one doesn't go into its hole
     o=[]
     for i in range(n): q=pin1(1 if i%2==0 else -1).rotate((0,-90,0)); b=q.bounding_box(); o.append(q.translate((-(b[0]+b[3])/2,-(b[1]+b[4])/2+dy*(i-(n-1)/2),-b[2])))
@@ -317,8 +318,10 @@ GRV=.4                   # V groove in the opening's wall, so the bead also hold
 def groove(): zm=(ZL+LIPT+ZC)/2; h=(ZC-ZL-LIPT)/2; return U(*[pz(opening_all.offset(GRV*(1-abs(k+.5)/5),R_),zm+h*k/5-.005,zm+h*(k+1)/5+.005) for k in range(-5,5)])-box(PX-9,PX+9,-.5,.5,ZL,ZC)
 def bead(): return U(pz(opening2-port_holes(0.),ZL+LIPT,ZC-.05),groove()-pz(port_holes(0.),ZL,ZC))
 keyring=lambda z,g=0.:pz(opening_all.offset(1.45+g,R_)-opening_all.offset(.8-g,R_),ZL+LIPT-.01,ZL+z)      # rib of the soft lip that runs up into the lid: water has to go up, over and down, not straight along the bond
-sockets=lambda g=0.:U(*[pz(kr(q,KXP,KVP,KCW+g),ZL,KLP) for q in(-1,1)])      # soft collars in the lid, 0.05 mm tight on the tongues: they centre the lid and hold it sideways, with a little give
-def socklips(): return U(*[pz(kr(q,KXP,KVP,KCW),ZL,KLP)-MF.batch_hull([pz(kr(q,KXP,KVP,.3),ZL-.01,ZL),pz(kr(q,KXP,KVP,-.05),ZL+.35,ZL+.36)])-pz(kr(q,KXP,KVP,-.05),ZL+.3,ZL+9) for q in(-1,1)])-keypocket()
+KCX=.8      # wall of the collars at the tongue's narrow ends (front and back). 0.45 makes the collar steadier toward the board, being tried with the one-piece nylon holder
+colr=lambda q,g=0.:kr(q,(KXP[0]-KCX+KCW,KXP[1]+KCX-KCW),KVP,KCW+g)
+sockets=lambda g=0.:U(*[pz(colr(q,g),ZL,KLP) for q in(-1,1)])      # soft collars in the lid, 0.05 mm tight on the tongues: they centre the lid and hold it sideways, with a little give
+def socklips(): return U(*[pz(colr(q),ZL,KLP)-MF.batch_hull([pz(kr(q,KXP,KVP,.3),ZL-.01,ZL),pz(kr(q,KXP,KVP,-.05),ZL+.35,ZL+.36)])-pz(kr(q,KXP,KVP,-.05),ZL+.3,ZL+9) for q in(-1,1)])-keypocket()
 HP=3.35                  # room for a wide washer (DIN 9021, 6 mm across, 0.8 thick): a bare M2 head only has about 6 mm2 of plastic under it, because the hole is wide on purpose; a 5 mm washer has 13, this one 21.
                          # The b5a0ab8 corner drop pulls the middle rear screw with 426 N: 33 MPa under a 5 mm washer, 20 MPa under this one
 LFLOAT=1.45              # lid and cover screw holes, 0.45 mm larger than the screw all round, so the lid can follow the pins before it is tightened

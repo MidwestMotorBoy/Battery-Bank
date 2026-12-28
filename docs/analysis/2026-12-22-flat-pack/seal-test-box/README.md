@@ -2,7 +2,7 @@
 
 The flat pack at full depth, cut down from 105 to 74 mm wide. It holds a real P0 board where the final box will, with no cells. The port openings, snap clips, port cover, double rim lip and lid screws match the real design. It tests the seals only, not strength or heat.
 
-**What changed on 28 December. Don't mix these parts with older files.** The assembly check found two spots that were too tight for a real print. The port cover has more room to roll in, on the cover and on the lid. The holes for the snap clips in the carrier are 0.1 mm wider on each side, and the clips now get a drop of glue. The port gauge, the cup's lips and the soft feet are the same.
+**What changed on 28 December. Don't mix these parts with older files.** The assembly check found two spots that were too tight for a real print. The port cover has more room to roll in, on the cover and on the lid. The holes for the snap clips in the carrier are 0.1 mm wider on each side, and the clips now get a drop of glue. The port gauge, the cup's lips and the soft feet are the same. **Snap clips again on 28 December, 1 PM Chicago time:** their thin leg is 0.2 mm thinner, because its slot had only 0.05 mm of room and a print can lose more than that. If you printed older clips, print only the clips again. The other parts are the same.
 
 **What changed on 27 December. Don't mix these parts with files from before 2:15 PM Chicago time that day.**
 - The ring round each port is now 7 x 2 mm, and the port's own red ring comes off first.
