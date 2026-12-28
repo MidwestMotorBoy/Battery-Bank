@@ -23,8 +23,8 @@ The bumpers aren't in here. Their size can still change with the drop runs.
 
 ## Build it
 1. Follow the build steps on the [3D page](https://claude.ai/artifact/Rx1D29BBRCYbDvk4nPZB47), with dummy cells and a spare, unpowered board.
-2. Put the soft pad in the cup, columns up, then slide the core in with the lid on. It should go in by hand. If it sticks, look for rub marks on the blocks beside the board and on the back corners near the floor, and sand those.
-3. Take the red ring off both ports. Drop a lightly greased silicone O-ring (7 x 2 mm) into the funnel round each port. Press the lid down by the ports. Put the port cover's lip under the front edge of the cup, then roll the back of the cover down until it sits flat. The lid's front edge slides into the slot in the cover. Fit the five M2 x 12 screws with a 6 mm washer under each head, and one M2 x 5 with a washer in the hole behind the ports. Use no longer screw there.
+2. Put the soft pad in the cup, columns up, click the lid onto the core with a fingertip under the head of each snap clip and your thumbs on the lid (pushing on the lid alone slides the clips down), then slide the core in. It should go in by hand. If it sticks, look for rub marks on the blocks beside the board and on the back corners near the floor, and sand those.
+3. Take the red ring off both ports. Drop a lightly greased silicone O-ring (7 x 2 mm) into the funnel round each port. Start the three back screws and leave them a turn loose. Press the front of the lid all the way down and hold it. Put the port cover's lip under the front edge of the cup, then roll the back of the cover down until it sits flat. The lid's front edge slides into the slot in the cover. Press on the back of the cover and fit the M2 x 5 with a washer in the hole behind the ports first. Use no longer screw there. Then fit the two front screws. The five lid screws are M2 x 12, with a 6 mm washer under each head. Tighten them all a little at a time.
 
 ## What to write down
 - Whether the port cover rolls in by hand, and whether it then holds the lid down without a gap. The lip has 0.15 mm of play.

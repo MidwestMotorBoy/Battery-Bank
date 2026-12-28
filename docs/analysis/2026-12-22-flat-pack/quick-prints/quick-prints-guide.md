@@ -24,4 +24,4 @@ A 24 mm box with the real double rim lip and a flat lid. It has no electronics i
 ## 3. Dry run
 The holders are new since December 26: a rib behind the board now leans on the two middle cells, so those two go in tighter than the outer ones.
 
-Four light dummy cells with + and - marks, both holders and four snap clips (two are spares). Push two clips, one left and one right, up through the top holder from below before the cells go in. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.
+Four light dummy cells with + and - marks, both holders and four snap clips (two are spares). Push two clips, one left and one right, up through the top holder from below before the cells go in. Nothing holds them up, so when you fit a lid, keep a fingertip under each head and squeeze. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.
