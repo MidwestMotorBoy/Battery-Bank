@@ -57,20 +57,22 @@ SH=(22.65,23.45)              # shields: a thin wall between the soldered wire e
 def shield(top):
     if top: return U(*[pz(rect(*SH,*sorted((q*11.0,q*15.4)))-cansC(CLR/2),70.6,ZT-1.3) for q in(-1,1)])
     return U(pz(rect(*SH,-15.4,15.4)-cansC(CLR/2),Zc0-LIP,7.8),*[pz(rect(*SH,*sorted((q*11.2,q*15.4)))-cansC(CLR/2),7.7,14.8) for q in(-1,1)])
-def beam():      # stiffens the top holder's thin front edge, behind the board and between the two snap keys: the cells push that edge toward the board, and the ports go with it. 0.5 g, about 44 % less movement at the ports in a static check
-    b=box(22.2,XB-.2,-24.5,24.5,KZ0,ZT)
-    b=b-U(*[pz(circ(x,y,CR+CLR),0,99) for x,y in FC])-pinbore()-fstrips()
+def beam(z0=KZ0,bores=True,x0=22.2,y1=24.5):      # stiffens the top holder's thin front edge, behind the board and between the two snap keys: the cells push that edge toward the board, and the ports go with it. 0.5 g, about 44 % less movement at the ports in a static check
+    b=box(x0,XB-.2,-y1,y1,z0,ZT)
+    b=b-U(*[pz(circ(x,y,CR+CLR),0,99) for x,y in FC])-fstrips()
+    if bores: b=b-pinbore()
+    if z0<KZ0: b=b-pz(ribs2(.5),z0-1,KZ0)      # the cup's ribs beside the board reach up to here
     for k,v in BP.items():
         q=v.reshape(-1,3); lo,hi=q.min(0)-.3,q.max(0)+.3
-        if lo[0]<XB and hi[2]>KZ0 and k not in('J401','J501'): b=b-box(min(lo[0],XB-.5),XB+1,lo[1],hi[1],lo[2],hi[2])
+        if lo[0]<XB and hi[2]>z0 and k not in('J401','J501'): b=b-box(min(lo[0],XB-.5),XB+1,lo[1],hi[1],lo[2],hi[2])
         elif k in('J401','J501'): b=b-U(*[MF.hull_points(q).translate(d) for d in((-.3,0,0),(0,.3,0),(0,-.3,0),(0,0,.3),(0,0,-.3),(0,0,0))])      # the ports never touch it
     for k,w in FW.items(): b=b-wire(w['pts'],w['r']+.3)
     b=b-U(*[box(16.,XB+1,*sorted((q*(YW-.6),q*(YW+.65))),Zc1+.75,ZT+1) for q in(-1,1)])      # the two top wires still drop in from above
     b=b-U(*[px_(circ(*w['hole'],1.5),XB-1.6,XB+1) for w in FW.values()])      # room for the solder and the wire end that stick out behind the board
     return max((b-gel()).decompose(),key=lambda m:m.volume())
-def mholder(top):
+def mholder(top,z0=KZ0,x0=22.2):
     h=fholder(top)
-    if top: h=U(h,beam())
+    if top: h=U(h,beam(z0,x0=x0))
     for y,z in S.CUP_PEGS:
         if (z>40)!=top: continue
         f=UF if top else LF
@@ -93,7 +95,12 @@ def mholder(top):
     return h
 NGAP=.5      # smallest gap a powder-bed print (MJF, SLS) keeps open inside one part. With the 0.05 of the loose clips' slot the legs would fuse to the holder
 def legslot(g=NGAP): return U(*[pz(kr(q,KXL,KVL,g),KZR,ZT+1) for q in(-1,1)])
-def holder_nylon(g=NGAP): return U(U(mholder(True),keyfill(),pz(csU(*[kr(q,KXL,KVA,KPG+.05) for q in(-1,1)]),KZ0,ZT)-U(*fcells))-legslot(g),pins(cut=0.))      # the final top holder: clips and holder in one piece
+NZ0=65.5      # lower edge of the nylon holder's bar behind the ports, 5 mm deeper than in the printed trial's holder. In the board-side drop of f5374c8 that bar bowed 0.3 mm and pushed the board along
+def ends(z0,xa=14.): b=beam(z0,False,xa,28.5); return U(*[b^box(0,99,*sorted((q*17.,q*28.5)),z0,ZT) for q in(-1,1)])      # solid round the clips and in the valley behind them: with the clips in one piece nothing has to pass there
+PLX=PR+5.6      # the top plate reaches in to here over the two middle cells, level with the opening for the nickel (10 mm wide, 0.6 mm of room)
+def platefill(x=PLX): return U(*[pz(circ(PR,y,7.7)^rect(x,30,-30,30),Zc1+RING,ZT) for y in YC[1:3]])-U(*[box(10.,XB+1,*sorted((q*(YW-.6),q*(YW+.65))),Zc1+.75,ZT+1) for q in(-1,1)])
+def slits(): return U(*[pz(circ(PR,y,CR+CLR+.2)^rect(PR+5.6,23.,-30,30),Zc1+RING,ZT) for y in YC[1:3]],*[pz(rect(24.4,26.2,*sorted((q*23.7,q*26.05))),71.2,ZT) for q in(-1,1)])-U(*[box(10.,XB+1,*sorted((q*(YW-.6),q*(YW+.65))),Zc1+.75,ZT+1) for q in(-1,1)])      # closes slits of 0.1 to 0.4 mm that would fuse anyway
+def holder_nylon(g=NGAP,z0=NZ0,xa=14.,px=PLX): return U(U(mholder(True,z0,21.9),ends(z0,xa),platefill(px),slits())-legslot(g),pins(cut=0.))      # the final top holder: clips and holder in one piece
 def keyfill(): return U(*[U(pz(kr(q,KXL,KVA,KPG+.05),KZ0,KZR),pz(kr(q,KXP,KVP,KPG+.05),KZ0,ZT)-pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZR,99)) for q in(-1,1)])-U(*fcells)      # closes the gap round their roots, and round the tongues up to the top of the holder: it has to back them, or they bend and the ports slide further
 def wallpads():              # small pads that bring the stepped-out front wall back to the caps
     return U(*[MF.batch_hull([px_(rect(y-2.9,y+2.9,z-3.,z+3.),XIN,XIN+.01),px_(rect(y-4.6,y+4.6,z-4.7,z+4.7),XIN+1.65,XIN+1.75)]) for y,z in S.CUP_PEGS])-box(XIN-1,XIN+3,-14,-11.,8,20)      # cut short beside L201: in a board-side drop it came within 0.12 mm of the corner of this pad
