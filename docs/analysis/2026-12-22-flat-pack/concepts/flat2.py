@@ -399,7 +399,7 @@ def liproot(cv,g=0.):   # one keyed root for both lips, wider at the bottom, so 
     b=LIP0+LPIT+.4; i=cv.offset(.65-g,R_); i=i if cv is not cav else csU(i,cv.offset(.85-g,R_)-rect(-99,99,-INY,INY))      # no undercut on the inside at the two ends: the wall there is only 0.65 mm thick otherwise
     r=U(pz(cv.offset(b+.95+g,R_)-cv.offset(.85-g,R_),ZR-.6,ZR+.01),pz(cv.offset(b+1.15+g,R_)-i,ZR-1.2-g,ZR-.6))
     if cv is not cav: return r
-    # at the two ends the groove stops 0.4 mm earlier on the outside, in four small steps: its outer wall is 1.6 mm there instead of 1.2. It cracked through in 1 of 4 narrow-side drops of 61508ef, and the corner drop left 0.41 mm of it
+    # at the two ends the groove stops 0.4 mm earlier on the outside, in four small steps: its outer wall is 1.6 mm there instead of 1.2. The narrow-side drops of 61508ef and 5c4ebb7 all left only about 0.1 mm of it
     k=lambda y:csU(rect(-99,99,y,99),rect(-99,99,-99,-y)); return r-U(*[U(pz((cv.offset(9,R_)-cv.offset(b+.95-ROW*(j+1)/4+g,R_))^k(INY+.7*j),ZR-.6,ZR+.02),pz((cv.offset(9,R_)-cv.offset(b+1.15-ROW*(j+1)/4+g,R_))^k(INY+.7*j),ZR-1.3-g,ZR-.6)) for j in range(4)])
 ROW=.4
 INY,INB,INH=36.,.25,2.     # at both ends the inside of the rim leans back by 0.25 mm over its top 2 mm. In a corner drop the end cell swung into this thin wall and broke it through (873ebf4); now it lands on the thick part below
