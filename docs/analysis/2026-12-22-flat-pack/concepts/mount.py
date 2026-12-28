@@ -104,7 +104,7 @@ def lowbevel(): return MF.batch_hull([box(XB-.2,XB+.5,-13,13,NZ0+1.5,NZ0+1.51),b
 def neck():                  # the back link between two outer cells was only 1 mm wide behind the nickel (corner drop, 4089182): 0.35 mm wider, and the wall between the cells now reaches up to it
     if not SNAP: return MF()
     return U(*[pz(rect(6.1,6.5,*sorted((q*(PI-5.5),q*(PI+5.5)))),Zc1-.01,ZT) for q in(-1,1)],*[pz(rect(PR+KX[0],PR+KX[1],y-1.7,y+1.7)-cansC(KC),Zc1-.31,Zc1) for y in(-PI,0,PI)])-fstrips()-U(*[pz(circ(x,y,CR+CLR),Zc1-.01,Zc1+RING) for x,y in FC])
-def holder_petg(z0=NZ0,xa=14.,px=PLX): return U(neck(),mholder(True,z0,21.9),ends(z0,xa,True),platefill(px),slits())-pinbore()-lowbevel()-U(*[box(19.,20.3,*sorted((q*25.8,q*27.2)),z0-1,KZ0) for q in(-1,1)])      # the same holder for the H3C, with bores for two loose clips that are printed lying flat and glued in
+def holder_full(z0=NZ0,xa=14.,px=PLX): return U(neck(),mholder(True,z0,21.9),ends(z0,xa,True),platefill(px),slits())-pinbore()-lowbevel()-U(*[box(19.,20.3,*sorted((q*25.8,q*27.2)),z0-1,KZ0) for q in(-1,1)])      # the same holder for the H3C, with bores for two loose clips that are printed lying flat and glued in
 def holder_bottom():         # the bottom holder for PETG. In the narrow-side drop of 9797f54 its plate cracked to 23 % beside the front post, and the shelf's 0.7 mm tooth next to the PACK+ wire broke off
     h=mholder(False); zp=Zc0-LIP
     h=h-box(17.,XF+2,14.02,14.95,1.,zp-.01)                                                   # that tooth goes: nothing left to come loose beside the wire
@@ -113,6 +113,22 @@ def holder_bottom():         # the bottom holder for PETG. In the narrow-side dr
     c=U(*[pz(rect(PR+KX[0],PR+KX[1],y-1.7,y+1.7)-cansC(KC),Zc0-.01,Zc0+.31) for y in(-PI,0,PI)])-fstrips()      # the walls between the cells keep their full thickness down to the plate
     e=pz(rect(22.5,22.72,-15.4,15.4)-cansC(CLR),zp,7.8)^U(*[pz(rect(22.4,22.8,a,b),zp,7.8) for a,b in((-15.4,-8.),(-4.6,4.6),(8.,15.4))])      # closes a slit of under 0.1 mm behind the wire shield
     h=U(h,t,c,e)-colholes()-U(*[wire(FW[k]['pts'],FW[k]['r']+.15) for k in('PACK−','PACK+','1N','4P')])
+    return U(*[b for b in h.decompose() if b.volume()>30])
+# FREE (PLUG=3): the outer cells slide up to 3 mm along their neighbours in a corner drop, whatever holds them, and no hard link follows that. So the top holder ends beside them, and each outer cell gets a soft
+# ring (TPU 95A) between its top and the lid, in place of the plate and of the insulating ring there. A thin tab of the ring lies in the holder's top face with the snap plug through it, so it can't get lost
+OUT=[YC[0],YC[3]]; TAB=.6
+def outer(r): return csU(*[circ(PR,y,r) for y in OUT],*[rect(-9,60,*sorted((np.sign(y)*31.,np.sign(y)*60))) for y in OUT])
+def tabcs(q,g=0.): return (rect(17.5-g,24.35+g,*sorted((q*(18.7-g),q*(27.2+g))))+circ(PR,q*1.5*PI,CR+.05+g))^rect(17.5-g,24.35+g,*sorted((q*(18.7-g),q*(27.2+g))))
+def rings(pre=0.):
+    sec=csU(*[circ(PR,y,CR+.1) for y in OUT])^holder_full().slice(ZT-.2); w=U(*[wire(k['pts'],k['r']+.3) for k in FW.values()]); o=[]
+    for q in(-1,1):
+        m=U(pz(sec^rect(-9,60,*sorted((q*20.,q*60.))),Zc1,ZT+pre),pz(tabcs(q)-plugsec(q,PLC+.05),ZT-TAB,ZT))-fstrips()-w
+        o.append(max(m.decompose(),key=lambda b:b.volume()))
+    return U(*o)
+def holder_petg(z0=NZ0,xa=14.,px=PLX):
+    h=holder_full(z0,xa,px)
+    if not FREE: return h
+    h=h-pz(outer(CR+CLR),Zc1-.3,ZT+1)-pz(rect(-9,60,31,60)+rect(-9,60,-60,-31),0,99)-U(*[pz(tabcs(q,.2)+rect(19.,24.4,*sorted((q*26.,q*28.6)))+rect(PLX-.1,XB,*sorted((q*18.5,q*21.65))),ZT-TAB-.05,ZT+1) for q in(-1,1)])
     return U(*[b for b in h.decompose() if b.volume()>30])
 def holder_nylon(g=NGAP,z0=NZ0,xa=14.,px=PLX): return U(U(mholder(True,z0,21.9),ends(z0,xa),platefill(px),slits())-legslot(g),pins(cut=0.))      # the final top holder: clips and holder in one piece
 def keyfill(): return MF() if SNAP else U(*[U(pz(kr(q,KXL,KVA,KPG+.05),KZ0,KZR),pz(kr(q,KXP,KVP,KPG+.05),KZ0,KZR if PLUG else ZT)-pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZR,99)) for q in(-1,1)])-U(*fcells)      # closes the gap round their roots, and round the tongues up to the top of the holder: it has to back them, or they bend and the ports slide further

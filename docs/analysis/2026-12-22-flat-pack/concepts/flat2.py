@@ -107,17 +107,18 @@ KZ0,KZR,KZB,KZT,KZP=70.65,74.0,79.85,81.7,79.95          # underside of the hold
 KL0,KL1,KLR,KLP,KCW=79.35,80.15,82.1,80.15,.8            # ledge the barb catches behind, roof of its pocket; roof of the tongue's pocket, wall of the soft collar
 kr=lambda q,X,V,b=0.:rect(X[0]-b,X[1]+b,*sorted((q*(PI+V[0]-b),q*(PI+V[1]+b))))
 KLC=.2       # the leg of a loose clip is this much thinner than its slot was drawn for: the slot has only 0.05 mm of room front and back, less than a printed hole loses. Taken off the side that is on top when it prints
-import os; SNAP=os.environ.get('PLUG')=='2'; PLUG=os.environ.get('PLUG') in('1','2')   # True: a soft TPU 95A plug takes the side load instead of the clip's hard tongue in a soft collar. It drops into a blind pocket in the holder from above and sits straight in the hard lid. A PETG tongue sheared off in the corner drop of 9797f54
+import os; FREE=os.environ.get('PLUG')=='3'; SNAP=os.environ.get('PLUG') in('2','3'); PLUG=os.environ.get('PLUG') in('1','2','3')   # True: a soft TPU 95A plug takes the side load instead of the clip's hard tongue in a soft collar. It drops into a blind pocket in the holder from above and sits straight in the hard lid. A PETG tongue sheared off in the corner drop of 9797f54
 PLG=[(20.,.5),(25.8,.5),(25.8,3.6),(20.9,3.6),(20.,2.8)]; PLZ=(75.,79.95); PLC=.1      # its section (x, sideways from the valley's middle), foot and tip, room round it (a printed hole loses 0.05 to 0.2 a side, so it goes in snug)
 def plugsec(q,g=0.): return CS([np.array([(x,q*(PI+v)) for x,v in PLG][::q])]).offset(g,R_)
 def plugs(): return splugs() if SNAP else U(*[MF.batch_hull([pz(plugsec(q),PLZ[0]+.3,PLZ[1]-.5),pz(plugsec(q,-.3),*PLZ)]) for q in(-1,1)])      # TPU 95A, both ends eased
 def plugpockets(): return U(*[pz(plugsec(q,PLC),PLZ[0]-.05,ZT+1) for q in(-1,1)])
 # SNAP (PLUG=2): the plug does both jobs. Small beads click into the holder and, more easily, into the lid, so there is no hard clip, no slot for it and no glue. In the corner drops of
 # 4089182 and of nylon clips in 9797f54 the PETG holder tore along the clip's slot. The plug sits in the middle of the valley between two cells, where the holder is thickest
-if SNAP: PLG=[(19.2,-1.7),(23.4,-1.7),(23.4,1.7),(19.2,1.7),(18.3,.7),(18.3,-.7)]; PLZ=(73.,81.65)
-SBH,SBL=(75.8,.3,(19.6,23.)),(80.45,.25,(20.3,22.3)); SPR=81.9      # beads in the holder and in the lid: height (core as drawn), how far out, from-to along x. Roof of the lid's pocket
+PHW=3.0      # half its width: wider than the 3.4 mm of d8320e4, because on the narrow side soft plugs let the ports slide 0.87 mm
+if SNAP: PLG=[(18.3,-.7),(19.2,-1.7),(20.6,-PHW),(23.4,-PHW),(23.4,PHW),(20.6,PHW),(19.2,1.7),(18.3,.7)]; PLZ=(73.,81.65)
+SBH,SBL=(75.8,.45,(20.9,23.2)),(80.45,.45,(20.9,22.9)); SPR=81.9      # beads in the holder and in the lid: height (core as drawn), how far out, from-to along x. Roof of the lid's pocket
 def snapbead(q,b,g=0.,up=0.):
-    z,h,X=b; f=lambda e,dz:pz(rect(X[0]-g,X[1]+g,*sorted((q*(PI-1.7-e),q*(PI+1.7+e)))),z+up-dz,z+up+dz)
+    z,h,X=b; f=lambda e,dz:pz(rect(X[0]-g,X[1]+g,*sorted((q*(PI-PHW-e),q*(PI+PHW+e)))),z+up-dz,z+up+dz)
     return MF.batch_hull([f(-.05,.3+h+.05+g),f(h+g,.3)])
 def splugs(): return U(*[U(MF.batch_hull([pz(plugsec(q),PLZ[0]+.4,PLZ[1]-.6),pz(plugsec(q,-.4),*PLZ)]),snapbead(q,SBH),snapbead(q,SBL)) for q in(-1,1)])
 def splugpockets(): return U(*[U(pz(plugsec(q,PLC),PLZ[0]-.05,ZT+1),snapbead(q,SBH,PLC),MF.batch_hull([pz(plugsec(q,PLC+.3),ZT,ZT+.01),pz(plugsec(q,PLC),ZT-.31,ZT-.3)])) for q in(-1,1)])
