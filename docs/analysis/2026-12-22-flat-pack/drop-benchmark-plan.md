@@ -832,4 +832,19 @@ No crack through into the pack and no two cells touch on any side. On the narrow
 Small spot to round off in the next version: the inner corner where the port cover's flange meets its frame (23.1, 0.1, 83.1) yields a little in three drops (at most 0.063 mm3 over 5 %).
 **Repeats (evening): three runs per side, all close to the first.** Better lip: corner 0.465, narrow side 0.565, board side 0.21, back 0.17, port end 0.17 mm. Narrow side: ports 0.735 to 0.751 mm, 24 to 28 ceramics over 1,000 (highest 1,295). (An earlier note said the groove's outer wall cracked through in 1 of 4 runs. That was measured down the rim's skin, not across the wall.) Corner without the back screw: 0.735 / 0.483 mm against 0.690 / 0.466 with it, so the screw stays. A longer corner run with slipping screws: the ports end 0.06 to 0.12 mm off.
 
-For the next version: a thicker groove wall at the narrow ends (the corner drop leaves at least 0.68 of 1.18 mm there), and a rounded corner in the port cover (above). Neither is drawn yet.
+A rounded corner in the port cover (above) is not drawn yet.
+
+## 27 December 2026, night: 30d969d, thicker walls round the rim lips
+
+Only the cup and the root of the soft lips changed. Outer groove wall 1.6 mm instead of 1.2 at both narrow ends (bd5a2a1), inner groove wall 1.25 mm instead of 0.65 to 0.85 at the two outer back valleys, where the rim's inside also leans back 0.25 mm now (30d969d). 1 m, simulated, two normal runs a side plus quick ones; 61508ef in brackets.
+
+| | Narrow side | Corner by the ports |
+|---|---|---|
+| Inner groove wall left, thinnest | whole (0 of 0.68 at (3.2, -26.8, 76.9)) | 0.55 of 0.62 (0.60 of 0.68) |
+| Outer groove wall left, thinnest | 0.33 of 1.40, 0.55 with a finer cup mesh (0.10 of 0.93) | 1.15 of 1.60 (0.68 of 1.00) |
+| Lid opening, inner / outer lip, mm | 0.54 / 0.55 (0.57 / 0.59) | 0.70 / 0.47 (0.69 / 0.47) |
+| Furthest a port slides, mm | 0.74 (0.75) | 0.50 (0.50) |
+| Board strain, worst 1 % | 1,445 (1,429) | 926 (901) |
+| Ceramics over 1,000 / 2,000 | 26-30 / 0 (24-28 / 0) | 0 / 0 (0 / 0) |
+
+The bigger rib chip of bd5a2a1's corner run (2.12 mm3 at (16.9, 21.7, 7.6)) did not come back in three runs (0.60). Not run for this version: board side, back, port end, slipping screws. Still the weakest spot: the outer groove wall at x 7 to 17, z 76.4, at the groove's bottom corner. A small radius there may help more than extra thickness.
