@@ -27,7 +27,7 @@ Double precision is the default: on the real flat pack it costs 10 min instead o
 `--real 32` had the board's peak g 3.9 % high in one run (moving the nodes by 1e-6 mm alone changes it by about 2 %).
 
 Two options for speed, both **off until they are checked on the real card and pack**:
-* `--elements 32` works in single precision inside the solid elements; positions, forces, sums between nodes and the foam's E history stay double.
+* `--elements 32` works in single precision inside the solid elements; positions, forces, sums between nodes and the foam's E history stay double. For first looks and for sorting out variants, about 1.65 times as fast (5 to 7 minutes a drop). Checked 2026-12-27 on 61508ef, corner (2 runs), narrow side and back (1 each), against three double precision runs a side: g within 1.6 %, strain within 1.7 %, the worst ceramic within 2.2 %, lid opening within 0.010 mm of their range, the same main cracks. Not checked: board side, port end, slipping screws, today's pack. Final figures in double precision.
 * `--ahead 10` reads the step length only every 10 steps while added mass holds it at the deck's target, so the program does not wait for the card.
 
 Five more speed-ups are on by default because they change no result (`tests/test_fast.py`: bit by bit the same on the CPU). Their gain on the card is **not measured yet**:
