@@ -1,4 +1,4 @@
-# Assembly check of the flat pack (2026-12-28, geometry 30d969d)
+# Assembly check of the flat pack (2026-12-28, geometry 30d969d, fixes in 039d6dc)
 
 Every step was moved along its path in the 3D model, with the parts at their drawn size. Nothing has been built yet.
 
@@ -17,4 +17,19 @@ Every step was moved along its path in the 3D model, with the parts at their dra
 | Top bumper | Has to stretch about 4 % over the rim, then it is locked under it | a4.py |
 | Bottom bumper and side strips | **Nothing holds them.** They need glue | a4.py |
 
-Fixed by changing the steps, not the parts: hold the clip heads up with a fingertip (8 mm wide fits, b3.py) while the lid clicks on; start the back lid screws before the port cover; put in the short screw first; leave the button beside TS2 out until TS2 is soldered; tape the wires up; glue three bumper pieces. In the test box the clip heads sit in a shaft, so the carrier goes upside down onto the lid and a thin rod (up to 3 mm) pushes the clips in.
+## Second check, with print errors and taking it apart
+
+Done separately with its own geometry code, sweeping each part along its path. It found spots that are clear as drawn but too tight to print.
+
+| What | Before | 039d6dc |
+|---|---|---|
+| Port cover rolling in, least room (rollin.py, d2.py) | 0.02 mm | 0.10 mm, and 0.03 mm with the lid's front 0.15 mm high. It doesn't go in with the lid 0.3 mm high |
+| Loose snap clips in the holder, per side | 0.05 mm | 0.15 mm, and glued in. The nylon holder has them in one piece (mount.holder_nylon) |
+| Lower buttons past the cup's soft dots | 0.8 mm overlap | 0.25 mm clear |
+| Pulling the pack out by the lid: drag of the buttons, against 24 to 32 N of hold in the clips (estimates) | 22 to 33 N | 7 to 11 N, plus 3.4 N of weight |
+| Lid beside the two top wires | 0.23 mm | 0.34 mm |
+| Cover lifts / lid sinks under 30 N per ring (coverfe2.py) | 0.104 / 0.119 mm | 0.105 / 0.121 mm |
+
+Still tight on a printer that isn't tuned: holes 0.4 mm small use up the room of the core in the cup, the board in the shoulders and the port cover, so those spots would need filing. With holes 0.2 mm small the core and the lid are fine, and the port cover only just fits.
+
+The build steps and print guides also changed: drill the screw holes, start the back lid screws before the port cover, put in the short screw first with a 0.8 mm washer, leave the button beside TS2 out until TS2 is soldered, tape the wires up, and glue the bottom bumper and side strips.

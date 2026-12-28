@@ -1,4 +1,4 @@
-# Quick prints for tomorrow (updated 2026-12-26)
+# Quick prints (updated 2026-12-28)
 
 Print these before the 6 hour test box. Times are from PrusaSlicer with generic settings, and don't include filament changes. Nothing here has been printed or opened in Bambu Studio yet.
 
@@ -24,4 +24,4 @@ A 24 mm box with the real double rim lip and a flat lid. It has no electronics i
 ## 3. Dry run
 The holders are new since December 26: a rib behind the board now leans on the two middle cells, so those two go in tighter than the outer ones.
 
-Four light dummy cells with + and - marks, both holders and four snap clips (two are spares). Push two clips, one left and one right, up through the top holder from below before the cells go in. Nothing holds them up, so when you fit a lid, keep a fingertip under each head and squeeze. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.
+Four light dummy cells with + and - marks, both holders and four snap clips (two are spares). Push two clips, one left and one right, up through the top holder from below before the cells go in. Fix each one with a drop of superglue at its head, and keep glue off the thin leg. Without glue the lid pushes them down instead of clicking on. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.
