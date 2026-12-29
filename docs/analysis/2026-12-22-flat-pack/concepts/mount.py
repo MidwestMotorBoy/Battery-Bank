@@ -117,14 +117,14 @@ def holder_bottom():         # the bottom holder for PETG. In the narrow-side dr
     h=U(h,c,e); h.num_tri(); h=h-colholes()-U(*[wire(FW[k]['pts'],FW[k]['r']+.15) for k in('PACK−','PACK+','1N','4P')])
     return U(*[b for b in h.decompose() if b.volume()>30])
 # FREE (PLUG=3): the outer cells slide up to 3 mm along their neighbours in a corner drop, whatever holds them, and no hard link follows that. So the top holder ends beside them, and each outer cell gets a soft
-# ring (TPU 95A) between its top and the lid, in place of the plate and of the insulating ring there. A thin tab of the ring lies in the holder's top face with the snap plug through it, so it can't get lost
+# ring (TPU 95A) between its top and the lid, in place of the plate. The 0.2 mm insulating ring stays under it: at a + end the nickel crosses the edge of the can. A thin tab of the ring lies in the holder's top face with the snap plug through it, so it can't get lost
 OUT=[YC[0],YC[3]]; TAB=.6
 def outer(r): return csU(*[circ(PR,y,r) for y in OUT],*[rect(-9,60,*sorted((np.sign(y)*31.,np.sign(y)*60))) for y in OUT])
 def tabcs(q,g=0.): return (rect(17.5-g,24.35+g,*sorted((q*(18.7-g),q*(27.2+g))))+circ(PR,q*1.5*PI,CR+.05+g))^rect(17.5-g,24.35+g,*sorted((q*(18.7-g),q*(27.2+g))))
 def rings(pre=0.):
     sec=csU(*[circ(PR,y,CR+.1) for y in OUT])^holder_full().slice(ZT-.2); w=U(*[wire(k['pts'],k['r']+.3) for k in FW.values()]); o=[]
     for q in(-1,1):
-        m=U(pz(sec^rect(-9,60,*sorted((q*20.,q*60.))),Zc1,ZT+pre),pz(tabcs(q)-plugsec(q,PLC+.05),ZT-TAB,ZT))-fstrips()-w
+        m=U(pz(sec^rect(-9,60,*sorted((q*20.,q*60.))),Zc1+RING,ZT+pre),pz(tabcs(q)-plugsec(q,PLC+.05),ZT-TAB,ZT))-fstrips()-w
         o.append(max(m.decompose(),key=lambda b:b.volume()))
     return U(*o)
 def holder_petg(z0=NZ0,xa=14.,px=PLX):
