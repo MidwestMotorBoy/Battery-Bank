@@ -37,19 +37,23 @@ def feet_soft(free=.4):     # four soft pads on a thin sheet; drawn free, 0.4 mm
 def tm(m): 
     q=m.to_mesh(); return np.asarray(q.vert_properties)[:,:3],np.asarray(q.tri_verts)
 def stl(path,m):
-    v,t=tm(m); a=np.zeros(len(t),np.dtype([('n','<f4',3),('v','<f4',(3,3)),('a','<u2')])); a['v']=v[t]; open(path,'wb').write(b'seal test piece'.ljust(80,b' ')+np.uint32(len(t)).tobytes()+a.tobytes())
+    v,t=tm(tidy(m)); a=np.zeros(len(t),np.dtype([('n','<f4',3),('v','<f4',(3,3)),('a','<u2')])); a['v']=v[t]; open(path,'wb').write(b'seal test piece'.ljust(80,b' ')+np.uint32(len(t)).tobytes()+a.tobytes())
+def tidy(m,tiny=1e-3):    # drops specks: bodies under 0.001 mm3 left over from the boolean operations. A slicer may stumble over them
+    d=m.decompose(); k=[b for b in d if abs(b.volume())>tiny]; return m if len(k)==len(d) else MF.compose(k)
+BBL=int(os.environ.get('BBL','1'))      # 1: the 3MF also carries Bambu Studio's own part list, so soft parts load on filament 2
 def mf3(path,objs):    # objs: [(name,[(partname,manifold,colour)],(dx,dy))] ; every object is one assembly, so soft and rigid stay registered
-    base=''.join(f'<base name="{n}" displaycolor="{c}"/>' for n,c in(('Rigid (PLA)','#DCDCD6FF'),('Soft (TPU)','#D8402AFF'))); res=[f'<basematerials id="1">{base}</basematerials>'];items=[];i=2
+    base=''.join(f'<base name="{n}" displaycolor="{c}"/>' for n,c in(('Rigid (PETG)','#DCDCD6FF'),('Soft (TPU)','#D8402AFF'))); res=[f'<basematerials id="1">{base}</basematerials>'];items=[];i=2;cfg=[];esc=lambda s:s.replace('&','&amp;').replace('"','&quot;')
     for name,parts,(dx,dy) in objs:
-        ids=[]
+        ids=[];pc=[]
         for pn,m,soft in parts:
-            v,t=tm(m); res.append(f'<object id="{i}" name="{pn}" type="model" pid="1" pindex="{int(soft)}"><mesh><vertices>'+''.join('<vertex x="%.5f" y="%.5f" z="%.5f"/>'%tuple(p) for p in v)+'</vertices><triangles>'+''.join('<triangle v1="%d" v2="%d" v3="%d"/>'%tuple(p) for p in t)+'</triangles></mesh></object>'); ids.append(i); i+=1
-        res.append(f'<object id="{i}" name="{name}" type="model"><components>'+''.join(f'<component objectid="{j}"/>' for j in ids)+'</components></object>'); items.append(f'<item objectid="{i}" transform="1 0 0 0 1 0 0 0 1 {dx} {dy} 0"/>'); i+=1
-    xml='<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>'+''.join(res)+'</resources><build>'+''.join(items)+'</build></model>'
+            v,t=tm(tidy(m)); pc.append(f'<part id="{i}" subtype="normal_part"><metadata key="name" value="{esc(pn)}"/><metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/><metadata key="extruder" value="{int(soft)+1}"/></part>'); res.append(f'<object id="{i}" name="{pn}" type="model" pid="1" pindex="{int(soft)}"><mesh><vertices>'+''.join('<vertex x="%.5f" y="%.5f" z="%.5f"/>'%tuple(p) for p in v)+'</vertices><triangles>'+''.join('<triangle v1="%d" v2="%d" v3="%d"/>'%tuple(p) for p in t)+'</triangles></mesh></object>'); ids.append(i); i+=1
+        res.append(f'<object id="{i}" name="{name}" type="model"><components>'+''.join(f'<component objectid="{j}"/>' for j in ids)+'</components></object>'); items.append(f'<item objectid="{i}" transform="1 0 0 0 1 0 0 0 1 {dx} {dy} 0"/>'); cfg.append(f'<object id="{i}"><metadata key="name" value="{esc(name)}"/><metadata key="extruder" value="{int(parts[0][2])+1}"/>'+''.join(pc)+'</object>'); i+=1
+    xml='<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">'+('<metadata name="Application">BambuStudio-02.00.00.00</metadata><metadata name="BambuStudio:3mfVersion">1</metadata>' if BBL==1 else '')+'<resources>'+''.join(res)+'</resources><build>'+''.join(items)+'</build></model>'
     with zipfile.ZipFile(path,'w',zipfile.ZIP_DEFLATED) as z:
         z.writestr('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
         z.writestr('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
         z.writestr('3D/3dmodel.model',xml)
+        if BBL: z.writestr('Metadata/model_settings.config','<?xml version="1.0" encoding="UTF-8"?>\n<config>'+''.join(cfg)+'</config>')
 if __name__=='__main__':
     out=sys.argv[1] if len(sys.argv)>1 else '/tmp/fp2/coupon'; os.makedirs(out,exist_ok=True); ov=lambda a,b:round((a^b).volume(),3)
     cup,rb,rp,lid,lb,lp,ca,gd=t_cup(),t_rim(True),t_rim(False),t_lid(),t_lips(True),t_lips(False),carrier(),guard(ccav); ft=feet_soft()
