@@ -109,7 +109,8 @@ kr=lambda q,X,V,b=0.:rect(X[0]-b,X[1]+b,*sorted((q*(PI+V[0]-b),q*(PI+V[1]+b))))
 KLC=.2       # the leg of a loose clip is this much thinner than its slot was drawn for: the slot has only 0.05 mm of room front and back, less than a printed hole loses. Taken off the side that is on top when it prints
 import os; FREE=os.environ.get('PLUG','3')=='3'; SNAP=os.environ.get('PLUG','3') in('2','3'); PLUG=os.environ.get('PLUG','3') in('1','2','3')   # True: a soft TPU 95A plug takes the side load instead of the clip's hard tongue in a soft collar. It drops into a blind pocket in the holder from above and sits straight in the hard lid. A PETG tongue sheared off in the corner drop of 9797f54
 PLG=[(20.,.5),(25.8,.5),(25.8,3.6),(20.9,3.6),(20.,2.8)]; PLZ=(75.,79.95); PLC=.05     # its section (x, sideways from the valley's middle), foot and tip, room round it (a printed hole loses 0.05 to 0.2 a side, so it goes in tight, which is wanted: with 0.1 the plugs hardly pushed back before 0.4 mm)
-def plugsec(q,g=0.): return CS([np.array([(x,q*(PI+v)) for x,v in PLG][::q])]).offset(g,R_)
+PLR=.7 if SNAP else 0.      # rounded corners: with sharp ones the lid began to crack at a corner of its pocket (narrow side, da9ea38)
+def plugsec(q,g=0.): return CS([np.array([(x,q*(PI+v)) for x,v in PLG][::q])]).offset(-PLR,R_).offset(PLR+g,R_)
 def plugs(): return splugs() if SNAP else U(*[MF.batch_hull([pz(plugsec(q),PLZ[0]+.3,PLZ[1]-.5),pz(plugsec(q,-.3),*PLZ)]) for q in(-1,1)])      # TPU 95A, both ends eased
 def plugpockets(): return U(*[pz(plugsec(q,PLC),PLZ[0]-.05,ZT+1) for q in(-1,1)])
 # SNAP (PLUG=2): the plug does both jobs. Small beads click into the holder and, more easily, into the lid, so there is no hard clip, no slot for it and no glue. In the corner drops of
@@ -121,8 +122,8 @@ def snapbead(q,b,g=0.,up=0.):
     z,h,X=b; f=lambda e,dz:pz(rect(X[0]-g,X[1]+g,*sorted((q*(PI-PHW-e),q*(PI+PHW+e)))),z+up-dz,z+up+dz)
     return MF.batch_hull([f(-.05,.3+h+.05+g),f(h+g,.3)])
 def splugs(): return U(*[U(MF.batch_hull([pz(plugsec(q),PLZ[0]+.4,PLZ[1]-.6),pz(plugsec(q,-.4),*PLZ)]),snapbead(q,SBH),snapbead(q,SBL)) for q in(-1,1)])
-def splugpockets(): return U(*[U(pz(plugsec(q,PLC),PLZ[0]-.05,ZT+1),snapbead(q,SBH,PLC),MF.batch_hull([pz(plugsec(q,PLC+.3),ZT,ZT+.01),pz(plugsec(q,PLC),ZT-.31,ZT-.3)])) for q in(-1,1)])
-def spocket(): return U(*[U(pz(plugsec(q,PLC),ZL-1,SPR),snapbead(q,SBL,PLC,ZL-ZT),MF.batch_hull([pz(plugsec(q,PLC+.35),ZL-.01,ZL),pz(plugsec(q,PLC),ZL+.35,ZL+.36)])) for q in(-1,1)])
+def splugpockets(): return U(*[U(pz(plugsec(q,PLC),PLZ[0]+.35,ZT+1),MF.batch_hull([pz(plugsec(q,PLC),PLZ[0]+.35,PLZ[0]+.36),pz(plugsec(q,PLC-.35),PLZ[0]-.05,PLZ[0]-.04)]),snapbead(q,SBH,PLC),MF.batch_hull([pz(plugsec(q,PLC+.3),ZT,ZT+.01),pz(plugsec(q,PLC),ZT-.31,ZT-.3)])) for q in(-1,1)])
+def spocket(): return U(*[U(pz(plugsec(q,PLC),ZL-1,SPR-.5),MF.batch_hull([pz(plugsec(q,PLC),SPR-.51,SPR-.5),pz(plugsec(q,PLC-.35),SPR-.01,SPR)]),snapbead(q,SBL,PLC,ZL-ZT),MF.batch_hull([pz(plugsec(q,PLC+.35),ZL-.01,ZL),pz(plugsec(q,PLC),ZL+.35,ZL+.36)])) for q in(-1,1)])
 def pin1(q,cut=KLC):
     v=lambda P:CS([np.array([(q*(PI+a),z) for a,z in P][::q])])
     leg=v([(KVL[1],KZR-.3),(KVL[1],KZT),(KVL[0]+.3,KZT),(KVL[0]-KG,KZB+KG+.2),(KVL[0]-KG,KZB+KG),(KVL[0],KZB),(KVL[0],KZR-.3)])
