@@ -1,12 +1,14 @@
-# Quick prints (updated 2026-12-28)
+# Quick prints (updated 2026-12-29)
 
-Print these before the 6 hour test box. Times are from PrusaSlicer with generic settings, and don't include filament changes. Nothing here has been printed or opened in Bambu Studio yet.
+Print these before the seal test box. The files load and slice in Bambu Studio 2.8. Times are for an X1 Carbon with one nozzle, so your H3C should be faster. Nothing here has been printed yet.
+
+Load PETG as filament 1 and TPU as filament 2. The soft parts are already named and set to filament 2, but check the part list before you print.
 
 | File | What it tells you | Time |
 |---|---|---|
-| `port_gauge.3mf` (in the seal-test-box folder) | Which funnel suits your O-rings and your connectors | Three small plates, not timed yet |
-| `2_mini_dunk_box.3mf` | Whether the double rim lip and the printed walls keep water out | About 1 h |
-| `dry_run_core.3mf` | How the wires, soldering and lid go together, with dummy cells | About 4 h, no TPU |
+| `port_gauge.3mf` (in the seal-test-box folder) | Which funnel suits your O-rings and your connectors | 12 min |
+| `2_mini_dunk_box.3mf` | Whether the double rim lip and the printed walls keep water out | 1 h 5 min |
+| `dry_run_core.3mf` | How the wires, soldering and lid go together, with dummy cells | 3 h 40 min with supports |
 
 Use the same settings as in `print-and-test-guide.md`: PETG for the rigid parts, soft TPU for the lips, 5 walls and 100 % fill. The dry-run parts can be plain PLA with 2 walls and 10 % fill. The two holders need supports.
 
@@ -22,6 +24,6 @@ A 24 mm box with the real double rim lip and a flat lid. It has no electronics i
 4. If it's wet, look at where. A wet line at one corner points to the seam. Damp walls point to gaps in the print, so raise the flow or the nozzle temperature.
 
 ## 3. Dry run
-The holders are new since December 26: a rib behind the board now leans on the two middle cells, so those two go in tighter than the outer ones. **Snap clips again on 28 December, 1 PM Chicago time:** their thin leg is 0.2 mm thinner, because its slot had only 0.05 mm of room and a print can lose more than that. If you printed older clips, print only the clips again. The other parts are the same.
+The holders are new since December 26: a rib behind the board now leans on the two middle cells, so those two go in tighter than the outer ones. **What changed on 28 December, evening.** Everything is PETG and TPU now, and nothing at the holders needs glue. Two soft snap plugs replace the hard snap clips, because the clips broke in the simulated drops. The top holder now ends beside the two outer cells. Don't mix it with older parts.
 
-Four light dummy cells with + and - marks, both holders and four snap clips (two are spares). Push two clips, one left and one right, up through the top holder from below before the cells go in. Fix each one with a drop of superglue at its head, and keep glue off the thin leg. Put a second small drop round the thick leg where it comes out of the top. Without it the clips bend in a drop and the ports slide further. Without glue the lid pushes them down instead of clicking on. Tape the nickel or strips of paper where the welds go. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.
+Four light dummy cells with + and - marks, both holders, four soft snap plugs (two are spares) and two soft rings. Tape the nickel or strips of paper where the welds go. Lay a soft ring on each outer cell, with its tab in the shallow pocket of the top holder, and push a soft plug through each tab until it clicks. Then rehearse the wires, and fit a spare board with the lid from the test box on top if it's ready. Note any wire you can't reach with the iron.

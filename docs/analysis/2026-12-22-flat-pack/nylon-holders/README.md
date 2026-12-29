@@ -1,4 +1,6 @@
-# The two nylon holders of the flat pack
+# The two nylon holders of the flat pack (fallback only)
+
+**Don't order these.** Since the evening of 28 December 2026 the holders are PETG, printed on the H3C. They stayed in one piece in the simulated 1 m drops. Keep these files only in case the PETG ones break in real life. They also belong to an older lid with holes for hard clips, so they need new files before an order.
 
 For a print service, one of each per pack:
 
