@@ -10,11 +10,11 @@ The holders and cup are sized for Linkdata 70P cells (21.35 +-0.15 x 70.8 +-0.2 
 
 The files load and slice in Bambu Studio 2.8. Times are for an X1 Carbon with one nozzle, so your H3C should be faster. Nothing here has been printed yet.
 
-Load PETG as filament 1 and TPU as filament 2. The soft parts are already named and set to filament 2, but check the part list before you print. If you want softer TPU for the rim lips than for the rest, add it as filament 3 and move the lips to it.
+Load PETG as filament 1 and TPU as filament 2. The soft parts are already named and set to filament 2, but check the part list before you print. Supports are already switched on for the parts that need them, so leave them off everywhere else. If you want softer TPU for the rim lips than for the rest, add it as filament 3 and move the lips to it.
 
 | File | What's in it | Time |
 |---|---|---|
-| `trial_box.3mf` | Cup with its two soft rim lips and two soft dots, lid, port cover with its soft pad, soft pad under the cells with its two columns | 7 h with supports |
+| `trial_box.3mf` | Cup with its two soft rim lips and two soft dots, lid, port cover with its soft pad, soft pad under the cells with its two columns | 6 h 30 min |
 | `../quick-prints/dry_run_core.3mf` | Both holders, four dummy cells, four soft snap plugs (two spare), two soft rings for the outer cells, six soft buttons (two spare) | 3 h 40 min with supports |
 
 The bumpers and side strips have their own folder, `../bumpers`. You don't need them for a fit or water test, only for a real drop test.

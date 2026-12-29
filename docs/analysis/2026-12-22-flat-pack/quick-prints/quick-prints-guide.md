@@ -2,7 +2,7 @@
 
 Print these before the seal test box. The files load and slice in Bambu Studio 2.8. Times are for an X1 Carbon with one nozzle, so your H3C should be faster. Nothing here has been printed yet.
 
-Load PETG as filament 1 and TPU as filament 2. The soft parts are already named and set to filament 2, but check the part list before you print.
+Load PETG as filament 1 and TPU as filament 2. The soft parts are already named and set to filament 2, but check the part list before you print. Supports are already switched on for the parts that need them, so leave them off everywhere else.
 
 | File | What it tells you | Time |
 |---|---|---|

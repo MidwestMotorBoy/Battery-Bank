@@ -26,7 +26,7 @@ Two more lids are there to compare: one takes soft silicone, and one has a print
 - Nine M2 x 8 screws (four for the board, five for the lid), one M2 x 5 screw with a 5 or 6 mm washer for the back of the port cover, dry tissue, calipers and the Super Lube.
 
 ## Print
-Load PETG as filament 1 and TPU as filament 2. The soft parts are already named and set to filament 2, but check the part list before you print. If you want softer TPU for the rim lips than for the snap plugs, add it as filament 3 and move the lips to it.
+Load PETG as filament 1 and TPU as filament 2. The soft parts are already named and set to filament 2, but check the part list before you print. Supports are already switched on for the parts that need them, so leave them off everywhere else. If you want softer TPU for the rim lips than for the snap plugs, add it as filament 3 and move the lips to it.
 
 The files load and slice in Bambu Studio 2.8. On an X1 Carbon with one nozzle the port gauge takes 12 min, the seal test box 5 h 20 min and the printed-lip lid 1 h 48 min. Your H3C should be faster.
 
