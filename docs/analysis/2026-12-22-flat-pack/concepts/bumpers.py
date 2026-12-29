@@ -10,7 +10,7 @@ def lattice(D,y0,y1,z0,z1):     # flat-top hexagons in (y,z), flat to flat D, wa
             y=y0+(i-1)*px; z=z0+(j-1)*D+(D/2 if i%2 else 0); h.append(CS([[(y+r*math.cos(math.radians(60*k)),z+r*math.sin(math.radians(60*k))) for k in range(6)]]))
     return csU(*h)
 # one wall and one closed layer: with two walls and two layers the slabs came out at twice the weight the drop model has (sliced in Bambu Studio). 'zig-zag' because the default pattern left 5 to 15 % holes at 100 %
-GY=dict(sparse_infill_density='30%',sparse_infill_pattern='gyroid',wall_loops='1',top_shell_layers='1',bottom_shell_layers='1'); SO=dict(sparse_infill_density='100%',sparse_infill_pattern='zig-zag',wall_loops='2')
+GY=dict(sparse_infill_density='30%',sparse_infill_pattern='gyroid',wall_loops='1',top_shell_layers='1',bottom_shell_layers='1',top_shell_thickness='0',bottom_shell_thickness='0'); SO=dict(sparse_infill_density='100%',sparse_infill_pattern='zig-zag',wall_loops='2')
 X0,X1=-30.,60.
 ex=lambda c:MF.extrude(c,X1-X0).rotate((90,0,90)).translate((X0,0,0))      # (y,z) section, pulled along x
 def honey(m,D,strips):      # strips: closing walls at 'lo' and/or 'hi' z. The slab closes the other side. The crush strength goes with (W/D)^3, so the cells stay small: D 4.3 to 5 mm
