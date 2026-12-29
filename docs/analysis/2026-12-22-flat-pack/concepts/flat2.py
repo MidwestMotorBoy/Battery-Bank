@@ -108,7 +108,7 @@ KL0,KL1,KLR,KLP,KCW=79.35,80.15,82.1,80.15,.8            # ledge the barb catche
 kr=lambda q,X,V,b=0.:rect(X[0]-b,X[1]+b,*sorted((q*(PI+V[0]-b),q*(PI+V[1]+b))))
 KLC=.2       # the leg of a loose clip is this much thinner than its slot was drawn for: the slot has only 0.05 mm of room front and back, less than a printed hole loses. Taken off the side that is on top when it prints
 import os; FREE=os.environ.get('PLUG','3')=='3'; SNAP=os.environ.get('PLUG','3') in('2','3'); PLUG=os.environ.get('PLUG','3') in('1','2','3')   # True: a soft TPU 95A plug takes the side load instead of the clip's hard tongue in a soft collar. It drops into a blind pocket in the holder from above and sits straight in the hard lid. A PETG tongue sheared off in the corner drop of 9797f54
-PLG=[(20.,.5),(25.8,.5),(25.8,3.6),(20.9,3.6),(20.,2.8)]; PLZ=(75.,79.95); PLC=.1      # its section (x, sideways from the valley's middle), foot and tip, room round it (a printed hole loses 0.05 to 0.2 a side, so it goes in snug)
+PLG=[(20.,.5),(25.8,.5),(25.8,3.6),(20.9,3.6),(20.,2.8)]; PLZ=(75.,79.95); PLC=.05     # its section (x, sideways from the valley's middle), foot and tip, room round it (a printed hole loses 0.05 to 0.2 a side, so it goes in tight, which is wanted: with 0.1 the plugs hardly pushed back before 0.4 mm)
 def plugsec(q,g=0.): return CS([np.array([(x,q*(PI+v)) for x,v in PLG][::q])]).offset(g,R_)
 def plugs(): return splugs() if SNAP else U(*[MF.batch_hull([pz(plugsec(q),PLZ[0]+.3,PLZ[1]-.5),pz(plugsec(q,-.3),*PLZ)]) for q in(-1,1)])      # TPU 95A, both ends eased
 def plugpockets(): return U(*[pz(plugsec(q,PLC),PLZ[0]-.05,ZT+1) for q in(-1,1)])
@@ -116,7 +116,7 @@ def plugpockets(): return U(*[pz(plugsec(q,PLC),PLZ[0]-.05,ZT+1) for q in(-1,1)]
 # 4089182 and of nylon clips in 9797f54 the PETG holder tore along the clip's slot. The plug sits in the middle of the valley between two cells, where the holder is thickest
 PHW=3.0      # half its width: wider than the 3.4 mm of d8320e4, because on the narrow side soft plugs let the ports slide 0.87 mm
 if SNAP: PLG=[(18.3,-.7),(19.2,-1.7),(20.6,-PHW),(23.4,-PHW),(23.4,PHW),(20.6,PHW),(19.2,1.7),(18.3,.7)]; PLZ=(73.6,81.65)
-SBH,SBL=(75.8,.45,(20.9,23.2)),(80.45,.45,(20.9,22.9)); SPR=81.9      # beads in the holder and in the lid: height (core as drawn), how far out, from-to along x. Roof of the lid's pocket
+SBH,SBL=(75.8,.4,(20.9,23.2)),(80.45,.4,(20.9,22.9)); SPR=81.9      # beads in the holder and in the lid: height (core as drawn), how far out, from-to along x. Roof of the lid's pocket
 def snapbead(q,b,g=0.,up=0.):
     z,h,X=b; f=lambda e,dz:pz(rect(X[0]-g,X[1]+g,*sorted((q*(PI-PHW-e),q*(PI+PHW+e)))),z+up-dz,z+up+dz)
     return MF.batch_hull([f(-.05,.3+h+.05+g),f(h+g,.3)])
@@ -341,7 +341,7 @@ sockets=lambda g=0.:MF() if SNAP else U(*[U(pz(plugsec(q,PLC+g),ZL-1,KLP),MF.bat
 def socklips(): return MF() if PLUG else U(*[pz(colr(q),ZL,KLP)-MF.batch_hull([pz(kr(q,KXP,KVP,.3),ZL-.01,ZL),pz(kr(q,KXP,KVP,-.05),ZL+.35,ZL+.36)])-pz(kr(q,KXP,KVP,-.05),ZL+.3,ZL+9) for q in(-1,1)])-keypocket()
 HP=3.35                  # room for a wide washer (DIN 9021, 6 mm across, 0.8 thick): a bare M2 head only has about 6 mm2 of plastic under it, because the hole is wide on purpose; a 5 mm washer has 13, this one 21.
                          # The b5a0ab8 corner drop pulls the middle rear screw with 426 N: 33 MPa under a 5 mm washer, 20 MPa under this one
-LFLOAT=1.45              # lid and cover screw holes, 0.45 mm larger than the screw all round, so the lid can follow the pins before it is tightened
+LFLOAT,CFLOAT=1.2,1.45   # screw holes of the lid (0.2 mm of play a side: with 0.45 the whole lid slid 0.4 mm on the cup in the long corner drop of 16240be, and the ports stayed that far off) and of the port cover (0.45). The core has 0.3 mm to each side in the cup, so it still follows the lid
 ZC=80.35; GW,GH=.6,2.0; GA=.85      # port guard: underside, web thickness round the ports, frame height, clearance round the metal shell (0.65 before 12-28: in most drops the ports slid 0.6 to 0.8 mm and hit it with 12 to 336 N. The ring presses 15 % less with 0.85, but still seals when 0.40 mm looser than drawn, 0.41 before: coverhole.py)
 GX0,GX1=PX-5.3,PX+5.3; GY=14.7; HK=1.1
 def gplan(g=0.):    # guard outline: frame round both ports + two arms that run out to the two front lid screws
@@ -380,7 +380,7 @@ def guard(cv=None,seal=None):
     m=U(pz(wide(cv=cv),ZC,ZC+GH),pz(e,ZC,TOPZ),clamp())-pz(rrect(PX-4.0,PX+4.0,-13.4,13.4,1.2),ZC+GW,ZC+9)-pz(shellp(GA),ZC-1,ZC+9)
     if (seal or PSEAL)!='lip': m=U(m-tongue(.3),frame2())
     m=U(m,lipweb()) if (seal or PSEAL)=='lip' else U(m,box(PX-4.2,PX+4.2,-.25,.25,ZC,ZC+GH))      # rib between the ports: two rings push on that strip
-    return m-U(*[U(pz(circ(x,y,LFLOAT),ZC-1,ZC+9),pz(circ(x,y,HP),ZC+GH,ZC+9)) for x,y in FSCR[3:]])
+    return m-U(*[U(pz(circ(x,y,CFLOAT),ZC-1,ZC+9),pz(circ(x,y,HP),ZC+GH,ZC+9)) for x,y in FSCR[3:]])
 import os
 CW2,CH2=[float(v) for v in os.environ.get('CORNER','5.5,2.8').split(',')]      # stiff edge at the lid's two ends (|y| > 24): width and height. The cover now owns the front edge, so the ends need more of their own
 CHAM=1.2                 # the top outer edge of the lid's two ends is bevelled: that sharp edge is what lands first in a corner drop
