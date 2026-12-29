@@ -107,7 +107,7 @@ KZ0,KZR,KZB,KZT,KZP=70.65,74.0,79.85,81.7,79.95          # underside of the hold
 KL0,KL1,KLR,KLP,KCW=79.35,80.15,82.1,80.15,.8            # ledge the barb catches behind, roof of its pocket; roof of the tongue's pocket, wall of the soft collar
 kr=lambda q,X,V,b=0.:rect(X[0]-b,X[1]+b,*sorted((q*(PI+V[0]-b),q*(PI+V[1]+b))))
 KLC=.2       # the leg of a loose clip is this much thinner than its slot was drawn for: the slot has only 0.05 mm of room front and back, less than a printed hole loses. Taken off the side that is on top when it prints
-import os; FREE=os.environ.get('PLUG')=='3'; SNAP=os.environ.get('PLUG') in('2','3'); PLUG=os.environ.get('PLUG') in('1','2','3')   # True: a soft TPU 95A plug takes the side load instead of the clip's hard tongue in a soft collar. It drops into a blind pocket in the holder from above and sits straight in the hard lid. A PETG tongue sheared off in the corner drop of 9797f54
+import os; FREE=os.environ.get('PLUG','3')=='3'; SNAP=os.environ.get('PLUG','3') in('2','3'); PLUG=os.environ.get('PLUG','3') in('1','2','3')   # True: a soft TPU 95A plug takes the side load instead of the clip's hard tongue in a soft collar. It drops into a blind pocket in the holder from above and sits straight in the hard lid. A PETG tongue sheared off in the corner drop of 9797f54
 PLG=[(20.,.5),(25.8,.5),(25.8,3.6),(20.9,3.6),(20.,2.8)]; PLZ=(75.,79.95); PLC=.1      # its section (x, sideways from the valley's middle), foot and tip, room round it (a printed hole loses 0.05 to 0.2 a side, so it goes in snug)
 def plugsec(q,g=0.): return CS([np.array([(x,q*(PI+v)) for x,v in PLG][::q])]).offset(g,R_)
 def plugs(): return splugs() if SNAP else U(*[MF.batch_hull([pz(plugsec(q),PLZ[0]+.3,PLZ[1]-.5),pz(plugsec(q,-.3),*PLZ)]) for q in(-1,1)])      # TPU 95A, both ends eased
@@ -136,6 +136,7 @@ def keys_flat(n,dy=11.):  # as printed, lying on their side: rights and lefts by
     return U(*o)
 KVA=(KVL[0],KVP[1])
 KPG=.15      # room round the loose clips of the printed trial (0.05 before 12-28: a hole that prints small would not take them). They get a drop of glue there, because nothing else keeps the lid from pushing them down. The nylon holder has them in one piece (mount.holder_nylon)
+def plugs_flat(n,dy=10.): p=plugs().decompose()[0]; b=p.bounding_box(); return U(*[p.translate((-(b[0]+b[3])/2,-(b[1]+b[4])/2+dy*(i-(n-1)/2),-b[2])) for i in range(n)])      # as printed, standing on the foot; left and right are the same
 def pinbore(): return splugpockets() if SNAP else U(*[U(pz(kr(q,KXL,KVA,KPG),KZ0-.01,KZR+.15),pz(kr(q,KXP,KVP,KPG),KZ0-.01,KZR+.15 if PLUG else ZT+1),pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZ0,ZT+1),
     pz(csU(kr(q,KXL,(KVL[0]-.6,KVP[1]+.6),.1),kr(q,KXP,(KVP[0]-.5,KVP[1]+.6),.1)),KZ0-14,KZ0)) for q in(-1,1)],*([plugpockets()] if PLUG else []))      # room beside the leg, so the barb passes on the way in
 def keyposts(): return U(*[pz(csU(kr(q,KXL,KVA,1.35),kr(q,(KXP[0],KXP[1]-.6),KVP,1.35))-cansC(.15)-rect(XB-.2,60,-21.75,21.75),KZ0,ZT) for q in(-1,1)])
