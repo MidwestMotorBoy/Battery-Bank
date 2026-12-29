@@ -16,7 +16,7 @@ for k,w in wd.items(): assert len(w['f'])==len(w['l']),k
 Me=[]
 def add(id,m,c): Me.append((id,M.tris(m) if hasattr(m,'to_mesh') else m,c))
 for x,y in FC: add('cells',MF.cylinder(Zc1-Zc0-.06,CR-.03,CR-.03,96).translate((x,y,Zc0+.03)),'#3f6fb5')
-add('strips',fstrips(),'#858b91');add('hold_t',MT.holder_nylon()-pins(cut=0.)-shoulders(22.6)-posts(),'#d9c48a');add('hold_b',MT.mholder(False)-posts_b(),'#d9c48a');add('beads',fbeads,'#111111')
+add('strips',fstrips(),'#858b91');add('hold_t',MT.holder_petg()-shoulders(22.6)-posts(),'#d9c48a');add('hold_b',MT.holder_bottom()-posts_b(),'#d9c48a');add('beads',fbeads,'#111111')
 add('gel',gel()-U(*fcells),'#e58fc0');add('bscrew',MT.buttons(),'#7a4fc0');add('dots',MT.dots(),'#7a4fc0');add('board',PCB,'#1f7a4d');by={}
 for k,v in BP.items():
     if k in('J401','J501'):      # the maker's model still wears its own red ring: drop that body, and cut the groove it sat in (measured from his photos)
@@ -38,13 +38,13 @@ wrap=lambda s,a0,a1,z0,z1:pz((circ(PR,s*.5*PI,CR+.35)-circ(PR,s*.5*PI,CR+.03))^C
 add('bpaper',U(*[wrap(s,*sorted((-s*12,-s*50)),41.,50.) for s in(-1,1)]),'#c9b48a')
 PA,TPU,SOFT='#dcdcd6','#e07b39','#d8402a'
 st_,bt=bump2(True);sb,bb=bump2(False)
-add('cup',MT.mcup(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('lips',lips2_bent(),SOFT);add('pad',MT.mpad(),TPU)
+add('cup',MT.mcup(),PA);add('rimlip',rimlip(),SOFT);add('lid',lid2(),'#a9bccb');add('pad',MT.mpad(),TPU)
 add('bumpt',U(st_,bt,face(True),back(True)).translate((0,0,.05)),TPU);add('bumpb',U(sb,bb,face(False),back(False)).translate((0,0,-.05)),TPU);add('sides',strips_side(),TPU)
 scr=lambda x,y,z,L=9:U(pz(circ(x,y,1.0),z-L,z),pz(circ(x,y,1.9),z,z+1.4)); SZ=lambda i:ZL+LIDT+SEATH if i<3 else ZC+GH
-add('vent',vpatch(),'#f4f4f0');add('pins',pins(cut=0.),'#2f9e5b');add('shoulder',U(shoulders(22.6),posts(),posts_b()^MT.mholder(False)),'#2f9e5b');add('guard',guard(),'#4d7696');add('gpad',gpad(),TPU);add('screw',U(scr(*SBK,BST+.1+SFL+.8,5.),*[scr(x,y,SZ(i),11.2) for i,(x,y) in enumerate(FSCR)]),'#3c4146')
+add('vent',vpatch(),'#f4f4f0');add('pins',plugs(),'#d8402a');add('crings',MT.rings(),TPU);add('shoulder',U(shoulders(22.6),posts(),posts_b()^MT.holder_bottom()),'#2f9e5b');add('guard',guard(),'#4d7696');add('gpad',gpad(),TPU);add('screw',U(scr(*SBK,BST+.1+SFL+.8,5.),*[scr(x,y,SZ(i),11.2) for i,(x,y) in enumerate(FSCR)]),'#3c4146')
 import coupon as K     # seal test piece, moved so it sits centred on the origin
 kt=lambda m:m.translate((-15,0,-K.Z0))
-add('k_cup',kt(K.t_cup()),PA);add('k_rim',kt(K.t_rim(True)),SOFT);add('k_carrier',kt(K.carrier()),'#d9c48a');add('k_lid',kt(K.t_lid()),'#a9bccb');add('k_lips',kt(K.t_lips(True)),SOFT);add('k_pins',kt(pins()),'#2f9e5b');add('k_feet',kt(K.feet_soft(0)),SOFT);add('k_guard',kt(guard()),'#4d7696');add('k_screw',kt(U(scr(*SBK,BST+.1+SFL+.8,5.),*[scr(x,y,SZ(i),11.2) for i,(x,y) in enumerate(K.TSCR)])),'#3c4146');add('k_bscrew',kt(screws()),'#8d9297')
+add('k_cup',kt(K.t_cup()),PA);add('k_rim',kt(K.t_rim(True)),SOFT);add('k_carrier',kt(K.carrier()),'#d9c48a');add('k_lid',kt(K.t_lid()),'#a9bccb');add('k_pins',kt(plugs()),'#d8402a');add('k_feet',kt(K.feet_soft(0)),SOFT);add('k_guard',kt(guard()),'#4d7696');add('k_screw',kt(U(scr(*SBK,BST+.1+SFL+.8,5.),*[scr(x,y,SZ(i),11.2) for i,(x,y) in enumerate(K.TSCR)])),'#3c4146');add('k_bscrew',kt(screws()),'#8d9297')
 for id,T,c in list(Me):      # the same board meshes, moved with the test box
     if id in('board','port'): Me.append(('k_'+id,np.asarray(T,float).reshape(-1,3)+[-15,0,-K.Z0],c))
 # seal view: solids really cut through the middle of one port, with the cut faces in a darker shade
@@ -52,7 +52,7 @@ YS=6.495; hs=box(-99,99,-99,YS,60,99); dk=lambda c:'#%02x%02x%02x'%tuple(int(int
 def cutadd(id,m,c):
     T=np.asarray(M.tris(m^hs),float).reshape(-1,3,3); f=(abs(T[:,:,1]-YS)<2e-3).all(1); add(id,T[~f],c)
     if f.any(): add(id,T[f],dk(c))
-for id,m,c in(('s_cup',MT.mcup(),PA),('s_rimlip',rimlip(),SOFT),('s_lid',lid2(),'#a9bccb'),('s_lips',lips2_bent(),SOFT),('s_guard',guard(),'#4d7696')): cutadd(id,m,c)
+for id,m,c in(('s_cup',MT.mcup(),PA),('s_rimlip',rimlip(),SOFT),('s_lid',lid2(),'#a9bccb'),('s_guard',guard(),'#4d7696')): cutadd(id,m,c)
 for m,c in PT: cutadd('s_port',m,c if c!='#33363b' else '#4a4e55')
 blob=bytearray();meta=[]
 for id,T,c in Me:
