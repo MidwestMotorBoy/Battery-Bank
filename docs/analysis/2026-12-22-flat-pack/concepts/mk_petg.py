@@ -26,6 +26,8 @@ i=s.index("<p><b>Snap clips tie the lid to the cells and board.</b>"); j=s.index
 s=s[:i]+"<p><b>Soft plugs tie the lid to the cells and board.</b> They make one module that slides in and out of the cup, and they pull the lid back to centre after a knock. Each is one TPU piece, 6 mm wide, with small beads that click into the holder and the lid. The hard clips I had before broke in the simulated drops once I let PETG crack.</p><p><b>The outer cells may slide.</b> In a drop onto a corner by the ports, the outer cell moves about 3 mm along the one next to it. A holder that ties them together splits, so the top holder now ends beside them. A soft ring between each outer cell and the lid takes its place.</p>"+s[j:]
 X("['Clips and collars lining up',","['Plugs and pockets lining up',"); X("'Shoulders and two snap clips on the holder'","'Shoulders and two soft plugs on the holder'")
 X("About 432 g with a PETG box and nylon holders, or 417 g all in nylon","About 435 g, all PETG and TPU")
+X("The lid's screw holes have 0.45 mm of play, so the lid can stay lined up with the board while the cup sits where it likes.","The lid's screw holes have only 0.2 mm of play, so the lid can't slide far on the cup in a drop. The core has 0.3 mm of room to each side and follows the lid.")
+X("Small holes usually print too tight.","Then run a 2.4 mm bit through the five holes in the lid. Small holes usually print too tight.")
 D=open('drops_petg.html',encoding='utf-8').read().strip() if os.path.exists('drops_petg.html') else ''
 if D: s,n=re.subn(r'<li><b>Drops\.</b>.*?</li>',lambda m:D,s,flags=re.S); assert n==1
 for w in('snap clip','nylon','superglue'):

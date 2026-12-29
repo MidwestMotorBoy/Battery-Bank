@@ -472,7 +472,7 @@ def bump2_(top):
     if top:
         zt=ZL+LIDT; lo=csU(mouth,ears2()).offset(.05,R_); o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS))); so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW))
         slab=pz(so,zt,zt+SLAB)-stiff(None,.05,zt-1)-seats(None,None,.05,zt-1)-keyboss(.05)-pz(csU(wide(.4),back2(.4),rect(PX,60,-33,33)),zt-1,zt+20)-fpil(zt-1,zt+20,HP+.1)-pz(circ(*SBK,4.9),zt-1,zt+20); slab=max(slab.decompose(),key=lambda b:b.volume())
-        band=pz(bex(o),ZL-BZ,zt)-cupo(.05)-pz(lo,ZR-.1,zt+1)-pz(lidplan(cav).offset(.05,R_),ZL-.05,zt+1)-pz(wide(.2)^csU(gplan(.2),lo),ZC-.1,zt+1)-clamp(.15)-rimroom(); return slab,band
+        band=pz(bex(o),ZL-BZ,zt)-cupo(.05)-pz(lo,ZR-.1,zt+1)-pz(lidplan(cav).offset(.05,R_),ZL-.05,zt+1)-pz(wide(.2)^csU(gplan(.2),lo),ZC-.1,zt+1)-clamp(.15)-rimroom(); band.num_tri(); return slab,band
     o=csU(csU(mouth,ears2()).offset(EDGE+25,R_).offset(-25,R_),fsh.offset(SIDE,R_)^csU(rect(-20,60,YS,99),rect(-20,60,-99,-YS)))      # same outline as the port end, so the pack lands flat on its back or its narrow side; both bands are honeycomb
     so=o-((o-o.offset(-SREC,R_))^rect(-20,3,-CW,CW)); return U(pz(so,FL0-3,FL0)-pz(circ(*VENT,VPR),FL0-4,FL0+1),vgrille()),U(pz(bex(o)-fsh,FL0,FL0+5),pz((bex(o)-fsh)^rect(-20,22,-99,99),FL0,FL0+BB))-valfill(.05)
 def gpad(cv=None):          # soft pad printed on the guard's frame; carries the slab's face across it, with windows for the plugs. It covers the whole cover, so both print upside down in one job
@@ -499,6 +499,7 @@ if __name__=='__main__':
     print('min part-cell',min((round(gap(v,CA),2),k) for k,v in hu.items() if v.bounding_box()[0]<XB-.1))
     st_,bt_=bump2(True); sb_,bb_=bump2(False)
     X=dict(cup=cup2(),lid=lid2(),rimlip=rimlip(),portlip=lips2_bent(),guard=guard(),gpad=gpad(),pad=pad2(),slab_t=st_,band_t=bt_,slab_b=sb_,band_b=bb_,sides=strips_side(),back_t=back(True),back_b=back(False),face_t=face(True),face_b=face(False),pins=pins(.1).translate((0,0,-.1)),vent=vpatch(),portseal=oring() if PSEAL=='oring' else bead())
+    X={k:m for k,m in X.items() if m.volume()>1e-6}      # min_gap crashes on an empty part (the lid has no soft parts now)
     others=U(hb,ht,CA,st,pcb,screws(),nuts(),fbeads,*wm.values(),*[v for k,v in hu.items() if k not in('J401','J501')]);usb=U(hu['J401'],hu['J501'])
     for k,m in X.items(): print(f'  {k:7} bodies {len(m.decompose())} clash core {ov(m,others):.2f} usb {ov(m,usb):.2f} | cells {gap(m,CA):.2f} holders {min(gap(m,hb),gap(m,ht)):.2f} pcb {gap(m,pcb):.2f} wires {min(gap(m,v) for v in wm.values()):.2f} parts {min((round(gap(m,v),2),q) for q,v in hu.items() if q not in("J401","J501"))}')
     kk=list(X);print('  part-part',{(a,b):round(ov(X[a],X[b]),2) for i,a in enumerate(kk) for b in kk[i+1:] if ov(X[a],X[b])>.05})
@@ -506,7 +507,7 @@ if __name__=='__main__':
     rho=dict(cup=1.01,lid=1.01,rimlip=1.2,portlip=1.2,guard=1.01,gpad=.36,pad=.3,slab_t=.36,band_t=1.2,back_t=1.2*FBT,back_b=1.2*FBB,slab_b=.36,band_b=1.2,sides=.36,face_t=1.2*HC,face_b=1.2*HC,pins=1.05,vent=.5,portseal=1.15)
     hm=(hb.volume()+ht.volume())*1.01e-3;base=4*CMASS+19.9+st.volume()*8.9e-3+1.6+g.volume()*3.1e-3+hm+.6;ms={k:round(m.volume()*rho[k]/1000,2) for k,m in X.items()}
     bb=np.array([m.bounding_box() for m in X.values()]);print('mass',ms,'holders',round(hm,1),'gel',round(g.volume()*3.1e-3,1),'core',round(base,1),'TOTAL',round(base+sum(ms.values())+4.0,1),'size x y z',np.round(bb[:,3:].max(0)-bb[:,:3].min(0),1))
-    up=(0,0,ZL-ZT); print('seated (core up against the lid): holder/lid',round(ov(ht.translate(up),X['lid']),3),'pins/lid rigid',round(ov(pins().translate(up),X['lid']),3),'pins squeeze in soft sockets',round(ov(pins().translate(up),X['portlip']),2),'crush ribs into board edge',round(ov(ht,pcb),3),'lid roof over key %.2f'%(1.0))
+    up=(0,0,ZL-ZT); print('seated (core up against the lid): holder/lid',round(ov(ht.translate(up),X['lid']),3),'pins/lid rigid',round(ov(pins().translate(up),X['lid']),3),'pins squeeze in soft sockets',round(ov(pins().translate(up),X.get('portlip',MF())),2),'crush ribs into board edge',round(ov(ht,pcb),3),'lid roof over key %.2f'%(1.0))
     print('rib volume g',round(ribs().volume()*1.01e-3,2),'rib web area per side mm2',round(2.2*(RIB_Z[1]-RIB_Z[0])))
 
     P_=dict(hb=hb,ht=ht,pcb=pcb,sc=U(screws(),nuts()),beads=fbeads,cells=CA,st=st,**wm,**hu); cr=U(X['cup'],X['rimlip'])
