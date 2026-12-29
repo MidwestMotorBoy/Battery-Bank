@@ -115,7 +115,7 @@ def plugpockets(): return U(*[pz(plugsec(q,PLC),PLZ[0]-.05,ZT+1) for q in(-1,1)]
 # SNAP (PLUG=2): the plug does both jobs. Small beads click into the holder and, more easily, into the lid, so there is no hard clip, no slot for it and no glue. In the corner drops of
 # 4089182 and of nylon clips in 9797f54 the PETG holder tore along the clip's slot. The plug sits in the middle of the valley between two cells, where the holder is thickest
 PHW=3.0      # half its width: wider than the 3.4 mm of d8320e4, because on the narrow side soft plugs let the ports slide 0.87 mm
-if SNAP: PLG=[(18.3,-.7),(19.2,-1.7),(20.6,-PHW),(23.4,-PHW),(23.4,PHW),(20.6,PHW),(19.2,1.7),(18.3,.7)]; PLZ=(73.,81.65)
+if SNAP: PLG=[(18.3,-.7),(19.2,-1.7),(20.6,-PHW),(23.4,-PHW),(23.4,PHW),(20.6,PHW),(19.2,1.7),(18.3,.7)]; PLZ=(73.6,81.65)
 SBH,SBL=(75.8,.45,(20.9,23.2)),(80.45,.45,(20.9,22.9)); SPR=81.9      # beads in the holder and in the lid: height (core as drawn), how far out, from-to along x. Roof of the lid's pocket
 def snapbead(q,b,g=0.,up=0.):
     z,h,X=b; f=lambda e,dz:pz(rect(X[0]-g,X[1]+g,*sorted((q*(PI-PHW-e),q*(PI+PHW+e)))),z+up-dz,z+up+dz)

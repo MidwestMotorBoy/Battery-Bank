@@ -9,7 +9,7 @@ BEV=.35; HY,HZ=1.15,1.05              # half size of the hole in the holder's 0.
 FY,FZ=1.9,1.2                # half size of the room for the barb behind it
 CAPR=2.2; CRUSH=.05          # head radius, how far its tapered end rubs on the cup wall (no rattle)
 PT=7.8; GN=.22; SHELF=3.65   # top of the lower posts; play of the guides at the notches; last-stop shelf, high enough to keep the board off the PACK wires
-CX0,CX1,CYA,CYB=24.0,26.35,18.4,20.8; CPRE=.6; CGAP=.2; ARM=.6      # columns of the floor pad: footprint, squeeze when closed, room in the post, height of the strip that joins them to the pad
+CX0,CX1,CYA,CYB=24.0,26.35,18.9,20.8; CPRE=.75; CGAP=.2; ARM=.6      # columns of the floor pad: footprint, squeeze when closed, room in the post, height of the strip that joins them to the pad
 BACK=.3; FP=.2      # gap of the side blocks to the cup; room round the barb (mountmc.py: 0.2 and 0.1 were too tight for stock print settings)
 RING=.25                     # recess in the holder plates for a 0.2 mm insulating ring on every cell end. It runs out past the can: at 10.4 mm radius it left a lip 0.4 mm wide on
                              # the can's edge, and the plate cracked there first in the PETG corner drop (the lid presses it down onto that lip)
@@ -108,11 +108,13 @@ def holder_full(z0=NZ0,xa=14.,px=PLX): return U(neck(),mholder(True,z0,21.9),end
 def holder_bottom():         # the bottom holder for PETG. In the narrow-side drop of 9797f54 its plate cracked to 23 % beside the front post, and the shelf's 0.7 mm tooth next to the PACK+ wire broke off
     h=mholder(False); zp=Zc0-LIP
     h=h-box(17.,XF+2,14.02,14.95,1.,zp-.01)                                                   # that tooth goes: nothing left to come loose beside the wire
-    w=U(*[wire(k['pts'],k['r']+.3) for k in FW.values()]); hu=U(*[MF.hull_points(v.reshape(-1,3)) for v in BP.values()])
-    t=U(*[box(18.2,XB-1.3,*sorted((q*14.0,q*17.2)),3.6,zp+.05) for q in(-1,1)])-w-hu      # a thicker strip under the plate, from the shelf's last strut to the post
+    w=U(*[wire(k['pts'],k['r']+.3) for k in FW.values()]); hu=U(*[MF.hull_points(v.reshape(-1,3)) for v in BP.values()]); h.num_tri(); w.num_tri(); hu.num_tri()
+    t=U(*[box(18.2,XB-1.3,*sorted((q*14.0,q*17.2)),3.6,zp+.05) for q in(-1,1)])-w-hu; t.num_tri()      # a thicker strip under the plate, from the shelf's last strut to the post. (num_tri: worked out step by step, manifold crashed on the whole chain)
+    f=U(*[box(22.6,24.5,*sorted((q*15.2,q*18.)),3.6,8.6) for q in(-1,1)])-pz(cansC(CLR+.02),0,99)-w-hu; f.num_tri()      # the foot of the front posts: in the narrow-side drop of ede8b1e only 18 % of it was left on the side that hits
+    h=U(h,t,f); h.num_tri()
     c=U(*[pz(rect(PR+KX[0],PR+KX[1],y-1.7,y+1.7)-cansC(KC),Zc0-.01,Zc0+.31) for y in(-PI,0,PI)])-fstrips()      # the walls between the cells keep their full thickness down to the plate
     e=pz(rect(22.5,22.72,-15.4,15.4)-cansC(CLR),zp,7.8)^U(*[pz(rect(22.4,22.8,a,b),zp,7.8) for a,b in((-15.4,-8.),(-4.6,4.6),(8.,15.4))])      # closes a slit of under 0.1 mm behind the wire shield
-    h=U(h,t,c,e)-colholes()-U(*[wire(FW[k]['pts'],FW[k]['r']+.15) for k in('PACK−','PACK+','1N','4P')])
+    h=U(h,c,e); h.num_tri(); h=h-colholes()-U(*[wire(FW[k]['pts'],FW[k]['r']+.15) for k in('PACK−','PACK+','1N','4P')])
     return U(*[b for b in h.decompose() if b.volume()>30])
 # FREE (PLUG=3): the outer cells slide up to 3 mm along their neighbours in a corner drop, whatever holds them, and no hard link follows that. So the top holder ends beside them, and each outer cell gets a soft
 # ring (TPU 95A) between its top and the lid, in place of the plate and of the insulating ring there. A thin tab of the ring lies in the holder's top face with the snap plug through it, so it can't get lost
