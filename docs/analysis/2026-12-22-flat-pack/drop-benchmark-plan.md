@@ -881,17 +881,18 @@ Up to here the holders were nylon that couldn't break in the model, and the lid 
 
 | | Narrow side | Corner | Back | Port end | Board side |
 |---|---|---|---|---|---|
-| Version | 066bf26 | 066bf26 | e6b01c5 | b51b766 | da9ea38 |
+| Version | 066bf26 | 066bf26 | 066bf26 | 066bf26 | 066bf26 |
 | Both holders in one piece | yes | yes | yes | yes | yes |
-| Ports slide, mm | 0.952 / 0.962 | 0.761 / 0.816 | 0.618 / 0.630 | 0.117 / 0.111 | 0.917 / 0.920 |
-| Better rim lip opens, mm | 0.550 | 0.522 | 0.167 | 0.166 | 0.219 |
-| Board strain, worst 1 % | 1,367 | 904 | 1,647 | 553 | 1,542 |
-| Ceramics over 1,000, worst | 11, 1,194 | 0, 839 | 55, 1,867 | 0, 446 | 3, 1,058 |
-| Lid | specks at the edge | 5.3 mm3 of chips at the edge | couldn't break | couldn't break | couldn't break |
+| Ports slide, mm | 0.952 / 0.962 | 0.761 / 0.816 | 0.624 / 0.620 | 0.092 / 0.087 | 0.925 / 0.922 |
+| Better rim lip opens, mm | 0.550 | 0.522 | 0.141 | 0.171 | 0.180 |
+| Board strain, worst 1 % | 1,367 | 904 | 1,642 | 564 | 1,557 |
+| Ceramics over 1,000, worst | 11, 1,194 | 0, 839 | 63, 1,853 | 0, 454 | 5, 1,076 |
+| Lid | specks at the edge | 5.3 mm3 of chips at the edge | 0.04 mm3 | whole | small tear inside the web between the ports, stops (run to 3.5 ms, about 90 % left) |
 
 - **Holders:** in the corner drop the outer cell slides about 3 mm along its neighbour whatever holds it. A stiff PETG holder that ties them together tears. The top holder now ends beside the outer cells, a TPU ring sits on each, and two TPU plugs replace the hard clips.
 - **Lid:** the first corner run with a lid that can break (0c03cd8) split it across the lips, from the underside, because the bumper bent the unsupported plate over the outer cell. The nylon version most likely had the same fault. Three ribs across each end halve the peak stretch there.
 - **Groove wall:** the narrow-side drop left 0.3 mm of its outer wall. It cracked from the outside, because the top bumper pressed on it. With 0.7 mm of room in the bumper nothing breaks there. A sloped groove foot alone didn't help.
 - **Lid screws:** the lid slid on the cup in its 0.45 mm of screw play. With 0.2 mm the ports settle about 0.24 mm off after a long corner run (78c2fa1), down from 0.42.
 - **End pads in the cup** took 0.04 mm off the port slide but opened the better lip 0.05 mm more. Left out.
-- Board side, back and port end are being repeated with 066bf26.
+- **Long corner run (8 ms, slipping screws):** ports settle about 0.13 mm off (0.24 in 78c2fa1, part of the gain could be chance). The better lip opens 0.616 mm instead of 0.522 with fixed screws, so tight screws matter most for the rim seal. The top of the groove's inner wall chips at the landing corner, 0.18 of 0.62 mm left at the top, whole at the foot.
+- Possible later: 0.5 mm radius at the inside edge of the port cover's web (23, 0, 82), where it chips a little on three sides.
