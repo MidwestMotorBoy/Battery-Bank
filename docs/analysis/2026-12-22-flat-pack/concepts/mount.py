@@ -143,7 +143,7 @@ def endpads():
         q=np.sign(y); w=CS([np.array([(PR,y)]+[(PR+20*np.sin(np.radians(a)),y+q*20*np.cos(np.radians(a))) for a in range(-45,46,15)])[::-int(q)]]); f=lambda r:(circ(PR,y,CR+CL+.4)-circ(PR,y,r))^w
         o.append(U(pz(f(SAIR),12.,69.),*[pz(f(SAIR+.18*(k+.5)/6),69.+k*.6,69.6+k*.6) for k in range(6)]))
     return U(*o)
-def mcup(): return U(cup2(),wallpads()^U(pz(fsh,0,99),panel()[0]),endpads()^pz(fsh,0,99))
+def mcup(): return U(cup2(),wallpads()^U(pz(fsh,0,99),panel()[0]))      # endpads() left out: in the narrow-side drop of e6b01c5 they took 0.04 mm off the ports' travel, but the better rim lip had to follow 0.05 mm more, because the cell pushed the wall out just below it
 XR=XIN+PANEL+.3; DOTX=29.38-.1; DOTR,DOTB=4.,2.2      # tip of the dots: 0.1 mm of light squeeze on the inductors. Ball radius and body radius
 def dots():                  # TPU, printed with the cup into its pockets over L501 and L401. Round tips: soft where they first touch, so a tolerance of a few 0.1 mm only adds a few N, and stiffer the harder the board pushes. 45 deg underside, no support
     f=lambda x:max(DOTR**2-(DOTX+DOTR-x)**2,0)**.5; xe=DOTX+DOTR-(DOTR**2-DOTB**2)**.5; o=[]; X=np.append(DOTX+(xe-DOTX)*np.linspace(.02,1,9)**2,XR-.5)
