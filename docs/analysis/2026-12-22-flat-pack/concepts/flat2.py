@@ -427,7 +427,9 @@ def liproot(cv,g=0.):   # one keyed root for both lips, wider at the bottom, so 
     r=U(pz(cv.offset(b+.95+g,R_)-cv.offset(.85-g,R_),ZR-.6,ZR+.01),pz(cv.offset(b+1.15+g,R_)-i,ZR-1.2-g,ZR-.6))
     if cv is not cav: return r
     # at the two ends the groove stops 0.4 mm earlier on the outside, in four small steps: its outer wall is 1.6 mm there instead of 1.2. The narrow-side drops of 61508ef and 5c4ebb7 all left only about 0.1 mm of it
-    k=lambda y:csU(rect(-99,99,y,99),rect(-99,99,-99,-y)); return r-U(*[U(pz((cv.offset(9,R_)-cv.offset(b+.95-ROW*(j+1)/4+g,R_))^k(INY+.7*j),ZR-.6,ZR+.02),pz((cv.offset(9,R_)-cv.offset(b+1.15-ROW*(j+1)/4+g,R_))^k(INY+.7*j),ZR-1.3-g,ZR-.6)) for j in range(4)],*[pz(cv.offset(.85+VIW*(j+1)/4-g,R_)^vzone(j*.7),ZR-1.3-g,ZR+.02) for j in range(4)])
+    k=lambda y:csU(rect(-99,99,y,99),rect(-99,99,-99,-y)); return r-U(*[U(pz((cv.offset(9,R_)-cv.offset(b+.95-ROW*(j+1)/4+g,R_))^k(INY+.7*j),ZR-.6,ZR+.02),pz((cv.offset(9,R_)-cv.offset(b+1.15-ROW*(j+1)/4+g,R_))^k(INY+.7*j),ZR-1.3-g,ZR-.6)) for j in range(4)],*[pz(cv.offset(.85+VIW*(j+1)/4-g,R_)^vzone(j*.7),ZR-1.3-g,ZR+.02) for j in range(4)],
+        *[pz((cv.offset(9,R_)-cv.offset(b+1.15-ROW-TAP*(j+1)/4*(i+.5)/9+g,R_))^k(INY+.7*j),ZR-.75-.45*(i+1)/9-g-(.1 if i==8 else 0),ZR-.75-.45*i/9-g) for j in range(4) for i in range(9)])
+TAP=.45     # at the two ends the groove's outer wall slopes in towards the floor (0.45 mm over the lowest 0.45 mm) instead of meeting it in a square corner: the narrow-side drops cracked it from that corner, 0.25 mm of 1.25 left (b51b766). The soft root still hooks under the wall by 0.2 mm above the slope
 ROW=.4
 VIW,VY0,VY1=.4,20.,35.      # on the back, where the rim bends into the two outer valleys, the groove starts 0.4 mm further out: its inner wall is 1.25 mm there instead of 0.65 to 0.85. It broke at (3.5, -26, 77) in every narrow-side drop so far
 vzone=lambda d:csU(*[rect(-9.,10.,*sorted((q*(VY0+d),q*(VY1-d)))) for q in(-1,1)])
