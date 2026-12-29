@@ -874,3 +874,24 @@ f5374c8 is the same holder without the deeper bar.
 - Stiffer collars round the clips (KCX = .45) gained nothing on the board side. Not used.
 - The holders can't break in the model. After a real drop, look at the bar over the two middle cells (52 MPa in the corner, 0.04 mm3 past 10 % strain) and at the clips.
 - The O-rings, the screws' preload and the play in their holes aren't in the model.
+
+## 28 December 2026, night: PETG holders, parts that can crack, final version 066bf26
+
+Up to here the holders were nylon that couldn't break in the model, and the lid and port cover couldn't break either. PETG now breaks at 5 % in every direction (the lid and cover at 8.6 %, the maker's figure along the layers, in the 066bf26 runs). 1 m, simulated, one run per side.
+
+| | Narrow side | Corner | Back | Port end | Board side |
+|---|---|---|---|---|---|
+| Version | 066bf26 | 066bf26 | e6b01c5 | b51b766 | da9ea38 |
+| Both holders in one piece | yes | yes | yes | yes | yes |
+| Ports slide, mm | 0.952 / 0.962 | 0.761 / 0.816 | 0.618 / 0.630 | 0.117 / 0.111 | 0.917 / 0.920 |
+| Better rim lip opens, mm | 0.550 | 0.522 | 0.167 | 0.166 | 0.219 |
+| Board strain, worst 1 % | 1,367 | 904 | 1,647 | 553 | 1,542 |
+| Ceramics over 1,000, worst | 11, 1,194 | 0, 839 | 55, 1,867 | 0, 446 | 3, 1,058 |
+| Lid | specks at the edge | 5.3 mm3 of chips at the edge | couldn't break | couldn't break | couldn't break |
+
+- **Holders:** in the corner drop the outer cell slides about 3 mm along its neighbour whatever holds it. A stiff PETG holder that ties them together tears. The top holder now ends beside the outer cells, a TPU ring sits on each, and two TPU plugs replace the hard clips.
+- **Lid:** the first corner run with a lid that can break (0c03cd8) split it across the lips, from the underside, because the bumper bent the unsupported plate over the outer cell. The nylon version most likely had the same fault. Three ribs across each end halve the peak stretch there.
+- **Groove wall:** the narrow-side drop left 0.3 mm of its outer wall. It cracked from the outside, because the top bumper pressed on it. With 0.7 mm of room in the bumper nothing breaks there. A sloped groove foot alone didn't help.
+- **Lid screws:** the lid slid on the cup in its 0.45 mm of screw play. With 0.2 mm the ports settle about 0.24 mm off after a long corner run (78c2fa1), down from 0.42.
+- **End pads in the cup** took 0.04 mm off the port slide but opened the better lip 0.05 mm more. Left out.
+- Board side, back and port end are being repeated with 066bf26.

@@ -1,5 +1,7 @@
 # Assembly check of the flat pack (2026-12-28, geometry 30d969d, fixes in 039d6dc)
 
+**Note, 28 December 2026, night:** the hard snap clips and their glue are gone. Two soft TPU plugs click into the holder and the lid instead (version 066bf26, all PETG and TPU). The rest of this check still holds. Two more steps: run a 2.4 mm bit through the lid's five screw holes, and lay a soft ring on each outer cell before the plugs go in.
+
 Every step was moved along its path in the 3D model, with the parts at their drawn size. Nothing has been built yet.
 
 | Step | Result | Script |
