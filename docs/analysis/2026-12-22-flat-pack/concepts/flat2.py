@@ -385,9 +385,14 @@ def guard(cv=None,seal=None):
 import os
 CW2,CH2=[float(v) for v in os.environ.get('CORNER','5.5,2.8').split(',')]      # stiff edge at the lid's two ends (|y| > 24): width and height. The cover now owns the front edge, so the ends need more of their own
 CHAM=1.2                 # the top outer edge of the lid's two ends is bevelled: that sharp edge is what lands first in a corner drop
+# Three ribs across each end of the lid, over the outer cell, from the stiff edge at the back to the one at the front. In the corner drop of 0c03cd8 (the first with a lid that can break) the bumper pushed
+# this unsupported 2.4 mm plate in with 3.9 kN; it bent across x and split from the underside (14.8, 43, 79), right across the lips. The ribs triple its section on the underside for 0.7 g
+XRY=((32.4,34.4),(36.4,38.4),(40.4,45.))      # from and to y; the last one runs into the lid's edge, because the crack began at y 43
+def xribs(g=0.,z0=None):
+    zt=ZL+LIDT; i=cav.offset(LAND-CW2+.5,R_); return U(*[pz(rect(-20,24,*sorted((q*(a-g),q*(b+g))))^i,zt-.05 if z0 is None else z0,zt+CH2) for a,b in XRY for q in(-1,1)])
 def stiff(cv=None,g=0.,z0=None):
     cv=cav if cv is None else cv; zt=ZL+LIDT; z0=zt if z0 is None else z0; end=csU(rect(-20,60,24-g,99),rect(-20,60,-99,-24+g))
-    return U(pz((cv.offset(LAND+g,R_)-cv.offset(LAND-3.2-g,R_))-end,z0,zt+2.0),pz((cv.offset(LAND+g,R_)-cv.offset(LAND-CW2-g,R_))^end,z0,zt+CH2-CHAM),
+    return U(xribs(g,z0) if cv is cav else MF(),pz((cv.offset(LAND+g,R_)-cv.offset(LAND-3.2-g,R_))-end,z0,zt+2.0),pz((cv.offset(LAND+g,R_)-cv.offset(LAND-CW2-g,R_))^end,z0,zt+CH2-CHAM),
              *[pz((cv.offset(LAND+g-CHAM*(i+1)/6,R_)-cv.offset(LAND-CW2-g,R_))^end,zt+CH2-CHAM*(1-i/6)-.01,zt+CH2-CHAM*(1-(i+1)/6)) for i in range(6)])
 # The three rear screws. In the 529af6c corner drop the lid tipped up round them (0.18 mm per mm just in front of the screw): the washer pockets
 # cut its stiff edge right there and only the 2.4 mm plate was left. So the plate fills the valley beside each screw, the washer sits SEATH higher
