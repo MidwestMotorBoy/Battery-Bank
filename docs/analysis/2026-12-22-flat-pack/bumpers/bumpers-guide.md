@@ -28,4 +28,4 @@ The weights come from the slicer.
 ## Drop test
 Use dummy cells of about the real weight (four 21700 cells weigh about 280 g together, the printed dummies are much lighter) and a spare, unpowered board. Never real cells for a first drop.
 
-Then look at the lid's edge on the corner that landed, the edge of the seal groove, both cell holders and the web between the ports, and repeat the water test.
+Then look at the lid's edge on the corner that landed, the edge of the seal groove, both cell holders and the web between the ports, and repeat the water test. On the top holder look round the two plug pockets, on the bottom holder round the front posts. In the simulations thin spots there crack, but nothing comes loose.

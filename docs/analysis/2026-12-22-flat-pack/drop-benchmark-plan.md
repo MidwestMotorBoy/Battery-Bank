@@ -896,3 +896,9 @@ Up to here the holders were nylon that couldn't break in the model, and the lid 
 - **End pads in the cup** took 0.04 mm off the port slide but opened the better lip 0.05 mm more. Left out.
 - **Long corner run (8 ms, slipping screws):** ports settle about 0.13 mm off (0.24 in 78c2fa1, part of the gain could be chance). The better lip opens 0.616 mm instead of 0.522 with fixed screws, so tight screws matter most for the rim seal. The top of the groove's inner wall chips at the landing corner, 0.18 of 0.62 mm left at the top, whole at the foot.
 - Possible later: 0.5 mm radius at the inside edge of the port cover's web (23, 0, 82), where it chips a little on three sides.
+
+### Checks of 066bf26 (12-29)
+
+- **Repeats:** corner and narrow side ran three times each. Both lips open together 0.51 mm in the corner and 0.55 to 0.56 mm on the narrow side. Inner lip alone 0.66 / 0.55 to 0.56, outer lip alone 0.52 / 0.59 to 0.60. Ports 0.76 to 0.82 / 0.95 to 0.96 mm. Holders, cup, lid and cover in one piece every time.
+- **Second program:** OpenCourant ran the corner and agrees up to 2.05 ms: floor 2,159 against 2,143 to 2,144 N, hardest-hit cell 819 against 818 to 822 g, board 801 against 777 to 780 g, inner lip 0.66 against 0.64 mm, outer lip 0.52 in both, main cracks in the same places. Then its calculation blew up, so the force peak, the widest lid opening and the last cracks rest on the GPU solver alone.
+- **Thin spots that crack through without anything coming loose:** top holder at (21, 17, 78), (21.5, -21, 72) and (20, 20, 72.5), bottom holder at (19, 18, 6). Look there after a real drop.
