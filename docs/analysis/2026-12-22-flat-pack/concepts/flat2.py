@@ -341,7 +341,7 @@ def socklips(): return MF() if PLUG else U(*[pz(colr(q),ZL,KLP)-MF.batch_hull([p
 HP=3.35                  # room for a wide washer (DIN 9021, 6 mm across, 0.8 thick): a bare M2 head only has about 6 mm2 of plastic under it, because the hole is wide on purpose; a 5 mm washer has 13, this one 21.
                          # The b5a0ab8 corner drop pulls the middle rear screw with 426 N: 33 MPa under a 5 mm washer, 20 MPa under this one
 LFLOAT=1.45              # lid and cover screw holes, 0.45 mm larger than the screw all round, so the lid can follow the pins before it is tightened
-ZC=80.35; GW,GH=.6,2.0; GA=.65      # port guard: underside, web thickness round the ports, frame height, clearance round the metal shell (0.65: a port that slides in a drop doesn't hit it, and it still covers the O-ring's contact, which starts ~0.3 mm from the port)
+ZC=80.35; GW,GH=.6,2.0; GA=.85      # port guard: underside, web thickness round the ports, frame height, clearance round the metal shell (0.65 before 12-28: in most drops the ports slid 0.6 to 0.8 mm and hit it with 12 to 336 N. The ring presses 15 % less with 0.85, but still seals when 0.40 mm looser than drawn, 0.41 before: coverhole.py)
 GX0,GX1=PX-5.3,PX+5.3; GY=14.7; HK=1.1
 def gplan(g=0.):    # guard outline: frame round both ports + two arms that run out to the two front lid screws
     (xe,ye)=FSCR[4]; o=[rrect(GX0-g,GX1+g,-GY-g,GY+g,1.5)]
