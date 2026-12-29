@@ -136,7 +136,14 @@ def holder_nylon(g=NGAP,z0=NZ0,xa=14.,px=PLX): return U(U(mholder(True,z0,21.9),
 def keyfill(): return MF() if SNAP else U(*[U(pz(kr(q,KXL,KVA,KPG+.05),KZ0,KZR),pz(kr(q,KXP,KVP,KPG+.05),KZ0,KZR if PLUG else ZT)-pz(kr(q,KXL,(KVL[0]-.45,KVL[1]+.35),.05),KZR,99)) for q in(-1,1)])-U(*fcells)      # closes the gap round their roots, and round the tongues up to the top of the holder: it has to back them, or they bend and the ports slide further
 def wallpads():              # small pads that bring the stepped-out front wall back to the caps
     return U(*[MF.batch_hull([px_(rect(y-2.9,y+2.9,z-3.,z+3.),XIN,XIN+.01),px_(rect(y-4.6,y+4.6,z-4.7,z+4.7),XIN+1.65,XIN+1.75)]) for y,z in S.CUP_PEGS])-box(XIN-1,XIN+3,-14,-11.,8,20)      # cut short beside L201: in a board-side drop it came within 0.12 mm of the corner of this pad
-def mcup(): return U(cup2(),wallpads()^U(pz(fsh,0,99),panel()[0]))
+SAIR=11.10      # radius of the cup's inside round the two outer cells, 0.18 mm less than cup2's cavity. In the narrow-side drop of fbeb37f the core ran 0.35 mm before a cell met the wall, and the ports went 0.97 mm. The largest cell in the loosest spot of its bore reaches 11.0
+def endpads():
+    o=[]
+    for y in OUT:
+        q=np.sign(y); w=CS([np.array([(PR,y)]+[(PR+20*np.sin(np.radians(a)),y+q*20*np.cos(np.radians(a))) for a in range(-45,46,15)])[::-int(q)]]); f=lambda r:(circ(PR,y,CR+CL+.4)-circ(PR,y,r))^w
+        o.append(U(pz(f(SAIR),12.,69.),*[pz(f(SAIR+.18*(k+.5)/6),69.+k*.6,69.6+k*.6) for k in range(6)]))
+    return U(*o)
+def mcup(): return U(cup2(),wallpads()^U(pz(fsh,0,99),panel()[0]),endpads()^pz(fsh,0,99))
 XR=XIN+PANEL+.3; DOTX=29.38-.1; DOTR,DOTB=4.,2.2      # tip of the dots: 0.1 mm of light squeeze on the inductors. Ball radius and body radius
 def dots():                  # TPU, printed with the cup into its pockets over L501 and L401. Round tips: soft where they first touch, so a tolerance of a few 0.1 mm only adds a few N, and stiffer the harder the board pushes. 45 deg underside, no support
     f=lambda x:max(DOTR**2-(DOTX+DOTR-x)**2,0)**.5; xe=DOTX+DOTR-(DOTR**2-DOTB**2)**.5; o=[]; X=np.append(DOTX+(xe-DOTX)*np.linspace(.02,1,9)**2,XR-.5)
