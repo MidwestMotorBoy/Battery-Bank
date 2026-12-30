@@ -86,3 +86,7 @@ Don't use the 8 x 1.5 mm ring on a port without its own ring. It is too loose th
 3. Run steps 7 to 10 of part 2 again.
 
 If a board gets wet, let it dry completely before you power it. If all the lids leak at the same place, look at the rim or the wall. The screws can't let water in, because their holes are outside the seal and closed at the bottom.
+
+## The two port rings touch in the middle (12-29)
+
+Found while drawing the guide's pictures. The bare noses are 3.36 mm apart and two free cords need 3.90 mm, so two loosely laid rings touch between the ports and may stand up a little there. No earlier model had this. `pictures-src/mid.py` repeats the 2-D squeeze with a wall halfway between the ports (both rings symmetric): with the cover closed each cord fits within 1.63 mm of its nose, so it no longer needs the other ring's side, and it presses on the port with 1.41 N/mm instead of 1.33 elsewhere (1.35 against 1.08 with the cover 0.1 mm open, 1.19 against 1.02 with the funnel 0.25 mm looser). Not covered: one ring lying on top of the other. The port gauge shows that before the lid is printed.
